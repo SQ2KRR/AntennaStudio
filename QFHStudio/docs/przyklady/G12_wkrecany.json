@@ -1,0 +1,39 @@
+{
+  "format": "studio.zlacze-montazowe",
+  "wersja": "1.0",
+  "jednostki": "mm",
+  "uklad": {
+    "plaszczyzna_styku": "z = 0, zewnętrzna powierzchnia ścianki obudowy",
+    "kierunek": "+z od obudowy do anteny",
+    "kat_zero": "+x: pierwszy wkręt lub występ, szczyt zwoju gwintu w z = 0"
+  },
+  "zlacze": {
+    "rodzaj": "gwint",
+    "rozmiar": "G 1/2",
+    "montaz": "wkrecany",
+    "zazebienie": 12.0,
+    "luz_promieniowy": 0.3,
+    "luz_osiowy": 0.5,
+    "scianka": 3.0,
+    "kolnierz": 0.0,
+    "grubosc_kolnierza": 5.0,
+    "uszczelka": "tpu",
+    "przekroj": 2.0,
+    "sciskanie": 0.25,
+    "kanal": 11.0,
+    "kabel": 2.5,
+    "wtyczka": 10.5,
+    "promien_giecia": 12.0,
+    "wkret": 3.0,
+    "rozstaw": 40.0,
+    "srednica_rury": 21.3,
+    "srednica_czopa": 24.0
+  },
+  "pochodne": {
+    "promien_otworu": 10.7775,
+    "promien_kolnierza": 17.1775,
+    "dlugosc_trzpienia": 12.0,
+    "glebokosc_obudowy": 14.0,
+    "scianka_przy_kanale": 3.6658
+  }
+}

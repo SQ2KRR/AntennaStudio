@@ -1,0 +1,99 @@
+# Historia zmian
+
+## 0.3.3-beta.1 (26 grudnia 2026)
+
+### Dodane
+- **Stacja BS w obudowie rurowej**: rura z sankami na LC29H-BS i NodeMCU-32, dławik PG7-PG13,5 z prawdziwym gwintem, siodło na maszt,
+  uszczelki z TPU, próbka. Na końcach dowolne QFH z dokumentu albo głowica z gniazdem G 1/2. Osobny panel i eksport całej stacji.
+- Gotowa para anten: QFH L1 + L5 i QFH Wi-Fi 2,4 GHz tej samej budowy, policzone razem.
+- Mocowanie „Głowica obudowy rurowej” i osłona ostrołukowa, którą drukuje się bez podpór.
+- Uszczelka osłony z TPU dla głowicy rury (dotąd tylko rowek na sznur) oraz odpływ w szczycie osłony odwróconej.
+- docs/STACJA_BS.pdf: części, druty, składanie, połączenia, zawieszenie.
+
+Pozostałe anteny i ich wymiary są bez zmian.
+
+## 0.3.2-beta.1 (26 grudnia 2026)
+
+### Dodane
+- **Złącze Studio**: wspólny opis złącza anteny i obudowy (JSON z wersją i kontrolą wymiarów). G 1/2, G 3/4, G 1, M20, M25,
+  kołnierze, bagnet, obejma; kanał w osi, uszczelka, nakrętka, próbki obu stron.
+- **Połączenie z obudową**: gniazdo w zaznaczonej ścianie dowolnej bryły, pomiar ścianki, złożenie stacji ze sprawdzeniem kolizji,
+  przejściówka między dwoma złączami.
+- **Anteny Wi-Fi 2,4 GHz**: monopol, dipol tulejowy, biquad, kolinearna. Własny model, wpływ długości kabla, uchwyty SMA i osłony.
+- **Dokumentacja drutów**: długości z zapasem, gięcia, końce, trzy widoki, rozwinięcie, schemat połączeń, wykaz CSV, instrukcja PDF.
+- Tabela wszystkich pasm GNSS w raporcie, seria długości od -10 do +10%, diagnostyka słabego L5 (docs/AUDYT_RF.md).
+- Osłony: kopuła i stożek, mocowanie na bagnet, zatrzaski i gwint, dodatkowa wysokość, wentylacja, osłona także nad reflektorem.
+- Kanał na przewód po punktach z łukami, z pokrywą albo jako rurka, z automatycznym omijaniem brył.
+- Znaki ramion na brzegu walca, tryb prosty i zaawansowany, instrukcja PDF ze zrzutami.
+
+### Zmienione
+- Uchwyty SMA napisane od nowa: edytowalne obiekty, wymiary z kart katalogowych, zawleczka, siodełko na opaskę, próbka pasowania.
+  Uchwyty utworzone w 0.3.1 otwierają się jako zwykłe bryły.
+- Instalator sprawdza paczkę przed zmianą, przywraca starą wersję po błędzie i ma przycisk powrotu.
+- 3MF zapisuje uszczelki z TPU w osobnym pliku. Zapis FCStd ma wersję schematu 4.
+
+### Naprawione
+- Antena LHCP z reflektorem dostawała lewy gwint mocujący.
+- Siatki niektórych gwintów miały na dnie zwoju szczeliny o zerowej szerokości.
+- Obrócona w dokumencie część zapisywała się do STL w obróconym położeniu.
+- Okno podpowiedzi nie blokuje już programu.
+
+## 0.3.1-beta.1 (26 grudnia 2026)
+- Generator uchwytów i prostych kanałów, podpowiedzi, makro instalacyjne.
+
+## 0.3.0-beta.1 (25 grudnia 2026)
+Nowa nazwa: Antenna Studio. Zmiany wynikają z audytu wersji 0.1.0 oraz z uwag po pierwszym wydruku.
+
+### Dodane
+- Helisa osiowa z 1, 2 lub 4 ramionami, także stożkowa, oraz spirala płaska Archimedesa i logarytmiczna z 2 lub 4 ramionami.
+  Do nich szkielety, reflektor, podstawy i komora, dobór wymiarów i szablon SVG 1:1.
+- Przełącznik drutów w podglądzie i eksport 3MF.
+- Rejestr modeli: źródło, zakres, jednostki, założenia, niepewność i test pilnujący każdego wzoru.
+- Osobna ocena każdego kryterium, kontrola zbieżności siatki, zysk realizowany, także od wybranej elewacji.
+- Model w formacie Touchstone (S1P, S2P, S4P) do porównania z VNA.
+
+### Naprawione
+- Druty trafiały do plików 3MF i STL przy eksporcie poleceniem FreeCAD-a, nawet ukryte. Teraz nie mają bryły.
+- Podpora anteny zewnętrznej mogła przeciąć drut wewnętrznej (podwójna QFH na rurze ze wspornikami). Budowa kończyła się błędem.
+- Rura ze wspornikami przy części wymiarów nie dawała się skleić. Po poprawce 180 z 180 losowych układów powstało poprawnie.
+- Eksport próbuje więcej dokładności siatki, bo przy części wymiarów FreeCAD gubił w niej całą ścianę.
+- Antena Keena dla wąskiego pasma wychodziła smukła i prawie nie promieniowała w zenicie. Dobór D/H sprawdza teraz także zysk.
+- Siatka anteny Keena była za rzadka: reaktancja różniła się od zbieżnej o ok. 20 Ω.
+- SWR i AR nie są już sztucznie ograniczane. Wynik niefizyczny ma status błędu, a nie wielką liczbę.
+- Pomiar S1P z |S11| ≥ 1 jest odrzucany.
+
+### Zmienione
+- **Domyślnie nie ma kalibracji** (skala 1,00). Wcześniej nowy projekt dostawał 0,93. Zapisane projekty zachowują swoją skalę.
+- Cel zysku dotyczy zysku realizowanego, czyli po odjęciu strat niedopasowania. Dawny wynik na styk może teraz go nie spełniać.
+- Strojenie najpierw spełnia cele AR i zysku, a dopiero potem poprawia SWR.
+- Zapis FCStd ma wersję schematu 3.
+
+## 0.2.0-beta.1 (25 grudnia 2026)
+
+### Naprawione
+- Najechanie kursorem na suwak zmieniało wartość. Motyw FreeCAD-a włącza śledzenie myszy, a suwak nie sprawdzał przycisku.
+- Zmiana częstotliwości mogła po cichu zmienić szerokość pasma.
+- Dwie anteny stojące obok siebie nakładały się w widoku, a wewnętrzna traciła obrót względem zewnętrznej.
+  Wydruki z 0.1.0 są poprawne, błąd dotyczył położenia w dokumencie.
+- Scalanie ścian potrafiło uszkodzić dobrą bryłę.
+- Pliki STL stoją teraz dokładnie na stole.
+
+### Dodane
+- Dobór D/H i skrętu do pasma, z blokadą i limitem wymiarów. Wcześniej program zmieniał tylko obwody pętli.
+- Pasmo podawane granicami albo środkiem, pasma GNSS, dwa rozłączne okna dla jednej anteny.
+- Gęsty skan końcowy i rozdzielne zakresy, w których cele są naprawdę spełnione.
+- Antena Keena jako osobna topologia z własnym zasilaniem.
+- Walec ażurowy, rura ze wspornikami, podział na segmenty, szablony do gięcia.
+- Podstawy: prawdziwe gwinty G i metryczne, obejma, płyty, króciec. Próbka gwintu.
+- Osłona, rowek na uszczelkę, odpływ, komora LNA, zacisk kabla.
+- Zakładka wyników z wykresami, eksport CSV, JSON, instrukcji i STEP, odczyt pomiaru S1P.
+- Pasek postępu i przerywanie obliczeń.
+
+### Zmienione
+- Panel ma zwijane sekcje i zakładki Projekt oraz Wyniki.
+- AR jest liczony fizycznie, niezależnie od kierunku polaryzacji; zła skrętność to osobne ostrzeżenie.
+- Program mówi o każdej wartości, którą musiał ograniczyć.
+- Zapis FCStd ma wersję schematu 2. Projekty z 0.1.0 są przenoszone automatycznie.
+
+## 0.1.0 (25 grudnia 2026)
+- Pierwsza wersja: pojedyncza i podwójna antena, walec i skrzydła, strojenie obwodów, eksport STL.

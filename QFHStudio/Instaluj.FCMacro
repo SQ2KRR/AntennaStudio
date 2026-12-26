@@ -1,0 +1,115 @@
+"""Instalator Antenna Studio. W FreeCAD-zie: Makro > Makra... > wskaż folder z tym plikiem > Wykonaj.
+
+Zmienia tylko folder Mod/QFHStudio. Poprzednia wersja trafia do kopii obok folderu Mod i można do niej wrócić.
+"""
+
+import datetime
+import shutil
+import stat
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+
+FOLDER = "QFHStudio"
+KOPIE = "QFHStudio_kopia_"
+NAJWIECEJ_BAJTOW = 60_000_000
+
+
+def sprawdz_zip(plik):
+    """Rzuca ValueError, gdy to nie jest pakiet Antenna Studio albo gdy coś w nim wychodzi poza własny folder."""
+    with zipfile.ZipFile(plik) as z:
+        uszkodzony = z.testzip()
+        if uszkodzony:
+            raise ValueError(f"Pakiet jest uszkodzony: {uszkodzony}")
+        if sum(i.file_size for i in z.infolist()) > NAJWIECEJ_BAJTOW:
+            raise ValueError("Pakiet jest podejrzanie duży.")
+        for i in z.infolist():
+            sciezka = PurePosixPath(i.filename.replace("\\", "/"))
+            if sciezka.is_absolute() or ".." in sciezka.parts or ":" in i.filename or sciezka.parts[0] != FOLDER:
+                raise ValueError(f"Niedozwolona ścieżka w pakiecie: {i.filename}")
+            if stat.S_ISLNK(i.external_attr >> 16):
+                raise ValueError(f"Pakiet zawiera dowiązanie: {i.filename}")
+        nazwy = z.namelist()
+        for potrzebny in ("InitGui.py", "package.xml", "qfh_studio/panel.py"):
+            if f"{FOLDER}/{potrzebny}" not in nazwy:
+                raise ValueError(f"To nie jest pakiet Antenna Studio: brakuje {potrzebny}.")
+
+
+def zainstaluj(plik, mod):
+    """Zwraca ścieżkę kopii poprzedniej wersji albo None. Przy błędzie zostaje to, co było."""
+    sprawdz_zip(plik)
+    mod = Path(mod)
+    mod.mkdir(parents=True, exist_ok=True)
+    # Folder roboczy obok Mod, na tym samym dysku: samo podstawienie jest wtedy jedną zmianą nazwy.
+    roboczy = Path(tempfile.mkdtemp(prefix="QFHStudio_instalacja_", dir=mod.parent))
+    try:
+        with zipfile.ZipFile(plik) as z:
+            z.extractall(roboczy)
+        for modul in (roboczy / FOLDER).rglob("*.py"):
+            compile(modul.read_text(encoding="utf-8"), str(modul), "exec")
+        return _podstaw(roboczy / FOLDER, mod)
+    finally:
+        shutil.rmtree(roboczy, ignore_errors=True)
+
+
+def _podstaw(nowy, mod):
+    cel, kopia = mod / FOLDER, None
+    if cel.exists() or cel.is_symlink():
+        kopia = mod.parent / (KOPIE + datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
+        cel.rename(kopia)
+    try:
+        nowy.rename(cel)
+    except OSError:
+        if kopia:
+            kopia.rename(cel)
+        raise
+    return kopia
+
+
+def kopie(mod):
+    return sorted(Path(mod).parent.glob(KOPIE + "*"))
+
+
+def przywroc(mod):
+    """Zamienia obecną wersję na najnowszą kopię. Obecna też staje się kopią, więc niczego nie traci."""
+    lista = kopie(mod)
+    if not lista:
+        raise ValueError("Nie ma żadnej kopii poprzedniej wersji.")
+    return _podstaw(lista[-1], Path(mod))
+
+
+def okno():
+    import FreeCAD as App
+    import FreeCADGui as Gui
+    try:
+        from PySide6 import QtWidgets
+    except ImportError:
+        from PySide2 import QtWidgets
+    mod = Path(App.getUserAppDataDir()) / "Mod"
+    pytanie = QtWidgets.QMessageBox(Gui.getMainWindow())
+    pytanie.setWindowTitle("Antenna Studio")
+    pytanie.setText(f"Dodatek trafi do folderu:\n{mod / FOLDER}\n\nInne dodatki zostają nietknięte.")
+    instaluj = pytanie.addButton("Wybierz ZIP i zainstaluj…", QtWidgets.QMessageBox.AcceptRole)
+    cofnij = pytanie.addButton("Przywróć poprzednią wersję", QtWidgets.QMessageBox.ActionRole)
+    cofnij.setEnabled(bool(kopie(mod)))
+    pytanie.addButton("Anuluj", QtWidgets.QMessageBox.RejectRole)
+    (getattr(pytanie, "exec", None) or pytanie.exec_)()
+    try:
+        if pytanie.clickedButton() is instaluj:
+            plik, _ = QtWidgets.QFileDialog.getOpenFileName(Gui.getMainWindow(), "Pakiet Antenna Studio", str(Path.home()), "ZIP (*.zip)")
+            if not plik:
+                return
+            kopia = zainstaluj(plik, mod)
+            tekst = "Zainstalowano." + (f"\nPoprzednia wersja: {kopia}" if kopia else "")
+        elif pytanie.clickedButton() is cofnij:
+            tekst = f"Przywrócono poprzednią wersję.\nZastąpiona wersja: {przywroc(mod)}"
+        else:
+            return
+    except Exception as blad:
+        QtWidgets.QMessageBox.critical(Gui.getMainWindow(), "Antenna Studio", f"Nic nie zmieniono.\n\n{blad}")
+        return
+    QtWidgets.QMessageBox.information(Gui.getMainWindow(), "Antenna Studio", tekst + "\n\nUruchom FreeCAD ponownie.")
+
+
+if __name__ == "__main__":
+    okno()

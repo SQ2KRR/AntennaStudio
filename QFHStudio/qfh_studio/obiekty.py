@@ -1,0 +1,735 @@
+"""Obiekty w dokumencie: projekt z parametrami oraz zależne od niego części."""
+
+import os
+
+from dataclasses import fields, replace
+
+import FreeCAD as App
+import Part
+
+from . import geometria, geometria_krzywych, krzywe, mechanika as mech, obliczenia as obl
+from .montaz import bryly as zlacza, definicja
+from .strojenie import Swoboda
+
+IKONA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "ikony", "qfh.svg")
+MIEDZ = (0.80, 0.42, 0.20)
+KOLORY = ((0.70, 0.60, 0.96), (0.55, 0.62, 0.70))
+KOLOR_MECHANIKI = (0.62, 0.66, 0.72)
+KOLOR_PLYTEK = (0.16, 0.45, 0.33)
+SCHEMAT = 4     # wersja zapisu w FCStd; 1 to QFH Studio 0.1, 2 to 0.2
+SLUPKOW = 4      # tyle uszu ma tarcza spirali
+METALOWE = ("druty", "reflektor", "oring", "zlacze", "przewod", "elektronika")     # podgląd części kupnych i drutu, nie do druku
+MIEKKIE = ("uszczelka", "uszczelka_oslony", "uszczelka_rury")      # drukowane z TPU, w osobnym pliku
+
+# właściwość dokumentu: (pole w Parametry, typ, grupa, opis)
+WSPOLNE = {
+    "SrednicaDrutu": ("drut", "App::PropertyFloat", "Drut", "mm"),
+    "PromienGiecia": ("promien_giecia", "App::PropertyFloat", "Drut", "mm"),
+    "Scianka": ("scianka", "App::PropertyFloat", "Walec", "mm, 1-3"),
+    "RowekWciety": ("rowek_wciety", "App::PropertyBool", "Walec", "Rowek w ściance zamiast między żebrami"),
+    "LuzDrutu": ("luz_drutu", "App::PropertyFloat", "Walec", "mm na średnicy"),
+    "LuzPasowania": ("luz_pasowania", "App::PropertyFloat", "Walec", "mm na promieniu, między walcami"),
+    "SrednicaKabla": ("kabel", "App::PropertyFloat", "Walec", "mm"),
+    "KanalKabla": ("kanal", "App::PropertyBool", "Walec", "Rurka na kabel w osi"),
+    "Smuklosc": ("smuklosc", "App::PropertyFloat", "Antena", "Średnica / wysokość"),
+    "Skret": ("skret", "App::PropertyFloat", "Antena", "Obrót spirali od dołu do góry, 0.25-0.75"),
+    "Topologia": ("topologia", "App::PropertyString", "Antena", "klasyczna albo keen"),
+    "Szkielet": ("szkielet", "App::PropertyString", "Walec", "walec, azurowy, skrzydla albo wsporniki"),
+    "Rura": ("rura", "App::PropertyFloat", "Walec", "Promień rury / promień anteny, dla skrzydeł i wsporników"),
+    "Wsporniki": ("wsporniki", "App::PropertyInteger", "Walec", "Liczba pięter podpór"),
+    "Segmenty": ("segmenty", "App::PropertyInteger", "Walec", "Na ile części pociąć formę"),
+    "Stopka": ("stopka", "App::PropertyFloat", "Walec", "mm, przedłużenie w dół dla podstawy"),
+    "OporLinii": ("opor", "App::PropertyFloat", "Cele", "omy, odniesienie dla SWR"),
+    "CelSWR": ("swr_cel", "App::PropertyFloat", "Cele", "Największy dopuszczalny SWR"),
+    "CelOsiowosci": ("osiowosc_cel", "App::PropertyFloat", "Cele", "dB, największy współczynnik osiowy"),
+    "CelZysku": ("zysk_cel", "App::PropertyFloat", "Cele", "dBic, najmniejszy zysk realizowany"),
+    "CelElewacja": ("elewacja_cel", "App::PropertyFloat", "Cele", "stopnie; 90 = zysk tylko w zenicie"),
+    "Prawoskretna": ("prawoskretna", "App::PropertyBool", "Antena", "RHCP dla GNSS i satelitów pogodowych"),
+    "Znaki": ("znaki", "App::PropertyBool", "Walec", "Nacięcia przy ramionach: 1 = A1, 2 = B1, 3 = A2, 4 = B2"),
+    "Obnizenie": ("obnizenie", "App::PropertyFloat", "Antena", "Opuszczenie wewnętrznej, w długościach fali"),
+    "Obrot": ("obrot", "App::PropertyFloat", "Antena", "Kąt między antenami, stopnie"),
+}
+DLA_PASMA = {
+    "Czestotliwosc": ("f", "MHz"),
+    "Pasmo": ("szerokosc", "MHz"),
+    "Skala": ("skala", "Poprawka na plastik i pomiar"),
+    "Dlugosc": ("dlugosc", "Obwód pętli / długość fali; 0 = kalkulator"),
+    "Rozstrojenie": ("rozstrojenie", "Różnica pętli; 0 = kalkulator"),
+    "PrzerwaOd": ("przerwa_od", "MHz, początek przerwy bez wymagań; 0 = brak"),
+    "PrzerwaDo": ("przerwa_do", "MHz, koniec przerwy"),
+}
+TYPY = {bool: "App::PropertyBool", int: "App::PropertyInteger", float: "App::PropertyFloat", str: "App::PropertyString"}
+
+
+def _nazwa(pole):
+    return "".join(czlon.capitalize() for czlon in pole.split("_"))
+
+
+def _tabela(klasa, przedrostek, grupa):
+    """Właściwości wprost z pól klasy: nazwy pól są opisowe, więc druga lista byłaby powtórzeniem."""
+    return {przedrostek + _nazwa(f.name): (f.name, TYPY[type(f.default)], grupa, f.name.replace("_", " "))
+            for f in fields(klasa)}
+
+
+MECHANIKA = _tabela(mech.Mechanika, "M", "Mocowanie i wyposażenie")
+SWOBODA = _tabela(Swoboda, "Szukaj", "Szukanie")
+KRZYWA = _tabela(krzywe.Krzywa, "K", "Helisa i spirala")
+
+
+class Projekt:
+    def __init__(self, obiekt):
+        _uzupelnij_wlasciwosci(obiekt)
+        obiekt.Proxy = self
+
+    def onDocumentRestored(self, obiekt):
+        _migruj(obiekt)
+
+    def execute(self, obiekt):
+        pass
+
+    def dumps(self):
+        return None
+
+    def loads(self, stan):
+        return None
+
+
+def _uzupelnij_wlasciwosci(obiekt):
+    """Dodaje brakujące właściwości z wartościami domyślnymi. Istniejących nie rusza."""
+    wzor = {**{n: getattr(obl.Parametry(()), w[0]) for n, w in WSPOLNE.items()},
+            **{n: getattr(mech.Mechanika(), w[0]) for n, w in MECHANIKA.items()},
+            **{n: getattr(Swoboda(), w[0]) for n, w in SWOBODA.items()},
+            **{n: getattr(krzywe.Krzywa(), w[0]) for n, w in KRZYWA.items()}}
+    for nazwa, (_, typ, grupa, opis) in {**WSPOLNE, **MECHANIKA, **SWOBODA, **KRZYWA}.items():
+        _dodaj(obiekt, typ, nazwa, grupa, opis, wzor[nazwa])
+    for i in (1, 2):
+        for nazwa, (pole, opis) in DLA_PASMA.items():
+            _dodaj(obiekt, "App::PropertyFloat", f"{nazwa}{i}", f"Pasmo {i}", opis, getattr(obl.Pasmo(1000.0), pole))
+    _dodaj(obiekt, "App::PropertyBool", "Podwojna", "Antena", "Dwie anteny jedna w drugiej", False)
+    _dodaj(obiekt, "App::PropertyInteger", "Schemat", "Zapis", "Wersja zapisu", SCHEMAT)
+
+
+def _dodaj(obiekt, typ, nazwa, grupa, opis, wartosc):
+    if nazwa not in obiekt.PropertiesList:
+        obiekt.addProperty(typ, nazwa, grupa, opis)
+        setattr(obiekt, nazwa, wartosc)
+
+
+def _migruj(obiekt):
+    """Projekt z 0.1 znał tylko walec i skrzydła, zapisane jako prawda/fałsz."""
+    stary = "Szkielet" not in obiekt.PropertiesList
+    _uzupelnij_wlasciwosci(obiekt)
+    obiekt.Schemat = SCHEMAT
+    if not stary:
+        return
+    if getattr(obiekt, "Skrzydla", False):
+        obiekt.Szkielet = obl.SKRZYDLA
+    if "Skrzydla" in obiekt.PropertiesList:
+        obiekt.removeProperty("Skrzydla")
+    # Wymiary starego projektu mają zostać takie, jakie były, także przy ponownym strojeniu.
+    obiekt.SzukajSmuklosc = obiekt.SzukajSkret = False
+
+
+class Czesc:
+    def __init__(self, obiekt, projekt, rodzaj, numer, segment):
+        obiekt.addProperty("App::PropertyLink", "Projekt", "QFH", "Źródło wymiarów")
+        obiekt.addProperty("App::PropertyString", "Rodzaj", "QFH", "Rodzaj części")
+        obiekt.addProperty("App::PropertyInteger", "Numer", "QFH", "0 - wewnętrzna, 1 - zewnętrzna")
+        obiekt.Projekt, obiekt.Rodzaj, obiekt.Numer = projekt, rodzaj, numer
+        _dodaj(obiekt, "App::PropertyInteger", "Segment", "QFH", "Kolejna część formy od dołu", segment)
+        for nazwa in ("Projekt", "Rodzaj", "Numer", "Segment"):
+            obiekt.setEditorMode(nazwa, 1)
+        obiekt.Proxy = self
+
+    def onDocumentRestored(self, obiekt):
+        _dodaj(obiekt, "App::PropertyInteger", "Segment", "QFH", "Kolejna część formy od dołu", 0)
+
+    def execute(self, obiekt):
+        klucz = obiekt.Rodzaj, obiekt.Numer, obiekt.Segment
+        modul = _modul(obiekt.Projekt)
+        if modul:
+            ksztalt = modul.ksztalt(obiekt.Projekt, *klucz)
+        else:
+            p, m, _ = przygotuj(odczytaj(obiekt.Projekt), odczytaj_mechanike(obiekt.Projekt))
+            ksztalt = _ksztalt(p, m, *klucz)
+        polozenie = getattr(obiekt.Projekt, "Polozenie", None) or getattr(obiekt.Projekt, "Miejsce", None)
+        if polozenie and "Placement" in obiekt.PropertiesList:
+            obiekt.Placement = polozenie
+        elif polozenie:
+            # Podgląd metalu nie ma własnego położenia, więc wpisujemy je w kształt.
+            ksztalt.Placement = polozenie.multiply(ksztalt.Placement)
+        # Obiekt narzuca kształtowi własne położenie i gubi obrót lub przesunięcie nadane
+        # przy budowie. Zapakowany w zestaw kształt je zachowuje.
+        ksztalt = ksztalt if ksztalt.isNull() or ksztalt.Placement.isIdentity() else Part.makeCompound([ksztalt])
+        setattr(obiekt, _pole_ksztaltu(obiekt), ksztalt)
+
+    def dumps(self):
+        return None
+
+    def loads(self, stan):
+        return None
+
+
+def jest_wifi(projekt):
+    return "WTopologia" in projekt.PropertiesList
+
+
+def _modul(projekt):
+    """Rodziny inne niż QFH, helisa i spirala mają własny moduł z tymi samymi nazwami funkcji."""
+    # Tamte moduły korzystają z tego, więc import nie może stać na górze.
+    if jest_wifi(projekt):
+        from . import obiekty_wifi
+        return obiekty_wifi
+    if "RDlugosc" in projekt.PropertiesList:
+        from . import obiekty_rury
+        return obiekty_rury
+    if "Polozenie" in projekt.PropertiesList:
+        from . import obiekty_uchwytow
+        return obiekty_uchwytow
+    return None
+
+
+def _pole_ksztaltu(czesc):
+    return "Shape" if "Shape" in czesc.PropertiesList else "Podglad"
+
+
+def ksztalt_czesci(czesc):
+    return getattr(czesc, _pole_ksztaltu(czesc))
+
+
+def przygotuj(p, m):
+    """Ostateczne parametry obu światów, radiowego i mechanicznego. Zwraca (p, m, uwagi)."""
+    p, uwagi = obl.normalizuj(p)
+    if not p.qfh:
+        m, uwagi_mechaniki = mech.normalizuj(m, mech.obrys_anteny(p))
+        if mech.potrzebna_podstawa(m) and not geometria_krzywych.ma_reflektor(p):
+            m = _bez_podstawy(m)
+            uwagi_mechaniki += ("Podstawa łączy się przez reflektor, a ta spirala go nie ma. Podstawę pominięto.",)
+        return p, m, uwagi + uwagi_mechaniki
+    if mech.potrzebna_podstawa(m) and (m.stopka or p.na_rurze):
+        p = obl.ze_stopka(p)
+    m, uwagi_mechaniki = mech.normalizuj(m, mech.obrys_anteny(p))
+    if mech.potrzebna_podstawa(m) and not obl.uloz(p).miesci_sie:
+        uwagi_mechaniki += ("Podstawa i osłona pasują do anteny o wyższej częstotliwości. "
+                            "Dla drugiej zrób osobny projekt.",)
+    return p, m, uwagi + uwagi_mechaniki
+
+
+def _bez_podstawy(m):
+    return replace(m, mocowanie=mech.BRAK, komora=False, oslona=False)
+
+
+KSZTALTY_KRZYWYCH = {
+    "walec": lambda p, segment: (geometria_krzywych.plyta_krzyzaka(p, segment) if p.topologia == obl.HELISA
+                                 else geometria_krzywych.tarcza(p)),
+    "druty": lambda p, _: geometria_krzywych.druty(p), "stopa": lambda p, _: geometria_krzywych.stopa(p),
+    "slupek": lambda p, _: geometria_krzywych.slupek(p), "reflektor": lambda p, _: geometria_krzywych.reflektor(p)}
+
+
+def _ksztalt(p, m, rodzaj, numer, segment):
+    if not p.qfh and rodzaj in KSZTALTY_KRZYWYCH:
+        ksztalt = KSZTALTY_KRZYWYCH[rodzaj](p, segment)
+        return ksztalt if rodzaj != "slupek" else _obok(ksztalt, mech.obrys_anteny(p), rodzaj, 0)
+    if rodzaj in ("walec", "druty", "szablon_duza", "szablon_mala") and numer >= len(p.pasma):
+        return Part.Shape()
+    if rodzaj == "walec":
+        return geometria.segment(p, numer, segment)
+    if rodzaj == "druty":
+        return geometria.druty(p, obl.uloz(p), numer)
+    o = mech.obrys_anteny(p)
+    if rodzaj in CZESCI_MECHANIKI:
+        bryla = czesc_mechaniki(m, o, rodzaj)
+        if not p.qfh and rodzaj != "oslona":
+            bryla.translate(App.Vector(0, 0, -geometria_krzywych.BLACHA))
+        return bryla
+    return _obok(_drobna_czesc(p, m, rodzaj, numer), o, rodzaj, numer)
+
+
+CZESCI_MECHANIKI = ("podstawa", "komora", "oslona", "uszczelka_oslony", "adapter", "uszczelka", "oring", "nakretka")
+
+
+def czesc_mechaniki(m, o, rodzaj):
+    """Część wspólna dla wszystkich rodzin anten, w położeniu złożenia."""
+    if rodzaj in ("podstawa", "komora", "oslona", "uszczelka_oslony"):
+        return {"uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona}[rodzaj](m, o)
+    z, styk = mech.definicja_zlacza(m), mech.spod_mocowania(m, o)
+    if rodzaj == "adapter":
+        bryla = mech.adapter(m)
+    elif rodzaj == "nakretka":
+        bryla = zlacza.nakretka(z)
+        bryla.rotate(App.Vector(), App.Vector(1, 0, 0), 180)
+        styk -= z.scianka
+    else:
+        bryla = zlacza.uszczelka(z)
+        styk += z.rowek[2] - z.przekroj     # wystaje z rowka o tyle, ile się ugnie
+    bryla.translate(App.Vector(0, 0, styk))
+    return bryla
+
+
+def _drobna_czesc(p, m, rodzaj, numer):
+    if rodzaj == "zacisk":
+        return mech.zacisk_kabla(m, p.kabel)
+    if rodzaj == "probka":
+        return mech.probka_gwintu(m)
+    if rodzaj in ("para_antena", "para_obudowa"):
+        return zlacza.probka_pary(mech.definicja_zlacza(m))[rodzaj == "para_obudowa"]
+    return geometria.szablon(p, numer, rodzaj == "szablon_duza")
+
+
+def _obok(bryla, o, rodzaj, numer):
+    """Części, które nie należą do złożenia, stoją w rzędzie za anteną."""
+    kolejnosc = {"zacisk": 0, "probka": 1, "slupek": 2, "szablon_duza": 2 + 2 * numer, "szablon_mala": 3 + 2 * numer,
+                 "para_antena": 1, "para_obudowa": 2}[rodzaj]
+    odstep = 2 * o.drut + 25
+    bryla.translate(App.Vector((kolejnosc - 1) * odstep, 2 * odstep, 0))
+    return bryla
+
+
+class WidokProjektu:
+    def __init__(self, widok):
+        widok.Proxy = self
+
+    def attach(self, widok):
+        self.obiekt = widok.Object
+
+    def getIcon(self):
+        return IKONA
+
+    def claimChildren(self):
+        return czesci(self.obiekt)
+
+    def doubleClicked(self, widok):
+        from . import panel
+        panel.pokaz(widok.Object)
+        return True
+
+    def dumps(self):
+        return None
+
+    def loads(self, stan):
+        return None
+
+
+class WidokMetalu:
+    """Rysuje druty i reflektor bez kształtu `Shape`.
+
+    FreeCAD eksportuje do 3MF i STL każdy zaznaczony obiekt z kształtem, nawet ukryty.
+    Metal nie jest do druku, więc jego kształt trzymamy poza zasięgiem eksportu.
+    """
+
+    def __init__(self, widok):
+        widok.Proxy = self
+
+    def attach(self, widok):
+        from pivy import coin
+        self.punkty, self.sciany = coin.SoCoordinate3(), coin.SoIndexedFaceSet()
+        material, wskazowki, korzen = coin.SoMaterial(), coin.SoShapeHints(), coin.SoSeparator()
+        reflektor = widok.Object.Rodzaj == "reflektor"
+        material.diffuseColor = {"reflektor": KOLOR_MECHANIKI, "elektronika": KOLOR_PLYTEK}.get(widok.Object.Rodzaj, MIEDZ)
+        material.transparency = 0.75 if reflektor else 0.0
+        wskazowki.vertexOrdering = coin.SoShapeHints.COUNTERCLOCKWISE
+        wskazowki.creaseAngle = 0.6
+        for wezel in (material, wskazowki, self.punkty, self.sciany):
+            korzen.addChild(wezel)
+        widok.addDisplayMode(korzen, "Shaded")
+        self._rysuj(widok.Object)
+
+    def updateData(self, obiekt, nazwa):
+        if nazwa == "Podglad":
+            self._rysuj(obiekt)
+
+    def _rysuj(self, obiekt):
+        punkty, trojkaty = ([], []) if obiekt.Podglad.isNull() else obiekt.Podglad.tessellate(0.1)
+        self.punkty.point.setNum(0)
+        self.sciany.coordIndex.setNum(0)
+        self.punkty.point.setValues(0, len(punkty), [tuple(q) for q in punkty])
+        indeksy = [i for trojkat in trojkaty for i in (*trojkat, -1)]
+        self.sciany.coordIndex.setValues(0, len(indeksy), indeksy)
+
+    def getDisplayModes(self, _):
+        return ["Shaded"]
+
+    def getDefaultDisplayMode(self):
+        return "Shaded"
+
+    def setDisplayMode(self, tryb):
+        return tryb
+
+    def dumps(self):
+        return None
+
+    def loads(self, stan):
+        return None
+
+
+# --- Zapis i odczyt ------------------------------------------------------
+
+def odczytaj(projekt):
+    pasma = tuple(
+        obl.Pasmo(**{pole: getattr(projekt, f"{nazwa}{i}") for nazwa, (pole, _) in DLA_PASMA.items()})
+        for i in ((1, 2) if projekt.Podwojna else (1,)))
+    return obl.Parametry(pasma, krzywa=krzywe.Krzywa(**_pola(projekt, KRZYWA)), **_pola(projekt, WSPOLNE))
+
+
+def odczytaj_mechanike(projekt):
+    return mech.Mechanika(**_pola(projekt, MECHANIKA))
+
+
+def odczytaj_swobode(projekt):
+    return Swoboda(**_pola(projekt, SWOBODA))
+
+
+def _pola(projekt, tabela):
+    return {pole: getattr(projekt, nazwa) for nazwa, (pole, *_) in tabela.items()}
+
+
+def zapisz(projekt, p, m, swoboda):
+    for tabela, zrodlo in ((WSPOLNE, p), (MECHANIKA, m), (SWOBODA, swoboda), (KRZYWA, p.krzywa)):
+        for nazwa, (pole, *_) in tabela.items():
+            setattr(projekt, nazwa, getattr(zrodlo, pole))
+    for i, pasmo in enumerate(p.pasma, 1):
+        for nazwa, (pole, _) in DLA_PASMA.items():
+            setattr(projekt, f"{nazwa}{i}", getattr(pasmo, pole))
+    projekt.Podwojna = len(p.pasma) == 2
+
+
+def czesci(projekt):
+    return [o for o in projekt.InList if getattr(o, "Projekt", None) == projekt]
+
+
+# --- Budowa --------------------------------------------------------------
+
+def nowy_projekt(dokument):
+    projekt = dokument.addObject("App::FeaturePython", "AntenaQFH")
+    projekt.Label = obl.NAZWY_ANTEN[obl.KLASYCZNA]
+    Projekt(projekt)
+    if App.GuiUp:
+        WidokProjektu(projekt.ViewObject)
+        projekt.ViewObject.Visibility = True
+    return projekt
+
+
+def buduj(p, m=mech.Mechanika(), swoboda=Swoboda(), projekt=None):
+    """Tworzy albo odświeża antenę w jednym kroku cofania."""
+    dokument = projekt.Document if projekt else (App.ActiveDocument or App.newDocument("Antena_QFH"))
+    dokument.openTransaction("Antena QFH")
+    projekt = projekt or nowy_projekt(dokument)
+    zapisz(projekt, p, m, swoboda)
+    if "Miejsce" in projekt.PropertiesList:
+        from . import obiekty_rury
+        obiekty_rury.odswiez_po_antenie(projekt)
+    if projekt.Label.rstrip("0123456789") in obl.NAZWY_ANTEN.values():
+        # Własnej nazwy użytkownika nie ruszamy.
+        projekt.Label = obl.NAZWY_ANTEN[p.topologia]
+    return zakoncz_budowe(projekt, potrzebne_czesci(p, m))
+
+
+def zakoncz_budowe(projekt, potrzebne):
+    _uzgodnij_czesci(projekt, potrzebne)
+    projekt.Document.recompute()
+    projekt.Document.commitTransaction()
+    bledy = [c.Label for c in czesci(projekt) if "Invalid" in c.State]
+    if bledy:
+        raise RuntimeError("Nie powstały: " + ", ".join(bledy) + ". Szczegóły są w Widoku raportu.")
+    return projekt
+
+
+def polozenie_styku(projekt):
+    """Wysokość płaszczyzny z = 0 definicji złącza w układzie anteny."""
+    if jest_wifi(projekt):
+        return _modul(projekt).polozenie_styku(projekt)
+    p, m, _ = przygotuj(odczytaj(projekt), odczytaj_mechanike(projekt))
+    return mech.spod_mocowania(m, mech.obrys_anteny(p)) - (0 if p.qfh else geometria_krzywych.BLACHA)
+
+
+def potrzebne_czesci(p, m):
+    """[(rodzaj, numer, segment)] w kolejności montażu."""
+    p, m, _ = przygotuj(p, m)
+    if not p.qfh:
+        return _czesci_krzywej(p, m) + _czesci_wyposazenia(m)
+    numery = range(len(p.pasma))
+    # Obie anteny na jednej rurze to jedna forma, więc drugiej nie ma.
+    formy = (0,) if wspolna_forma(p) else numery
+    segmenty = range(p.segmenty if geometria.mozna_dzielic(p, obl.uloz(p)) else 1)
+    lista = [("walec", n, s) for n in formy for s in segmenty] + [("druty", n, 0) for n in numery]
+    lista += _czesci_wyposazenia(m)
+    if m.szablony:
+        lista += [(f"szablon_{ktora}", n, 0) for n in numery for ktora in (("duza",) if p.keen else ("duza", "mala"))]
+    return lista
+
+
+def _czesci_krzywej(p, m):
+    if p.topologia == obl.HELISA:
+        nazwy = [("walec", 0), ("walec", 1), ("stopa", 0)]
+    else:
+        nazwy = [("walec", 0)] + [("slupek", 0)] * p.krzywa.reflektor
+    nazwy += [("druty", 0)] + [("reflektor", 0)] * geometria_krzywych.ma_reflektor(p)
+    return [(rodzaj, 0, segment) for rodzaj, segment in nazwy]
+
+
+def _czesci_wyposazenia(m):
+    lista = [("podstawa", 0, 0)] * mech.potrzebna_podstawa(m)
+    lista += [(nazwa, 0, 0) for nazwa in ("komora", "oslona", "zacisk") if getattr(m, nazwa)]
+    if m.probka and m.mocowanie in (mech.GWINT_ZEWNETRZNY, mech.GWINT_WEWNETRZNY):
+        lista.append(("probka", 0, 0))
+    if m.mocowanie == mech.RURA and m.oslona and m.uszczelka and m.oslona_mocowanie == mech.NA_WKRETY:
+        lista.append(("uszczelka_oslony", 0, 0))
+    if m.mocowanie == mech.ZLACZE:
+        lista += _czesci_zlacza(m, mech.definicja_zlacza(m))
+    return lista
+
+
+def _czesci_zlacza(m, z):
+    if z.rodzaj == definicja.OBEJMA:
+        return []
+    lista = [("adapter", 0, 0)]
+    if z.uszczelka != definicja.BEZ_USZCZELKI:
+        lista.append(("uszczelka" if z.uszczelka == definicja.TPU else "oring", 0, 0))
+    if z.rodzaj == definicja.GWINT and z.montaz == definicja.NAKRETKA:
+        lista.append(("nakretka", 0, 0))
+    return lista + [("para_antena", 0, 0), ("para_obudowa", 0, 0)] * m.probka
+
+
+def wspolna_forma(p):
+    return p.qfh and p.na_rurze and len(p.pasma) == 2 and obl.uloz(p).miesci_sie
+
+
+def _usun_stary_metal(projekt):
+    """Do wersji 0.2 druty miały kształt, więc trafiały do plików 3MF. Zwraca, czy coś usunięto."""
+    stare = [c for c in czesci(projekt) if c.Rodzaj in METALOWE and "Shape" in c.PropertiesList]
+    for czesc in stare:
+        projekt.Document.removeObject(czesc.Name)
+    return bool(stare)
+
+
+def odswiez_metal(projekt):
+    """Zamienia druty ze starego projektu na sam podgląd. Wymiarów ani brył do druku nie rusza."""
+    widoczne = metal_widoczny(projekt)
+    if not _usun_stary_metal(projekt):
+        return
+    potrzebne = potrzebne_czesci(odczytaj(projekt), odczytaj_mechanike(projekt))
+    for klucz in potrzebne:
+        if klucz[0] in METALOWE:
+            czesc = _nowa_czesc(projekt, *klucz)
+            czesc.Label = _etykieta(projekt, *klucz)
+            czesc.recompute()
+    pokaz_metal(projekt, widoczne)
+
+
+def pokaz_metal(projekt, widoczny):
+    for czesc in czesci(projekt):
+        if czesc.Rodzaj in METALOWE:
+            czesc.Visibility = widoczny
+
+
+def metal_widoczny(projekt):
+    return any(c.Visibility for c in czesci(projekt) if c.Rodzaj in METALOWE)
+
+
+def _uzgodnij_czesci(projekt, potrzebne):
+    _usun_stary_metal(projekt)
+    istniejace = {(o.Rodzaj, o.Numer, o.Segment): o for o in czesci(projekt)}
+    for klucz, obiekt in istniejace.items():
+        if klucz not in potrzebne:
+            projekt.Document.removeObject(obiekt.Name)
+    for klucz in potrzebne:
+        czesc = istniejace.get(klucz) or _nowa_czesc(projekt, *klucz)
+        czesc.Label = _etykieta(projekt, *klucz)
+
+
+def _nowa_czesc(projekt, rodzaj, numer, segment):
+    metal = rodzaj in METALOWE
+    czesc = projekt.Document.addObject("App::FeaturePython" if metal else "Part::FeaturePython", f"QFH_{rodzaj}_{numer + 1}")
+    if metal:
+        czesc.addProperty("Part::PropertyPartShape", "Podglad", "QFH", "Kształt metalu, tylko do podglądu")
+    Czesc(czesc, projekt, rodzaj, numer, segment)
+    if App.GuiUp and metal:
+        WidokMetalu(czesc.ViewObject)
+    elif App.GuiUp:
+        widok = czesc.ViewObject
+        widok.Proxy = 0
+        widok.ShapeColor = {"walec": KOLORY[numer], "stopa": KOLORY[1], "slupek": KOLORY[1]}.get(rodzaj, KOLOR_MECHANIKI)
+        widok.DisplayMode = "Shaded"
+        # Przez zewnętrzny walec i osłonę musi być widać wnętrze.
+        widok.Transparency = 75 if rodzaj in ("oslona", "rura") else 65 if rodzaj == "walec" and numer == 1 else 0
+    return czesc
+
+
+NAZWY = {"stopa": "Stopa krzyżaka", "slupek": f"Słupek dystansowy (wydrukuj {SLUPKOW})", "reflektor": "Reflektor z blachy",
+         "podstawa": "Podstawa", "komora": "Komora LNA", "oslona": "Osłona", "zacisk": "Zacisk kabla",
+         "probka": "Próbka gwintu", "szablon_duza": "Szablon do gięcia, duża pętla",
+         "szablon_mala": "Szablon do gięcia, mała pętla", "adapter": "Adapter złącza",
+         "uszczelka": "Uszczelka TPU (wydrukuj 2)", "uszczelka_oslony": "Uszczelka osłony TPU", "oring": "O-ring (kup 2)", "nakretka": "Nakrętka od środka obudowy",
+         "para_antena": "Próbka złącza, strona anteny", "para_obudowa": "Próbka złącza, strona obudowy"}
+NAZWY_SZKIELETOW = {obl.WALEC: "Walec", obl.AZUROWY: "Walec ażurowy", obl.SKRZYDLA: "Skrzydła",
+                    obl.WSPORNIKI: "Wsporniki"}
+
+
+def _etykieta(projekt, rodzaj, numer, segment):
+    if _modul(projekt):
+        return _modul(projekt).etykieta(projekt, rodzaj, numer, segment)
+    if rodzaj == "walec" and projekt.Topologia == obl.HELISA:
+        return f"Płyta krzyżaka {'AB'[segment]} {_pasma_czesci(projekt, 0)} MHz"
+    if rodzaj == "walec" and projekt.Topologia == obl.SPIRALA:
+        return f"Tarcza spirali {_pasma_czesci(projekt, 0)} MHz"
+    if rodzaj == "walec":
+        koniec = f", część {segment + 1}" if projekt.Segmenty > 1 else ""
+        return f"{NAZWY_SZKIELETOW[projekt.Szkielet]} {_pasma_formy(projekt, numer)} MHz{koniec}"
+    if rodzaj == "druty" or rodzaj.startswith("szablon"):
+        return f"{NAZWY.get(rodzaj, 'Druty')} {_pasma_czesci(projekt, numer)} MHz"
+    if "Miejsce" in projekt.PropertiesList:
+        nazwa = "Głowica rury" if rodzaj == "podstawa" else NAZWY[rodzaj]
+        return f"{nazwa} {_pasma_czesci(projekt, 0)} MHz"
+    return NAZWY[rodzaj]
+
+
+def _pasma_czesci(projekt, numer):
+    f, szerokosc = (getattr(projekt, f"{nazwa}{numer + 1}") for nazwa in ("Czestotliwosc", "Pasmo"))
+    # Środek szerokiego pasma nic nie mówi, a przy dwóch oknach wypada w przerwie.
+    return f"{f - szerokosc / 2:.0f}-{f + szerokosc / 2:.0f}" if szerokosc > 0.1 * f else f"{f:.0f}"
+
+
+def _pasma_formy(projekt, numer):
+    if wspolna_forma(obl.normalizuj(odczytaj(projekt))[0]):
+        return "+".join(_pasma_czesci(projekt, n) for n in (0, 1))
+    return _pasma_czesci(projekt, numer)
+
+
+# --- Eksport -------------------------------------------------------------
+
+def drukowane(projekt):
+    """Części z plastiku; drutów i blachy nikt nie wydrukuje."""
+    return [c for c in czesci(projekt) if c.Rodzaj not in METALOWE and not c.Shape.isNull()]
+
+
+def ile_sztuk(czesc):
+    # Dwie uszczelki: między anteną a adapterem i między adapterem a obudową.
+    return {"slupek": SLUPKOW, "uszczelka": 2}.get(czesc.Rodzaj, 1)
+
+
+def _nazwa_pliku(projekt, czesc):
+    if _modul(projekt):
+        return _modul(projekt).nazwa_pliku(projekt, czesc)
+    if czesc.Rodzaj == "walec" and projekt.Topologia in (obl.HELISA, obl.SPIRALA):
+        nazwa = "krzyzak_" + "AB"[czesc.Segment] if projekt.Topologia == obl.HELISA else "tarcza"
+        return f"{projekt.Topologia}_{_pasma_czesci(projekt, 0)}MHz_{nazwa}"
+    if czesc.Rodzaj == "walec":
+        pasma = _pasma_formy(projekt, czesc.Numer).replace("+", "_")
+        koniec = f"_cz{czesc.Segment + 1}" if projekt.Segmenty > 1 else ""
+        return f"QFH_{pasma}MHz_{projekt.Szkielet}{koniec}"
+    if czesc.Rodzaj.startswith("szablon"):
+        return f"QFH_{_pasma_czesci(projekt, czesc.Numer)}MHz_{czesc.Rodzaj}"
+    return f"{_przedrostek(projekt)}_{czesc.Rodzaj}"
+
+
+# (odchyłka w mm, kąt w radianach). Kolejność od najładniejszej; ostatnie są grubsze, ale nadal poniżej warstwy druku.
+DOKLADNOSCI_SIATKI = ((0.04, 0.2), (0.05, 0.15), (0.03, 0.25), (0.06, 0.3), (0.05, 0.27), (0.02, 0.12), (0.03, 0.35),
+                      (0.08, 0.32), (0.1, 0.2), (0.15, 0.3), (0.12, 0.4))
+
+
+def _szczelna_siatka(MeshPart, bryla):
+    """Przy niektórych dokładnościach FreeCAD gubi w siatce całą ścianę, więc próbujemy kilku."""
+    dziurawe = []
+    for liniowa, katowa in DOKLADNOSCI_SIATKI:
+        siatka = MeshPart.meshFromShape(Shape=bryla, LinearDeflection=liniowa, AngularDeflection=katowa)
+        if siatka.isSolid():
+            return siatka
+        dziurawe.append(siatka)
+    # Na dnie zwoju gwintu zostają szczeliny o szerokości zero: brakuje pojedynczych trójkątów.
+    for siatka in dziurawe:
+        siatka.removeDuplicatedPoints()
+        siatka.fillupHoles(NAJWIEKSZA_LUKA, 0)
+        siatka.harmonizeNormals()
+        if siatka.isSolid() and abs(siatka.Volume / bryla.Volume - 1) < 0.01:
+            return siatka
+    raise RuntimeError("Nie powstała szczelna siatka STL. Zmień lekko wymiary części.")
+
+
+NAJWIEKSZA_LUKA = 6     # krawędzi; większa dziura to zgubiona ściana, a nie szczelina
+
+
+def _oslona_z_kopula(czesc):
+    """Kopuły i ostrołuku nie da się postawić na czubku, więc drukuje się je krawędzią na stole."""
+    return czesc.Rodzaj == "oslona" and czesc.Projekt.MOslonaKsztalt in (mech.OSLONA_KOPULA, mech.OSLONA_OSTROLUK)
+
+
+def siatka_do_druku(czesc):
+    """Siatka w położeniu drukowania: na środku stołu, osłona do góry dnem."""
+    import MeshPart
+    bryla = czesc.Shape.copy()
+    # Część obrócona w dokumencie ma się drukować tak samo jak nieobrócona.
+    bryla.Placement = App.Placement()
+    if czesc.Rodzaj in ("oslona", "adapter", "para_antena") and not _oslona_z_kopula(czesc):
+        # Zamkniętym końcem na stole: osłona dnem, adapter kołnierzem, gwintem do góry.
+        bryla.rotate(App.Vector(), App.Vector(1, 0, 0), 180)
+    if czesc.Rodzaj == "listwa":
+        bryla.rotate(App.Vector(), App.Vector(1, 0, 0), 90)
+    if hasattr(_modul(czesc.Projekt), "do_druku"):
+        _modul(czesc.Projekt).do_druku(czesc.Projekt, czesc.Rodzaj, bryla)
+    if czesc.Rodzaj == "walec" and czesc.Projekt.Topologia == obl.HELISA:
+        # Płyty krzyżaka drukuje się na płasko.
+        kat = geometria_krzywych.KATY_PLYT[czesc.Segment] * (1 if czesc.Projekt.Prawoskretna else -1)
+        bryla.rotate(App.Vector(), App.Vector(0, 0, 1), -kat)
+        bryla.rotate(App.Vector(), App.Vector(1, 0, 0), 90)
+    siatka = _szczelna_siatka(MeshPart, bryla)
+    # Ramka siatki jest dokładna; ramka bryły ze spiralą bywa za duża i część wisiałaby nad stołem.
+    ramka = siatka.BoundBox
+    siatka.translate(-ramka.Center.x, -ramka.Center.y, -ramka.ZMin)
+    return siatka
+
+
+def eksportuj_stl(projekt, katalog):
+    pliki = []
+    for czesc in drukowane(projekt):
+        plik = os.path.join(katalog, _nazwa_pliku(projekt, czesc) + ".stl")
+        siatka_do_druku(czesc).write(plik)
+        pliki.append(plik)
+    return pliki
+
+
+def eksportuj_3mf(projekt, katalog):
+    """Drukowane części w jednym pliku, każda jako osobny obiekt; uszczelki TPU w drugim, bo to inny materiał."""
+    twarde = [c for c in drukowane(projekt) if c.Rodzaj not in MIEKKIE]
+    miekkie = [c for c in drukowane(projekt) if c.Rodzaj in MIEKKIE]
+    pliki = [_zapisz_3mf(projekt, twarde, os.path.join(katalog, f"{_przedrostek(projekt)}_do_druku.3mf"))]
+    if miekkie:
+        pliki.append(_zapisz_3mf(projekt, miekkie, os.path.join(katalog, f"{_przedrostek(projekt)}_uszczelki_TPU.3mf")))
+    return pliki
+
+
+def _przedrostek(projekt):
+    if _modul(projekt):
+        return _modul(projekt).przedrostek(projekt)
+    # Dwie anteny jednej stacji trafiają do jednego katalogu, więc ich pliki muszą się różnić nazwą.
+    return f"QFH_{_pasma_czesci(projekt, 0)}MHz" if "Miejsce" in projekt.PropertiesList else "QFH"
+
+
+def _zapisz_3mf(projekt, lista, plik):
+    import Mesh
+    aktywny = App.ActiveDocument
+    # FreeCAD zapisuje 3MF tylko z obiektów dokumentu, więc układamy je w ukrytym, roboczym.
+    roboczy = App.newDocument("QFH_3MF", hidden=True, temp=True)
+    try:
+        x = 0.0
+        for czesc in lista:
+            siatka = siatka_do_druku(czesc)
+            szerokosc = siatka.BoundBox.XLength
+            for _ in range(ile_sztuk(czesc)):
+                kopia = siatka.copy()
+                kopia.translate(x + szerokosc / 2, 0, 0)
+                x += szerokosc + 10
+                obiekt = roboczy.addObject("Mesh::Feature", _nazwa_pliku(projekt, czesc))
+                obiekt.Label, obiekt.Mesh = czesc.Label, kopia
+        Mesh.export(roboczy.Objects, plik)
+    finally:
+        App.closeDocument(roboczy.Name)
+        if aktywny:
+            App.setActiveDocument(aktywny.Name)
+    return plik
+
+
+def eksportuj_step(projekt, katalog):
+    """Całe złożenie z drutami w jednym pliku, do dalszego projektowania."""
+    plik = os.path.join(katalog, f"{_przedrostek(projekt)}_zlozenie.step")
+    Part.makeCompound([ksztalt_czesci(c) for c in czesci(projekt) if not ksztalt_czesci(c).isNull()]).exportStep(plik)
+    return [plik]

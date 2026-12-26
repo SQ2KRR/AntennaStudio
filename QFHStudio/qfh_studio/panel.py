@@ -1,0 +1,656 @@
+"""Panel dokowany po prawej: ustawienia, liczenie w tle, budowa, wyniki i eksport."""
+
+import os
+from dataclasses import replace
+
+from . import krzywe, mechanika as mech, obiekty, obliczenia as obl, pliki, raport, rejestr, strojenie
+from .panel_bazowy import PanelBazowy, pokaz_panel, przywroc_podpowiedzi, wlacz_podpowiedzi
+from .panel_mechaniki import PolaMechaniki
+from .symulacja import zagniezdzone
+from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, Wybor, etykieta, guzik
+from .wykresy import Wykres
+
+# Zakresy projektowe w MHz. Dwa okna: (dół, góra, początek przerwy, koniec przerwy).
+PASMA = {
+    "L1 / E1 / G1": (1559, 1610), "L5 / E5a": (1164, 1189), "L5 / E5 / B2": (1164, 1215), "L2 / G2": (1215, 1255),
+    "Dolne GNSS (L5, L2, E6)": (1164, 1300), "GPS L1-L2 bez przerwy": (1215, 1590),
+    "Całe GNSS bez przerwy": (1164, 1610), "L5 oraz L1 (dwa okna)": (1164, 1610, 1189, 1559),
+    "Pogodowe 137 MHz": (136.5, 138.5)}
+ANTENY = ((obl.KLASYCZNA, "QFH klasyczna, jeden kabel"), (obl.KEEN, "QFH Keena, fazowana"),
+          (obl.HELISA, "Helisa osiowa nad reflektorem"), (obl.SPIRALA, "Spirala płaska"))
+# Impedancja, względem której liczymy SWR. Poza klasyczną QFH potrzebny jest transformator.
+OPORY = {obl.KLASYCZNA: 50.0, obl.KEEN: 50.0, obl.HELISA: 140.0, obl.SPIRALA: 200.0}
+ZESTAWY = (
+    ("L1 + L5, jedna QFH", obl.KLASYCZNA, ("L5 oraz L1 (dwa okna)",)),
+    ("L1 + L5, podwójna QFH", obl.KLASYCZNA, ("L1 / E1 / G1", "L5 / E5 / B2")),
+    ("L1 + L2, podwójna QFH", obl.KLASYCZNA, ("L1 / E1 / G1", "L2 / G2")),
+    ("GNSS L1, QFH", obl.KLASYCZNA, ("L1 / E1 / G1",)),
+    ("Całe GNSS, spirala", obl.SPIRALA, ("Całe GNSS bez przerwy",)),
+    ("L1, helisa kierunkowa", obl.HELISA, ("L1 / E1 / G1",)),
+    ("Dolne GNSS, QFH", obl.KLASYCZNA, ("Dolne GNSS (L5, L2, E6)",)),
+    ("Pogodowe 137 MHz, QFH", obl.KLASYCZNA, ("Pogodowe 137 MHz",)))
+KALIBRACJE = ((1.0, "Bez kalibracji: drut w powietrzu"), (0.93, "Pełny walec QFH z PETG, 0,93 (jeden pomiar)"),
+              (None, "Własna, z pomiaru"))
+DRUTY = ((1.382, "1,5 mm²"), (1.784, "2,5 mm²"), (2.257, "4 mm²"), (2.764, "6 mm²"))
+SZKIELETY = ((obl.WALEC, "Pełny walec"), (obl.AZUROWY, "Walec ażurowy"), (obl.SKRZYDLA, "Rura ze skrzydłami"),
+             (obl.WSPORNIKI, "Rura ze wspornikami (drut głównie w powietrzu)"))
+
+class PanelPasma(QtWidgets.QWidget):
+    """Zakres i korekta jednej anteny. Oba sposoby wpisania opisują tę samą parę liczb."""
+    prosba_o_pomiar = QtCore.Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.tytul = etykieta("", "sekcja")
+        self.lista = Lista([(None, "Własny zakres")] + [(n, n) for n in PASMA])
+        self.sposob = Wybor(("Dolna i górna", "Środek i szerokość"))
+        self.sposob.ustaw(0)
+        zakres = (obl.F_MIN, obl.F_MAX, "MHz", 2, True)
+        self.dol, self.gora = Suwak("Dolna częstotliwość", *zakres), Suwak("Górna częstotliwość", *zakres)
+        self.srodek = Suwak("Częstotliwość środkowa", *zakres)
+        self.szerokosc = Suwak("Szerokość pasma", 0, 100, "MHz", 1)
+        self.wzgledna = etykieta("", "opis")
+        self.przerwa = QtWidgets.QCheckBox("Przerwa w środku, bez wymagań")
+        self.przerwa_od, self.przerwa_do = Suwak("Początek przerwy", *zakres), Suwak("Koniec przerwy", *zakres)
+        self.kalibracja = Lista(KALIBRACJE)
+        self.kalibracja.activated.connect(self._wybierz_kalibracje)
+        self.skala = Suwak("Skala wydruku względem symulacji", 0.6, 1.3, "", 4,
+                           podpowiedz="1 = wymiary z symulacji. Skala zależy od szkieletu, materiału i pasma.")
+        self.skala.zmieniono.connect(self._pokaz_kalibracje)
+        self.skala.ustaw(obl.Pasmo(1.0).skala)
+        self.zmierzona = Suwak("Rezonans z pomiaru VNA (projektowany: środek)", *zakres)
+        self.popraw = guzik("Popraw skalę według rezonansu", self._popraw)
+        uklad = QtWidgets.QVBoxLayout(self)
+        uklad.setContentsMargins(0, 0, 0, 0)
+        for k in (self.tytul, self.lista, self.sposob, self.dol, self.gora, self.srodek, self.szerokosc, self.wzgledna,
+                  self.przerwa, self.przerwa_od, self.przerwa_do, etykieta("Kalibracja", "opis"), self.kalibracja,
+                  self.skala, self.zmierzona,
+                  self.popraw,
+                  guzik("Popraw skalę z pliku S1P (NanoVNA)…", self.prosba_o_pomiar.emit)):
+            uklad.addWidget(k)
+        self.lista.activated.connect(self._z_listy)
+        self.sposob.zmieniono.connect(lambda _: self._pokaz())
+        for suwak in (self.dol, self.gora):
+            suwak.zmieniono.connect(lambda _: self._z_granic())
+        for suwak in (self.srodek, self.szerokosc):
+            suwak.zmieniono.connect(lambda _: self._ze_srodka())
+        self.przerwa.toggled.connect(self._wlacz_przerwe)
+        self.dodatkowe = [self.sposob, self.wzgledna, self.przerwa, self.skala, self.zmierzona, self.popraw]
+        self._pokaz()
+
+    def pokaz(self):
+        """Odsłania wszystko, co należy do wybranego sposobu; tryb prosty chowa potem resztę."""
+        for kontrolka in self.dodatkowe:
+            kontrolka.show()
+        self._pokaz()
+
+    def schowaj_gotowy_zakres(self):
+        """Liczby gotowego pasma widać w nazwie, więc w trybie prostym zostają tylko dla własnego zakresu."""
+        if self.lista.wartosc():
+            for kontrolka in (self.dol, self.gora, self.srodek, self.szerokosc, self.przerwa_od, self.przerwa_do):
+                kontrolka.hide()
+
+    def _pokaz(self):
+        granice = self.sposob.wartosc() == 0
+        for k, widoczna in ((self.dol, granice), (self.gora, granice), (self.srodek, not granice),
+                            (self.szerokosc, not granice), (self.przerwa_od, self.przerwa.isChecked()),
+                            (self.przerwa_do, self.przerwa.isChecked())):
+            k.setVisible(widoczna)
+
+    def _z_listy(self, _):
+        if self.lista.wartosc():
+            self.wybierz(self.lista.wartosc())
+
+    def wybierz(self, nazwa):
+        dol, gora, *przerwa = PASMA[nazwa]
+        self._ustaw_zakres(dol, gora, *przerwa)
+        self.lista.ustaw(nazwa)
+
+    def _z_granic(self):
+        # Górna granica podąża za dolną, zamiast zgłaszać błąd kolejności.
+        dol, gora = self.dol.wartosc(), max(self.gora.wartosc(), self.dol.wartosc())
+        self._po_zmianie(dol, gora)
+
+    def _ze_srodka(self):
+        polowa = min(self.szerokosc.wartosc(), obl.SZEROKOSC_MAX * self.srodek.wartosc()) / 2
+        self._po_zmianie(self.srodek.wartosc() - polowa, self.srodek.wartosc() + polowa)
+
+    def _po_zmianie(self, dol, gora):
+        self.lista.ustaw(None)
+        self._ustaw_liczby(dol, gora)
+
+    def _ustaw_liczby(self, dol, gora):
+        """Suwak.ustaw() nie wysyła sygnału, więc cztery pola nie nakręcają się nawzajem."""
+        srodek = (dol + gora) / 2
+        self.dol.ustaw(dol)
+        self.gora.ustaw(gora)
+        self.srodek.ustaw(srodek)
+        self.szerokosc.ustaw_maksimum(obl.SZEROKOSC_MAX * srodek)
+        self.szerokosc.ustaw(gora - dol)
+        self.zmierzona.ustaw(srodek)
+        self.wzgledna.setText(f"Środek {srodek:.2f} MHz, szerokość {gora - dol:.1f} MHz "
+                              f"({200 * (gora - dol) / (gora + dol):.2f}%)".replace(".", ","))
+
+    def _ustaw_zakres(self, dol, gora, przerwa_od=0.0, przerwa_do=0.0):
+        self._ustaw_liczby(dol, gora)
+        blokada = QtCore.QSignalBlocker(self.przerwa)
+        self.przerwa.setChecked(przerwa_do > przerwa_od > 0)
+        del blokada
+        if przerwa_od:
+            self.przerwa_od.ustaw(przerwa_od)
+            self.przerwa_do.ustaw(przerwa_do)
+        self._pokaz()
+
+    def _wlacz_przerwe(self, tak):
+        dol, gora = self.dol.wartosc(), self.gora.wartosc()
+        if tak and not dol < self.przerwa_od.wartosc() < self.przerwa_do.wartosc() < gora:
+            self.przerwa_od.ustaw(dol + (gora - dol) / 3)
+            self.przerwa_do.ustaw(gora - (gora - dol) / 3)
+        self.lista.ustaw(None)
+        self._pokaz()
+
+    def _wybierz_kalibracje(self, _):
+        if self.kalibracja.wartosc():
+            self.skala.ustaw(self.kalibracja.wartosc())
+
+    def _pokaz_kalibracje(self, skala):
+        znane = [k for k, _ in KALIBRACJE if k and abs(k - skala) < 5e-5]
+        self.kalibracja.ustaw(znane[0] if znane else None)
+
+    def ustaw_skale(self, skala):
+        self.skala.ustaw(skala)
+        self._pokaz_kalibracje(self.skala.wartosc())
+
+    def _popraw(self):
+        self.ustaw_skale(self.skala.wartosc() * self.zmierzona.wartosc() / self.srodek.wartosc())
+        # Pomiar został zużyty; drugie kliknięcie nie może poprawić skali jeszcze raz.
+        self.zmierzona.ustaw(self.srodek.wartosc())
+
+    def ustaw(self, b):
+        nazwa = self.lista.wartosc()
+        self._ustaw_zakres(b.dol, b.gora, b.przerwa_od, b.przerwa_do)
+        zakres = PASMA.get(nazwa)
+        if not zakres or abs(zakres[0] - b.dol) + abs(zakres[1] - b.gora) > 0.01:
+            self.lista.ustaw(None)
+        self.ustaw_skale(b.skala)
+
+    def odczytaj(self):
+        przerwa = (self.przerwa_od.wartosc(), self.przerwa_do.wartosc()) if self.przerwa.isChecked() else (0.0, 0.0)
+        return obl.pasmo_z_granic(self.dol.wartosc(), self.gora.wartosc(), skala=self.skala.wartosc(),
+                                  przerwa_od=przerwa[0], przerwa_do=przerwa[1])
+
+
+class StronaWynikow(QtWidgets.QWidget):
+    """Wykresy i pliki. Pokazuje wyłącznie to, co naprawdę policzono."""
+
+    def __init__(self, zapisz_raport, zapisz_serie, eksportuj_step):
+        super().__init__()
+        self.wyniki = []
+        self.antena = Wybor(("Wewnętrzna", "Zewnętrzna"))
+        self.antena.ustaw(0)
+        self.antena.zmieniono.connect(lambda _: self._rysuj())
+        self.swr = Wykres("SWR", "MHz")
+        self.impedancja = Wykres("Impedancja [Ω]", "MHz")
+        self.zysk = Wykres("Zysk realizowany w zenicie [dBic]", "MHz")
+        self.osiowosc = Wykres("Współczynnik osiowy AR [dB]", "MHz")
+        self.elewacja = Wykres("Zysk a elewacja [dBic]", "°")
+        self.faza = etykieta("", "opis")
+        uklad = QtWidgets.QVBoxLayout(self)
+        for k in (self.antena, self.swr, self.impedancja, self.zysk, self.osiowosc, self.elewacja, self.faza,
+                  guzik("Zapisz raport, rysunki i instrukcję PDF…", zapisz_raport),
+                  guzik("Zapisz serię długości -10…+10%…", zapisz_serie), guzik("Eksport STEP…", eksportuj_step)):
+            uklad.addWidget(k)
+        uklad.addStretch(1)
+        self.antena.hide()
+
+    def pokaz(self, p, wyniki):
+        self.p, self.wyniki = p, wyniki
+        self.antena.setVisible(len(wyniki) == 2)
+        if self.antena.wartosc() >= len(wyniki):
+            self.antena.ustaw(0)
+        self._rysuj()
+
+    def _rysuj(self):
+        if not self.wyniki:
+            return
+        i = self.antena.wartosc()
+        p, wynik, okna = self.p, self.wyniki[i], self.p.pasma[i].okna
+        xs, punkty = [f for f, _ in wynik.skan], [w for _, w in wynik.skan]
+        zgodna, przeciwna = ("RHCP", "LHCP") if p.prawoskretna else ("LHCP", "RHCP")
+        self.swr.ustaw([("SWR", xs, [w.swr for w in punkty])], (1, 6), okna, p.swr_cel)
+        self.impedancja.ustaw([("R", xs, [w.impedancja.real for w in punkty]),
+                               ("X", xs, [w.impedancja.imag for w in punkty])], None, okna, 0)
+        f, zgodne, przeciwne = wynik.charakterystyki[-1]
+        szczyt = max([8.0] + [z + 1 for z in (*(w.zysk_zgodny for w in punkty), *zgodne) if z == z])
+        self.zysk.ustaw([(zgodna, xs, [w.zysk_realizowany for w in punkty]),
+                         (przeciwna, xs, [w.zysk_przeciwny + w.niedopasowanie for w in punkty])], (-25, szczyt), okna, p.zysk_cel)
+        self.osiowosc.ustaw([("AR", xs, [w.osiowosc for w in punkty])], (0, 10), okna, p.osiowosc_cel)
+        self.elewacja.tytul = f"Zysk bez niedopasowania a elewacja, {f:.0f} MHz [dBic]"
+        self.elewacja.ustaw([(zgodna, list(raport.ELEWACJE), list(zgodne)),
+                             (przeciwna, list(raport.ELEWACJE), list(przeciwne))], (-25, szczyt))
+        fazy = [w.faza for w in wynik.w_oknach]
+        opis = "drugiej pary ramion względem pierwszej" if p.keen else "prądu dużej pętli względem małej"
+        tekst = f"Faza {opis}: od {min(fazy):.0f}° do {max(fazy):.0f}° w wymaganym paśmie.<br>" if p.qfh else ""
+        modele = "<br>".join(f"• {m.nazwa}: {m.zrodlo}, {m.miejsce}. Zakres: {m.zakres}." for m in rejestr.uzyte(p))
+        self.faza.setText(f"{tekst}Pas w tle to wymagane pasmo, linia przerywana to cel. Skan: {xs[0]:.0f}-{xs[-1]:.0f} MHz, "
+                          f"{len(xs)} próbek.<br><br>Modele użyte w projekcie:<br>{modele}")
+
+
+class Panel(PanelBazowy):
+    NAZWA, TYTUL = "QFHStudio", "Antenna Studio"
+
+    def __init__(self, okno):
+        super().__init__(okno)
+        self.wyniki = []
+        self.dostrojone, self.klucz = None, None
+        self.rodzaj_kalibracji = obl.KLASYCZNA
+        self._uloz_kontrolki()
+        self.ustaw(obl.Parametry((obl.Pasmo(1584.5, 51.0),)), mech.Mechanika(), strojenie.Swoboda())
+        self._wybierz_zestaw(*ZESTAWY[0][1:])
+
+    # --- Kontrolki ---
+
+    def _uloz_kontrolki(self):
+        self.ustawienia = QtWidgets.QWidget()
+        self.uklad = QtWidgets.QVBoxLayout(self.ustawienia)
+        self.uklad.setSpacing(6)
+        self.uklad.addWidget(self.przelacznik_trybu())
+        self.mechanika = PolaMechaniki()
+        self.mechanika.zmieniono.connect(self.pokaz_zalezne)
+        for sekcja in (self._sekcja_pasma(), self._sekcja_radiowa(), self._sekcja_szkieletu(), self.mechanika, self._sekcja_narzedzi()):
+            self.uklad.addWidget(sekcja)
+        self.uklad.addStretch(1)
+        self.dodatkowe = [
+            self.auto_smuklosc, self.auto_skret, self.smuklosc, self.skret, self.giecie, self.kalkulator, self.srednica_max, self.wysokosc_max,
+            *self.cele.values(), *self.pola_krzywej.values(), self.rodzaj_spirali, self.rura, self.wsporniki, self.segmenty, self.luz_drutu,
+            self.luz_pasowania, self.stol, self.rowek, self.szablony, *(k for b in self.pasma for k in b.dodatkowe), *self.mechanika.dodatkowe]
+        self.strona_wynikow = StronaWynikow(self.zapisz_raport, self.zapisz_serie, lambda: self._eksport(obiekty.eksportuj_step))
+        self.strony = QtWidgets.QStackedWidget()
+        for strona in (self.ustawienia, self.strona_wynikow):
+            self.strony.addWidget(self.przewijana(strona))
+        self.zakladki = Wybor(("Projekt", "Wyniki"))
+        self.zakladki.ustaw(0)
+        self.zakladki.zmieniono.connect(self.strony.setCurrentIndex)
+        calosc = QtWidgets.QWidget()
+        pion = QtWidgets.QVBoxLayout(calosc)
+        pion.setContentsMargins(6, 6, 0, 0)
+        pion.addWidget(self.zakladki)
+        pion.addWidget(self.strony, 1)
+        pion.addWidget(self.stopka())
+        self.setWidget(calosc)
+        self.setMinimumWidth(430)
+
+    def _sekcja_pasma(self):
+        sekcja = Sekcja("Pasmo", True)
+        self.tryb = Wybor(("Jedna antena", "Dwie, jedna w drugiej"))
+        self.tryb.zmieniono.connect(lambda _: self.pokaz_zalezne())
+        siatka = QtWidgets.QGridLayout()
+        siatka.setSpacing(4)
+        for i, (nazwa, topologia, pasma) in enumerate(ZESTAWY):
+            siatka.addWidget(guzik(nazwa, lambda t=topologia, pasma=pasma: self._wybierz_zestaw(t, pasma)), i // 2, i % 2)
+        sekcja.uklad.addLayout(siatka)
+        self.topologia = Lista(ANTENY)
+        self.topologia.activated.connect(lambda _: self._zmien_rodzaj())
+        sekcja.dodaj(self.topologia)
+        self.pasma = (PanelPasma(), PanelPasma())
+        for i, pasmo in enumerate(self.pasma):
+            pasmo.prosba_o_pomiar.connect(lambda i=i: self._wczytaj_pomiar(i))
+            pasmo.lista.activated.connect(lambda _: self.pokaz_zalezne())
+        sekcja.dodaj(self.tryb, *self.pasma)
+        return sekcja
+
+    def _sekcja_radiowa(self):
+        sekcja = Sekcja("Konstrukcja radiowa")
+        self.auto_smuklosc = QtWidgets.QCheckBox("Dobierz D/H do pasma")
+        self.auto_skret = QtWidgets.QCheckBox("Dobierz skręt do pasma")
+        self.kalkulator = QtWidgets.QCheckBox("Wymiary z kalkulatora, bez strojenia symulacją")
+        for pole in (self.auto_smuklosc, self.auto_skret, self.kalkulator):
+            pole.toggled.connect(lambda _: self.pokaz_zalezne())
+        self.smuklosc = Suwak("Średnica / wysokość (D/H)", obl.SMUKLOSC_MIN, obl.SMUKLOSC_MAX, "", 3)
+        self.skret = Suwak("Skręt spirali", obl.SKRET_MIN, obl.SKRET_MAX, "obr.", 3)
+        self.gotowe_druty = Wybor([nazwa for _, nazwa in DRUTY])
+        self.gotowe_druty.grupa.setExclusive(False)
+        self.gotowe_druty.zmieniono.connect(self._wybierz_drut)
+        self.drut = Suwak("Średnica gołego drutu", 0.3, 30, "mm", 3, True)
+        self.giecie = Suwak("Promień gięcia drutu", 0.5, 60, "mm", 1, True)
+        self.polaryzacja = Wybor(("RHCP (GNSS)", "LHCP"))
+        self.srednica_max = Suwak("Największa średnica (0 = bez ograniczeń)", 0, 600, "mm", 0)
+        self.wysokosc_max = Suwak("Największa wysokość (0 = bez ograniczeń)", 0, 1200, "mm", 0)
+        self.cele = {"swr_cel": Suwak("Cel: SWR najwyżej", 1.2, 5, "", 2),
+                     "osiowosc_cel": Suwak("Cel: AR najwyżej", 1, 10, "dB", 1),
+                     "zysk_cel": Suwak("Cel: zysk realizowany co najmniej", -10, 15, "dBic", 1),
+                     "elewacja_cel": Suwak("Zysk sprawdzaj od elewacji (90° = tylko zenit)", 0, 90, "°", 0),
+                     "opor": Suwak("Impedancja odniesienia dla SWR", 25, 400, "Ω", 0)}
+        self._kontrolki_krzywych()
+        sekcja.dodaj(self.auto_smuklosc, self.ramiona, self.rodzaj_spirali, self.reflektor,
+                     *self.pola_krzywej.values(), self.smuklosc, self.auto_skret, self.skret, self.gotowe_druty,
+                     self.drut, self.giecie, self.polaryzacja, *self.cele.values(), self.srednica_max,
+                     self.wysokosc_max, self.kalkulator)
+        return sekcja
+
+    def _kontrolki_krzywych(self):
+        self.ramiona = Lista(((1, "Jedno ramię"), (2, "Dwa ramiona"), (4, "Cztery ramiona")))
+        self.rodzaj_spirali = Lista(((krzywe.ARCHIMEDES, "Archimedesa, stały odstęp"),
+                                     (krzywe.LOGARYTMICZNA, "Logarytmiczna, stały kąt")))
+        self.reflektor = QtWidgets.QCheckBox("Reflektor pod spiralą")
+        self.reflektor.toggled.connect(lambda _: self.pokaz_zalezne())
+        self.pola_krzywej = {
+            "zwoje": Suwak("Liczba zwojów", 0.5, 20, "", 2), "obwod": Suwak("Obwód zwoju", 0.4, 2, "λ", 3),
+            "kat": Suwak("Pochylenie zwoju", 4, 40, "°", 1), "stozek": Suwak("Stożek: średnica góra / dół", 0.4, 1.8, "", 2),
+            "obwod_zewn": Suwak("Obwód zewnętrzny / najdłuższa fala", 0.8, 4, "λ", 3),
+            "srednica_wewn": Suwak("Odstęp zasilania / najkrótsza fala", 0.02, 0.25, "λ", 3),
+            "odstep": Suwak("Wysokość nad reflektorem", 0.05, 0.5, "λ", 3)}
+
+    def _sekcja_szkieletu(self):
+        sekcja = Sekcja("Szkielet")
+        self.szkielet = Lista(SZKIELETY)
+        self.szkielet.currentIndexChanged.connect(lambda _: self.pokaz_zalezne())
+        self.rowek = Wybor(("Rowek między żebrami", "Rowek wcięty w ściankę"))
+        self.scianka = Suwak("Grubość ścianki", obl.SCIANKA_MIN, obl.SCIANKA_MAX, "mm", 1)
+        self.rura = Suwak("Rura w osi / średnica anteny", 0.3, 0.7, "", 2)
+        self.wsporniki = Suwak("Piętra wsporników", 1, 12, "", 0)
+        self.segmenty = Suwak("Podział na segmenty", 1, 8, "", 0)
+        self.luz_drutu = Suwak("Luz drutu w rowku i otworach", 0, 1, "mm", 2)
+        self.luz_pasowania = Suwak("Luz między częściami (na promieniu)", 0.05, 0.6, "mm", 2)
+        self.kabel = Suwak("Średnica kabla", 0.8, 11, "mm", 2, True)
+        self.kanal = QtWidgets.QCheckBox("Rurka na kabel w osi")
+        self.szablony = QtWidgets.QCheckBox("Szablony do gięcia drutu")
+        self.znaki = QtWidgets.QCheckBox("Znaki ramion na brzegu walca")
+        self.znaki.setToolTip("Nacięcia obok ramion: jedno A1, dwa B1, trzy A2, cztery B2. Oznaczenia są te same co na schemacie.")
+        self.stol = Suwak("Stół drukarki (najmniejszy wymiar)", 100, 500, "mm", 0)
+        self.stol.ustaw(220)
+        sekcja.dodaj(self.szkielet, self.rowek, self.scianka, self.rura, self.wsporniki, self.segmenty, self.luz_drutu,
+                     self.luz_pasowania, self.kabel, self.kanal, self.szablony, self.znaki, self.stol)
+        return sekcja
+
+    # --- Zależności między kontrolkami ---
+
+    def pokaz_zalezne(self):
+        rodzaj = self.topologia.wartosc()
+        klasyczna, qfh = rodzaj == obl.KLASYCZNA, rodzaj in (obl.KLASYCZNA, obl.KEEN)
+        podwojna = self.tryb.wartosc() == 1 and klasyczna
+        self.tryb.setVisible(klasyczna)
+        self.pasma[1].setVisible(podwojna)
+        self.pasma[0].tytul.setText("Antena wewnętrzna (wyższa częstotliwość)" if podwojna else "Zakres częstotliwości")
+        self.pasma[1].tytul.setText("Antena zewnętrzna (niższa częstotliwość)")
+        kalkulator = self.kalkulator.isChecked() and klasyczna
+        self.kalkulator.setVisible(klasyczna)
+        self.auto_smuklosc.setText("Dobierz D/H do pasma" if qfh else "Dobierz wymiary do pasma")
+        self.auto_smuklosc.setEnabled(not kalkulator)
+        self.auto_skret.setVisible(klasyczna)
+        self.auto_skret.setEnabled(not kalkulator)
+        self.smuklosc.setVisible(qfh)
+        self.smuklosc.setEnabled(not self.auto_smuklosc.isChecked() or kalkulator)
+        self.giecie.setVisible(qfh)
+        self._pokaz_krzywa(rodzaj)
+        self.skret.setVisible(klasyczna)
+        self.skret.setEnabled(not self.auto_skret.isChecked() or kalkulator)
+        szkielet = self.szkielet.wartosc()
+        na_rurze = szkielet in (obl.SKRZYDLA, obl.WSPORNIKI)
+        self.rura.setVisible(qfh and na_rurze)
+        self.wsporniki.setVisible(qfh and szkielet == obl.WSPORNIKI)
+        for kontrolka in (self.rowek, self.kanal):
+            kontrolka.setVisible(qfh and not na_rurze)
+        self.znaki.setVisible(klasyczna and not na_rurze)
+        for kontrolka in (self.szkielet, self.segmenty, self.luz_pasowania, self.szablony):
+            kontrolka.setVisible(qfh)
+        self.mechanika.pokaz_zalezne()
+        for pasmo in self.pasma:
+            pasmo.pokaz()
+        self.ukryj_dodatkowe()
+        if not self.zaawansowane.isChecked():
+            for pasmo in self.pasma:
+                pasmo.schowaj_gotowy_zakres()
+
+    def _sekcja_narzedzi(self):
+        sekcja = Sekcja("Uchwyty, obudowa i pomoc")
+        podpowiedzi = QtWidgets.QCheckBox("Pokazuj podpowiedzi")
+        podpowiedzi.setChecked(True)
+        podpowiedzi.toggled.connect(wlacz_podpowiedzi)
+        sekcja.dodaj(guzik("Anteny Wi-Fi 2,4 GHz…", _otworz_wifi), guzik("Uchwyty SMA i kanały na przewód…", _otworz_uchwyty),
+                     guzik("Połącz antenę z obudową…", _otworz_stacje), podpowiedzi,
+                     guzik("Przywróć ukryte podpowiedzi", lambda: (podpowiedzi.setChecked(True), przywroc_podpowiedzi())))
+        return sekcja
+
+    def _pokaz_krzywa(self, rodzaj):
+        helisa, spirala = rodzaj == obl.HELISA, rodzaj == obl.SPIRALA
+        self.ramiona.setVisible(helisa or spirala)
+        self.rodzaj_spirali.setVisible(spirala)
+        self.reflektor.setVisible(spirala)
+        z_reflektorem = self.reflektor.isChecked()
+        widoczne = {"zwoje": helisa or spirala, "obwod": helisa, "kat": helisa, "stozek": helisa, "obwod_zewn": spirala,
+                    "srednica_wewn": spirala, "odstep": spirala and z_reflektorem}
+        # Program dobiera obwód oraz odstęp od reflektora, a bez reflektora średnicę środka.
+        dobierane = ("obwod", "kat", "obwod_zewn", "odstep" if z_reflektorem else "srednica_wewn")
+        for nazwa, pole in self.pola_krzywej.items():
+            pole.setVisible(widoczne[nazwa])
+            pole.setEnabled(not (self.auto_smuklosc.isChecked() and nazwa in dobierane))
+
+    def _zmien_rodzaj(self):
+        """Nowy rodzaj anteny ma inną typową impedancję, liczbę ramion i zwojów."""
+        rodzaj = self.topologia.wartosc()
+        if rodzaj != self.rodzaj_kalibracji:
+            # Skala zmierzona dla jednej anteny nic nie mówi o innej.
+            self.rodzaj_kalibracji = rodzaj
+            for pasmo in self.pasma:
+                pasmo.ustaw_skale(1.0)
+        self.cele["opor"].ustaw(OPORY[rodzaj])
+        self.ramiona.ustaw(4 if rodzaj == obl.SPIRALA else 1)
+        self.pola_krzywej["zwoje"].ustaw(1.0 if rodzaj == obl.SPIRALA else 6.0)
+        self.pokaz_zalezne()
+
+    def _wybierz_zestaw(self, topologia, nazwy):
+        self.topologia.ustaw(topologia)
+        self._zmien_rodzaj()
+        self.tryb.ustaw(len(nazwy) - 1)
+        for kontrolka, nazwa in zip(self.pasma, nazwy):
+            kontrolka.wybierz(nazwa)
+        # Zestaw zaczyna nowy projekt, więc kształt znów dobiera program.
+        self.auto_smuklosc.setChecked(True)
+        self.auto_skret.setChecked(True)
+        self.kalkulator.setChecked(False)
+        self.pokaz_zalezne()
+
+    def _wybierz_drut(self, i):
+        for guzik_drutu in self.gotowe_druty.grupa.buttons():
+            guzik_drutu.setChecked(False)
+        self.drut.ustaw(DRUTY[i][0])
+
+    # --- Ustawienia <-> parametry ---
+
+    def ustaw(self, p, m=None, swoboda=None):
+        self.tryb.ustaw(len(p.pasma) - 1)
+        for kontrolka, pasmo in zip(self.pasma, p.pasma):
+            kontrolka.ustaw(pasmo)
+        for nazwa in ("smuklosc", "skret", "drut", "scianka", "rura", "wsporniki", "segmenty", "luz_drutu",
+                      "luz_pasowania", "kabel"):
+            getattr(self, nazwa).ustaw(getattr(p, nazwa))
+        for nazwa, pole in self.cele.items():
+            pole.ustaw(getattr(p, nazwa))
+        self.giecie.ustaw(p.promien_giecia)
+        self.rowek.ustaw(int(p.rowek_wciety))
+        self.szkielet.ustaw(p.szkielet)
+        self.topologia.ustaw(p.topologia)
+        self.rodzaj_kalibracji = p.topologia
+        for nazwa, pole in self.pola_krzywej.items():
+            pole.ustaw(getattr(p.krzywa, nazwa))
+        self.ramiona.ustaw(p.krzywa.ramiona)
+        self.rodzaj_spirali.ustaw(p.krzywa.rodzaj)
+        self.reflektor.setChecked(p.krzywa.reflektor)
+        self.kanal.setChecked(p.kanal)
+        self.znaki.setChecked(p.znaki)
+        self.polaryzacja.ustaw(0 if p.prawoskretna else 1)
+        if m:
+            self.mechanika.ustaw(m)
+            self.szablony.setChecked(m.szablony)
+        if swoboda:
+            self.auto_smuklosc.setChecked(swoboda.smuklosc)
+            self.auto_skret.setChecked(swoboda.skret)
+            self.srednica_max.ustaw(swoboda.srednica_max)
+            self.wysokosc_max.ustaw(swoboda.wysokosc_max)
+        self.pokaz_zalezne()
+
+    def odczytaj(self):
+        ile = 2 if self.tryb.wartosc() == 1 and self.topologia.wartosc() == obl.KLASYCZNA else 1
+        krzywa = krzywe.Krzywa(ramiona=self.ramiona.wartosc(), rodzaj=self.rodzaj_spirali.wartosc(),
+                               reflektor=self.reflektor.isChecked(),
+                               **{n: pole.wartosc() for n, pole in self.pola_krzywej.items()})
+        return obl.Parametry(
+            tuple(k.odczytaj() for k in self.pasma[:ile]),
+            topologia=self.topologia.wartosc(), szkielet=self.szkielet.wartosc(), krzywa=krzywa,
+            rowek_wciety=self.rowek.wartosc() == 1, kanal=self.kanal.isChecked(), znaki=self.znaki.isChecked(),
+            prawoskretna=self.polaryzacja.wartosc() == 0, promien_giecia=self.giecie.wartosc(),
+            wsporniki=int(self.wsporniki.wartosc()), segmenty=int(self.segmenty.wartosc()),
+            **{n: getattr(self, n).wartosc() for n in ("smuklosc", "skret", "drut", "scianka", "rura", "luz_drutu",
+                                                       "luz_pasowania", "kabel")},
+            **{n: pole.wartosc() for n, pole in self.cele.items()})
+
+    def odczytaj_mechanike(self):
+        return replace(self.mechanika.odczytaj(self.kabel.wartosc()), szablony=self.szablony.isChecked())
+
+    def odczytaj_swobode(self):
+        return strojenie.Swoboda(self.auto_smuklosc.isChecked(), self.auto_skret.isChecked(),
+                                 self.srednica_max.wartosc(), self.wysokosc_max.wartosc())
+
+    # --- Liczenie i budowa ---
+
+    def rozpocznij(self):
+        try:
+            self.odczytaj_mechanike()
+        except ValueError as blad:      # zła definicja złącza: lepiej powiedzieć teraz niż po minucie liczenia
+            self._komunikat(f"■ Popraw złącze w sekcji Mocowanie. {blad}", "blad")
+            return
+        p, _ = obl.normalizuj(self.odczytaj())
+        self.klucz_w_toku = self._klucz_strojenia(p)
+        gotowe = self._z_poprzedniego_strojenia(p)
+        bez_strojenia = gotowe is not None or (self.kalkulator.isChecked() and p.topologia == obl.KLASYCZNA)
+        swoboda = self.odczytaj_swobode()
+
+        def licz(postep):
+            wynik = (gotowe or p) if bez_strojenia else strojenie.dostroj(p, swoboda, postep)
+            return wynik, raport.oblicz(wynik, postep)
+        self.uruchom(licz, "Sprawdzam wymiary…" if bez_strojenia else "Szukam wymiarów i sprawdzam je w symulacji…", self._po_obliczeniach)
+
+    def _klucz_strojenia(self, p):
+        """To, od czego zależą wymiary drutu. Zmiana ścianki czy podstawy nie wymaga liczenia od nowa."""
+        s = self.odczytaj_swobode()
+        return (tuple((round(b.f, 3), round(b.szerokosc, 3), b.przerwa_od, b.przerwa_do) for b in p.pasma),
+                p.drut, p.promien_giecia, p.topologia, p.opor, p.swr_cel, p.osiowosc_cel, p.zysk_cel, s,
+                None if s.smuklosc else p.smuklosc, None if s.skret else p.skret,
+                len(p.pasma) == 2 and p.na_rurze, self.kalkulator.isChecked(), None if p.qfh else self._krzywa_bez_strojonych(p, s))
+
+    @staticmethod
+    def _krzywa_bez_strojonych(p, swoboda):
+        if not swoboda.smuklosc:
+            return p.krzywa
+        return replace(p.krzywa, **dict.fromkeys(krzywe.STROJONE[p.topologia], 0.0))
+
+    def _z_poprzedniego_strojenia(self, p):
+        d = self.dostrojone
+        if d is None or self.klucz != self.klucz_w_toku:
+            return None
+        if not p.qfh:
+            return replace(p, krzywa=d.krzywa)
+        pasma = tuple(replace(b, dlugosc=s.dlugosc, rozstrojenie=s.rozstrojenie) for b, s in zip(p.pasma, d.pasma))
+        p = replace(p, pasma=pasma, smuklosc=d.smuklosc, skret=d.skret, obnizenie=d.obnizenie, obrot=d.obrot)
+        # Grubsza ścianka albo inna skala mogą sprawić, że walce przestaną się w siebie mieścić.
+        return p if zagniezdzone(p) == zagniezdzone(d) else None
+
+    def _po_obliczeniach(self, wynik):
+        p, wyniki = wynik
+        policzone = p.pasma[0].dlugosc or not p.qfh
+        self.dostrojone, self.klucz = (p, self.klucz_w_toku) if policzone else (None, None)
+        self._zbuduj(p, wyniki)
+
+    def _zbuduj(self, p, wyniki):
+        self._komunikat("Buduję bryły…", "")
+        QtWidgets.QApplication.processEvents()
+        m, swoboda = self.odczytaj_mechanike(), self.odczytaj_swobode()
+        # D/H i skręt mógł dobrać program, więc uwagi o starych wartościach suwaków byłyby mylące.
+        _, uwagi = obl.normalizuj(replace(self.odczytaj(), smuklosc=p.smuklosc, skret=p.skret))
+        nowy = not self._projekt_istnieje()
+        self.projekt = obiekty.buduj(p, m, swoboda, None if nowy else self.projekt)
+        self._przelacz_druty(self.pokaz_druty.isChecked())
+        gotowe_p, gotowe_m, uwagi_budowy = obiekty.przygotuj(p, m)
+        self.wyniki = wyniki
+        self.strona_wynikow.pokaz(p, wyniki)
+        # Pokazujemy to, co powstało: po przycięciu do zakresu i ułożeniu pasm.
+        self.ustaw(p, replace(gotowe_m, stopka=m.stopka), swoboda)
+        tekst, poziom = raport.zloz(gotowe_p, wyniki, uwagi + uwagi_budowy, self.stol.wartosc())
+        self._komunikat(tekst, poziom)
+        self.pokaz_calosc(nowy)
+
+    # --- Pliki ---
+
+    def zapisz_raport(self):
+        if self._projekt_istnieje() and not self.wyniki:
+            self._komunikat("▲ Najpierw kliknij „Zbuduj antenę”, żeby policzyć wyniki.", "uwaga")
+            return
+        katalog = self._katalog("Gdzie zapisać raport?")
+        if katalog:
+            self._zapisz_pliki(lambda: self._raport(katalog))
+
+    def _raport(self, katalog):
+        return pliki.raport_gnss(self.projekt, self.wyniki, katalog)
+
+    def zapisz_serie(self):
+        katalog = self._katalog("Gdzie zapisać serię długości?")
+        if not katalog:
+            return
+        p, _, _ = obiekty.przygotuj(obiekty.odczytaj(self.projekt), obiekty.odczytaj_mechanike(self.projekt))
+        self.uruchom(lambda postep: pliki.seria(p, katalog, postep), "Liczę antenę dla długości od -10 do +10%…",
+                     lambda nazwy: self._komunikat("● Zapisano: " + ", ".join(os.path.basename(x) for x in nazwy)
+                                                   + ". To symulacja pomagająca zaplanować próbę, a nie jej wynik.", "ok"))
+
+    def _wczytaj_pomiar(self, i):
+        if i >= len(self.wyniki):
+            self._komunikat("▲ Najpierw kliknij „Zbuduj antenę”: pomiar porównuję z policzoną krzywą SWR.", "uwaga")
+            return
+        plik, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Pomiar S11", os.path.expanduser("~"), "Touchstone (*.s1p *.S1P)")
+        if plik:
+            self.popraw_z_pomiaru(i, plik)
+
+    def popraw_z_pomiaru(self, i, plik):
+        try:
+            k = raport.przesuniecie(raport.wczytaj_s1p(plik), self.wyniki[i].skan, self.pasma[i].odczytaj())
+        except (ValueError, OSError) as wyjatek:
+            self._komunikat(f"▲ Nie skorzystałem z pomiaru: {wyjatek}", "uwaga")
+            return
+        skala = self.pasma[i].skala
+        stara = skala.wartosc()
+        self.pasma[i].ustaw_skale(stara * k)
+        self._komunikat(raport.po_polsku(f"● Pomiar leży {abs(k - 1) * 100:.1f}% {'powyżej' if k > 1 else 'poniżej'} modelu. "
+                        f"Skala zmieniona z {stara:.4f} na {skala.wartosc():.4f}. Kliknij „Zbuduj antenę”.<br>"
+                        "Pomiar SWR nie potwierdza polaryzacji RHCP."), "ok")
+
+    def otworz(self, projekt):
+        """Wczytuje projekt z dokumentu razem z jego wymiarami, żeby dodanie podstawy ich nie zmieniło."""
+        self._przerwij()
+        self.projekt, self.wyniki = projekt, []
+        obiekty.odswiez_metal(projekt)
+        self.pokaz_druty.setChecked(obiekty.metal_widoczny(projekt))
+        p = obiekty.odczytaj(projekt)
+        self.ustaw(p, obiekty.odczytaj_mechanike(projekt), obiekty.odczytaj_swobode(projekt))
+        policzone = p.pasma[0].dlugosc or not p.qfh
+        self.kalkulator.setChecked(not policzone)
+        self.dostrojone = p if policzone else None
+        self.klucz = self._klucz_strojenia(obl.normalizuj(self.odczytaj())[0])
+
+
+def _otworz_wifi():
+    from . import panel_wifi
+    panel_wifi.pokaz()
+
+
+def _otworz_uchwyty():
+    from . import panel_uchwytow
+    panel_uchwytow.pokaz()
+
+
+def _otworz_stacje():
+    from . import panel_stacji
+    panel_stacji.pokaz()
+
+
+def pokaz(projekt=None):
+    return pokaz_panel(Panel, projekt, "Start")

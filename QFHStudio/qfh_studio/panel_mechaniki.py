@@ -1,0 +1,246 @@
+"""Mocowanie, wspólne złącze z obudową i wyposażenie. Te same kontrolki dla anten GNSS i Wi-Fi."""
+
+import os
+from dataclasses import replace
+
+from . import mechanika as mech
+from .montaz import definicja, gwinty
+from .raport import po_polsku
+from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, etykieta, guzik
+
+MOCOWANIA = ((mech.BRAK, "Bez podstawy"), (mech.ZLACZE, "Złącze Studio: gwint, kołnierz, bagnet"),
+             (mech.RURA, "Głowica obudowy rurowej"),
+             (mech.GWINT_ZEWNETRZNY, "Prosty gwint zewnętrzny"), (mech.GWINT_WEWNETRZNY, "Prosty gwint wewnętrzny"),
+             (mech.OBEJMA, "Obejma na maszt"), (mech.DWIE_SRUBY, "Płyta na dwie śruby"),
+             (mech.CZTERY_SRUBY, "Płyta na cztery śruby"), (mech.KROCIEC, "Gładki króciec"))
+ZLACZA = ((definicja.GWINT, "Gwint z kanałem w osi"), (definicja.KOLNIERZ_2, "Kołnierz na 2 wkręty"),
+          (definicja.KOLNIERZ_4, "Kołnierz na 4 wkręty"), (definicja.BAGNET, "Bagnet"), (definicja.OBEJMA, "Obejma na rurę"))
+WKRETY = [(w, f"Wkręt {w:g} × 10 mm, pilot {p:g} mm".replace(".", ",")) for w, (p, *_) in definicja.WKRETY.items()]
+
+
+class PolaZlacza(QtWidgets.QWidget):
+    """Edytor wspólnej definicji złącza. Pokazuje od razu, czy dwie strony dadzą się wykonać."""
+    zmieniono = QtCore.Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.rodzaj = Lista(ZLACZA)
+        self.rozmiar = Lista([(n, n) for n in definicja.ROZMIARY])
+        self.rozmiar.setToolTip("G to gwint rurowy walcowy BSPP. Nie pasuje do stożkowego R/BSPT ani do NPT.")
+        self.montaz = Lista(((definicja.NAKRETKA, "Nakrętka od środka, antena się nie obraca"),
+                             (definicja.WKRECANY, "Wkręcany w ściankę obudowy")))
+        self.uszczelka = Lista(((definicja.TPU, "Uszczelka z TPU"), (definicja.ORING, "O-ring"), (definicja.BEZ_USZCZELKI, "Bez uszczelki")))
+        self.wkret = Lista(WKRETY)
+        self.listy = {n: getattr(self, n) for n in ("rodzaj", "rozmiar", "montaz", "uszczelka", "wkret")}
+        self.pola = {
+            "kanal": Suwak("Kanał na przewód", 3, 40, "mm", 1), "kabel": Suwak("Średnica przewodu", 0.8, 11, "mm", 2),
+            "scianka": Suwak("Ścianka obudowy w miejscu złącza", 1.2, 12, "mm", 1),
+            "zazebienie": Suwak("Długość gwintu w ściance", 6, 40, "mm", 1), "rozstaw": Suwak("Rozstaw wkrętów", 20, 150, "mm", 1),
+            "srednica_czopa": Suwak("Średnica bagnetu", 16, 60, "mm", 1), "srednica_rury": Suwak("Średnica rury", 12, 60, "mm", 1),
+            "luz_promieniowy": Suwak("Luz promieniowy między stronami", 0.05, 0.8, "mm", 2),
+            "luz_osiowy": Suwak("Luz osiowy", 0, 1.5, "mm", 2), "kolnierz": Suwak("Średnica kołnierza (0 = dobierz)", 0, 150, "mm", 1),
+            "grubosc_kolnierza": Suwak("Grubość kołnierza", 3, 9, "mm", 1), "przekroj": Suwak("Grubość uszczelki", 1, 4, "mm", 2),
+            "sciskanie": Suwak("Ściśnięcie uszczelki (0,25 = 25%)", 0.05, 0.45, "", 2),
+            "wtyczka": Suwak("Obwiednia wtyczki na przewodzie", 2, 25, "mm", 1), "promien_giecia": Suwak("Promień gięcia przewodu", 3, 60, "mm", 0)}
+        self.dodatkowe = [self.pola[n] for n in ("luz_promieniowy", "luz_osiowy", "kolnierz", "grubosc_kolnierza", "przekroj", "sciskanie",
+                                                 "wtyczka", "promien_giecia")]
+        self.stan = etykieta("", "stan")
+        self.wczytaj = guzik("Wczytaj definicję JSON…", self._wczytaj)
+        self.zapisz = guzik("Zapisz definicję JSON i STEP…", self._zapisz)
+        pion = QtWidgets.QVBoxLayout(self)
+        pion.setContentsMargins(0, 0, 0, 0)
+        for k in (self.rodzaj, self.rozmiar, self.montaz, self.uszczelka, self.wkret, *self.pola.values(), self.stan, self.wczytaj, self.zapisz):
+            pion.addWidget(k)
+        for lista in self.listy.values():
+            lista.activated.connect(lambda _: self._po_zmianie())
+        for pole in self.pola.values():
+            pole.zmieniono.connect(lambda _: self._po_zmianie())
+        self.ustaw(definicja.Zlacze())
+
+    def odczytaj(self):
+        return definicja.Zlacze(**{n: k.wartosc() for n, k in {**self.listy, **self.pola}.items()})
+
+    def ustaw(self, z):
+        for nazwa, kontrolka in {**self.listy, **self.pola}.items():
+            kontrolka.ustaw(getattr(z, nazwa))
+        self._sprawdz()
+
+    def _po_zmianie(self):
+        self._sprawdz()
+        self.zmieniono.emit()
+
+    def widoczne(self):
+        """Kontrolki, które coś zmieniają przy wybranym rodzaju złącza."""
+        z = self.odczytaj()
+        gwint, wkrety = z.rodzaj == definicja.GWINT, z.rodzaj in (definicja.KOLNIERZ_2, definicja.KOLNIERZ_4)
+        obejma, bez = z.rodzaj == definicja.OBEJMA, z.uszczelka == definicja.BEZ_USZCZELKI
+        ukryte = {self.rozmiar: not gwint, self.montaz: not gwint, self.uszczelka: obejma, self.wkret: obejma,
+                  self.pola["zazebienie"]: not (gwint and z.montaz == definicja.WKRECANY or obejma), self.pola["rozstaw"]: not wkrety,
+                  self.pola["srednica_czopa"]: z.rodzaj != definicja.BAGNET, self.pola["srednica_rury"]: not obejma,
+                  self.pola["kolnierz"]: obejma, self.pola["grubosc_kolnierza"]: obejma, self.pola["luz_osiowy"]: z.rodzaj != definicja.BAGNET,
+                  self.pola["przekroj"]: bez or obejma, self.pola["sciskanie"]: bez or obejma}
+        return {k: not ukryte.get(k, False) for k in (*self.listy.values(), *self.pola.values())}
+
+    def _sprawdz(self):
+        bledy, ostrzezenia = definicja.uwagi(self.odczytaj())
+        wiersze = [f"■ {b}" for b in bledy] + [f"▲ {o}" for o in ostrzezenia]
+        self.stan.setText(po_polsku("<br>".join(wiersze)) or "● Złącze da się wykonać. Luz potwierdź próbką obu stron.")
+        self.stan.setProperty("poziom", "blad" if bledy else "uwaga" if ostrzezenia else "ok")
+        self.stan.style().unpolish(self.stan)
+        self.stan.style().polish(self.stan)
+
+    def _wczytaj(self):
+        plik, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Definicja złącza", os.path.expanduser("~"), "Definicja złącza (*.json)")
+        if plik:
+            self.wczytaj_plik(plik)
+
+    def wczytaj_plik(self, plik):
+        from . import gniazdo
+        try:
+            z = gniazdo.wczytaj_interfejs(plik)
+        except (definicja.BladDefinicji, OSError) as blad:
+            self.stan.setText(f"■ Nie wczytano pliku. {blad}")
+            return
+        self.ustaw(z)
+        self.zmieniono.emit()
+
+    def _zapisz(self):
+        katalog = QtWidgets.QFileDialog.getExistingDirectory(self, "Gdzie zapisać definicję?", os.path.expanduser("~"))
+        if katalog:
+            self.zapisz_do(katalog)
+
+    def zapisz_do(self, katalog):
+        from . import gniazdo
+        try:
+            pliki = gniazdo.zapisz_interfejs(self.odczytaj(), katalog)
+        except (definicja.BladDefinicji, OSError) as blad:
+            self.stan.setText(f"■ Nie zapisano. {blad}")
+            return []
+        self.stan.setText("● Zapisano: " + ", ".join(os.path.basename(x) for x in pliki))
+        return pliki
+
+
+class PolaMechaniki(QtWidgets.QWidget):
+    """`wifi` ukrywa to, czego anteny Wi-Fi nie mają: stopkę walca i komorę LNA."""
+    zmieniono = QtCore.Signal()
+
+    def __init__(self, wifi=False):
+        super().__init__()
+        self.wifi = wifi
+        self.z_rury = {"rura": "", "odwrocona": False}     # ustala obudowa rurowa, tu tylko przechodzą dalej
+        pion = QtWidgets.QVBoxLayout(self)
+        pion.setContentsMargins(0, 0, 0, 0)
+        pion.setSpacing(6)
+        self.sekcje = self._sekcja_mocowania(), self._sekcja_wyposazenia()
+        for sekcja in self.sekcje:
+            pion.addWidget(sekcja)
+        self.dodatkowe = [*self.zlacze.dodatkowe, self.pola_mocowania["luz_gwintu"], self.pola_wyposazenia["oslona_zapas"], self.probka]
+
+    def _sekcja_mocowania(self):
+        sekcja = Sekcja("Mocowanie")
+        self.mocowanie = Lista(MOCOWANIA)
+        self.gwint = Lista([(n, f"{n}  (Ø {g.srednica:g}, skok {g.skok:.3f} mm)".replace(".", ","))
+                            for n, g in gwinty.GWINTY.items()] + [("wlasny", "Własny metryczny")])
+        self.gwint.setToolTip("G to gwint rurowy walcowy BSPP. Nie pasuje do stożkowego R/BSPT ani do NPT.")
+        for lista in (self.mocowanie, self.gwint):
+            lista.currentIndexChanged.connect(lambda _: self.zmieniono.emit())
+        self.rura_masztu = Lista([(d, f"{n}  (Ø {d:g} mm)".replace(".", ",")) for n, d in mech.RURY.items()]
+                                 + [(None, "Własna średnica")])
+        self.rura_masztu.activated.connect(self._wybierz_rure)
+        self.sruba = Lista([(s, f"Śruba M{s}") for s in mech.SRUBY])
+        self.stopka = QtWidgets.QCheckBox("Przedłużona stopka anteny")
+        self.stopka.setToolTip("Odznacz, żeby zrobić podstawę do pełnego walca, który już wydrukowałeś bez stopki.")
+        self.wylot_boczny = QtWidgets.QCheckBox("Boczny wylot kabla")
+        self.probka = QtWidgets.QCheckBox("Próbka do sprawdzenia pasowania")
+        self.probka.setToolTip("Dla złącza Studio drukuje obie strony, dla prostego gwintu krótki odcinek.")
+        self.pola_mocowania = {
+            "gwint_srednica": Suwak("Średnica gwintu", 6, 120, "mm", 2), "gwint_skok": Suwak("Skok gwintu", 0.5, 6, "mm", 2),
+            "luz_gwintu": Suwak("Luz gwintu (na średnicy)", 0, 1, "mm", 2),
+            "srednica_rury": Suwak("Średnica rury albo króćca", 8, 120, "mm", 1),
+            "dlugosc": Suwak("Długość mocowania", 6, 120, "mm", 0), "rozstaw": Suwak("Rozstaw śrub", 20, 300, "mm", 0),
+            "grubosc": Suwak("Grubość płyty", 3, 20, "mm", 1)}
+        self.zlacze = PolaZlacza()
+        self.zlacze.zmieniono.connect(self.zmieniono)
+        sekcja.dodaj(self.mocowanie, self.stopka, self.gwint, self.rura_masztu, self.sruba, *self.pola_mocowania.values(),
+                     self.wylot_boczny, self.zlacze, self.probka)
+        return sekcja
+
+    def _sekcja_wyposazenia(self):
+        sekcja = Sekcja("Osłona i wyposażenie")
+        self.wyposazenie = {nazwa: QtWidgets.QCheckBox(opis) for nazwa, opis in (
+            ("oslona", "Osłona pogodowa"), ("uszczelka", "Rowek na sznur uszczelniający 2 mm"),
+            ("odplyw", "Otwory odpływowe"), ("wentylacja", "Otwory wentylacyjne u dołu osłony"), ("komora", "Komora na wzmacniacz LNA"),
+            ("gniazdo_sma", "Otwór na gniazdo SMA"), ("zacisk", "Zacisk odciążający kabel"))}
+        self.oslona_ksztalt = Lista(((mech.OSLONA_WALEC, "Walec"), (mech.OSLONA_OSTROLUK, "Ostrołuk"), (mech.OSLONA_KOPULA, "Kopuła"), (mech.OSLONA_STOZEK, "Stożek")))
+        self.oslona_mocowanie = Lista(((mech.NA_WKRETY, "Wkręty (zalecane)"), (mech.NA_GWINT, "Gwint"), (mech.NA_BAGNET, "Bagnet"),
+                                       (mech.NA_ZATRZASK, "Zatrzaski")))
+        self.pola_wyposazenia = {
+            "oslona_scianka": Suwak("Ścianka osłony", 0.8, 5, "mm", 1), "oslona_luz": Suwak("Odstęp osłony od drutu", 0.5, 20, "mm", 1),
+            "oslona_zapas": Suwak("Dodatkowa wysokość osłony", 0, 60, "mm", 0),
+            "plytka_dlugosc": Suwak("Długość płytki", 10, 120, "mm", 1), "plytka_szerokosc": Suwak("Szerokość płytki", 10, 120, "mm", 1),
+            "komora_wysokosc": Suwak("Wysokość komory", 8, 80, "mm", 0)}
+        self.wplyw_oslony = etykieta("Plastik osłony przesuwa rezonans w dół. Tego wpływu program nie liczy: zmierz SWR z osłoną i bez.", "opis")
+        w, q = self.wyposazenie, self.pola_wyposazenia
+        sekcja.dodaj(w["oslona"], self.oslona_ksztalt, self.oslona_mocowanie, q["oslona_scianka"], q["oslona_luz"], q["oslona_zapas"],
+                     w["uszczelka"], w["odplyw"], w["wentylacja"], self.wplyw_oslony, w["komora"], q["plytka_dlugosc"], q["plytka_szerokosc"],
+                     q["komora_wysokosc"], w["gniazdo_sma"], w["zacisk"])
+        for pole in w.values():
+            pole.toggled.connect(lambda _: self.zmieniono.emit())
+        w["oslona"].toggled.connect(self._pierwszy_odstep)
+        return sekcja
+
+    def _pierwszy_odstep(self, tak):
+        # 2 mm to stara wartość domyślna; drut tuż przy plastiku rozstraja antenę bardziej niż to konieczne.
+        if tak and self.pola_wyposazenia["oslona_luz"].wartosc() == mech.Mechanika().oslona_luz:
+            self.pola_wyposazenia["oslona_luz"].ustaw(8.0)
+
+    def _wybierz_rure(self, _):
+        if self.rura_masztu.wartosc():
+            self.pola_mocowania["srednica_rury"].ustaw(self.rura_masztu.wartosc())
+
+    def pokaz_zalezne(self):
+        rodzaj, pola = self.mocowanie.wartosc(), self.pola_mocowania
+        gwintowane = rodzaj in (mech.GWINT_ZEWNETRZNY, mech.GWINT_WEWNETRZNY)
+        na_sruby = rodzaj in (mech.DWIE_SRUBY, mech.CZTERY_SRUBY)
+        na_rurze = rodzaj in (mech.OBEJMA, mech.KROCIEC)
+        wlasny = gwintowane and self.gwint.wartosc() == "wlasny"
+        oslona, komora = (self.wyposazenie[n].isChecked() for n in ("oslona", "komora"))
+        w, q = self.wyposazenie, self.pola_wyposazenia
+        for kontrolka, widoczna in (
+                (self.stopka, rodzaj != mech.BRAK and not self.wifi), (self.gwint, gwintowane),
+                (self.probka, gwintowane or rodzaj == mech.ZLACZE), (self.zlacze, rodzaj == mech.ZLACZE), (self.rura_masztu, na_rurze),
+                (self.sruba, na_sruby or rodzaj == mech.OBEJMA), (self.wylot_boczny, na_sruby),
+                (pola["gwint_srednica"], wlasny), (pola["gwint_skok"], wlasny), (pola["luz_gwintu"], gwintowane),
+                (pola["srednica_rury"], na_rurze), (pola["dlugosc"], gwintowane or na_rurze), (pola["rozstaw"], na_sruby),
+                (pola["grubosc"], na_sruby), *self.zlacze.widoczne().items(),
+                *((k, oslona) for k in (self.oslona_ksztalt, self.oslona_mocowanie, q["oslona_scianka"], q["oslona_luz"],
+                                        q["oslona_zapas"], w["uszczelka"], w["wentylacja"], self.wplyw_oslony)),
+                (w["komora"], not self.wifi), *((k, komora) for k in (q["plytka_dlugosc"], q["plytka_szerokosc"], q["komora_wysokosc"],
+                                                                     w["gniazdo_sma"]))):
+            kontrolka.setVisible(widoczna)
+
+    def ustaw(self, m):
+        self.z_rury = {nazwa: getattr(m, nazwa) for nazwa in self.z_rury}
+        for nazwa, pole in {**self.pola_mocowania, **self.pola_wyposazenia}.items():
+            pole.ustaw(getattr(m, nazwa))
+        for nazwa in ("mocowanie", "gwint", "sruba", "oslona_ksztalt", "oslona_mocowanie"):
+            getattr(self, nazwa).ustaw(getattr(m, nazwa))
+        for nazwa in ("stopka", "wylot_boczny", "probka"):
+            getattr(self, nazwa).setChecked(getattr(m, nazwa))
+        for nazwa, pole in self.wyposazenie.items():
+            pole.blockSignals(True)     # wczytany odstęp osłony ma zostać taki, jaki był w projekcie
+            pole.setChecked(getattr(m, nazwa))
+            pole.blockSignals(False)
+        self.rura_masztu.ustaw(m.srednica_rury if m.srednica_rury in mech.RURY.values() else None)
+        self.zlacze.ustaw(mech.definicja_zlacza(m))
+
+    def odczytaj(self, kabel):
+        """`kabel`: średnica przewodu anteny; złącze musi go przepuścić."""
+        z = self.zlacze.odczytaj()
+        z = replace(z, kabel=max(z.kabel, kabel))
+        zlacze = definicja.do_json(z) if self.mocowanie.wartosc() == mech.ZLACZE else ""
+        return mech.Mechanika(
+            zlacze=zlacze, **self.z_rury, **{n: getattr(self, n).wartosc() for n in ("mocowanie", "gwint", "sruba", "oslona_ksztalt", "oslona_mocowanie")},
+            **{n: getattr(self, n).isChecked() for n in ("stopka", "wylot_boczny", "probka")},
+            **{n: pole.isChecked() for n, pole in self.wyposazenie.items()},
+            **{n: pole.wartosc() for n, pole in {**self.pola_mocowania, **self.pola_wyposazenia}.items()})
