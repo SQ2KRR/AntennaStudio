@@ -36,9 +36,23 @@ unzip -o "$(xdg-user-dir DOWNLOAD)/Antenna_Studio_0.3.3-beta.1.zip" -d "$MOD"
 
 Nie nakładaj plików nowej wersji na istniejący katalog. Wymaga FreeCAD 1.0 lub nowszego, NumPy; zgodność z Windows wymaga sprawdzenia.
 
-## Praktyczna próba / Prototype
+## Rzeczywisty prototyp QFH / Real-world QFH prototype
 
-[Zobacz rzeczywisty prototyp anteny QFH z odbiornikiem RTK w Enclosure Studio](https://github.com/SQ2KRR/EnclosureStudio#próba-terenowa--trawiator-rtk). Próba potwierdza uzyskanie RTK FIX w skonstruowanym zestawie, nie stanowi pomiaru charakterystyki anteny. Zgodność całego złącza między dodatkami wymaga dodatkowego testu.
+26 grudnia 2026 r. — własnoręcznie wykonana antena GNSS QFH z miedzianymi elementami promieniującymi, drukowanym szkieletem prowadzącym drut i podstawą montażową. Fotografie rzeczywistego egzemplarza, nie wizualizacje CAD.
+
+| Widok z boku / Side view | Widok z góry / Top view |
+|:---:|:---:|
+| <img src="grafiki/prototyp/qfh-bok.jpg" height="340" alt="Wydrukowany szkielet QFH i miedziane przewody"> | <img src="grafiki/prototyp/qfh-gora.jpg" height="340" alt="Górna część anteny i połączenia przewodów"> |
+
+### Próba terenowa z odbiornikiem RTK / RTK field test
+
+![Rzeczywista antena QFH połączona z odbiornikiem RTK, ekran FIX, SV 40, 1,6 cm](grafiki/prototyp/qfh-rtk-fix.webp)
+
+Odbiornik uzyskał RTK FIX. Na zdjęciu: 40 satelitów (SV 40), wskazywana dokładność 1,6 cm, wiek poprawek 0,5 s. Jest to odczyt odbiornika, nie niezależny pomiar błędu pozycji ani charakterystyki antenowej.
+
+The printed support simplifies repeatable wire shaping. The receiver reached RTK FIX; the indicated 1.6 cm is a receiver estimate, not independently measured accuracy or antenna gain.
+
+[Obudowa odbiornika / Receiver enclosure](https://github.com/SQ2KRR/EnclosureStudio) · Szczelność i parametry RF wymagają odrębnych pomiarów.
 
 ## Status i ograniczenia
 
