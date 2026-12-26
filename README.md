@@ -54,6 +54,14 @@ The printed support simplifies repeatable wire shaping. The receiver reached RTK
 
 [Obudowa odbiornika / Receiver enclosure](https://github.com/SQ2KRR/EnclosureStudio) · Szczelność i parametry RF wymagają odrębnych pomiarów.
 
+### Drugi prototyp — mocowanie rurowe 1/2″ / Second prototype — 1/2″ threaded mount
+
+<p align="center"><img src="grafiki/prototyp/qfh-mocowanie-1-2-druk.webp" width="360" alt="Druk czerwonego szkieletu anteny GNSS oraz elementów mocowania z gwintem 1/2 cala"></p>
+
+26.12.2026 — kolejny rzeczywisty wydruk z Antenna Studio: szkielet anteny GNSS (wariant GLONASS/RTK), podstawa i mocowanie z gwintem rurowym 1/2″. Planowana jest osobna osłona rurowa drukowana w innym kolorze. Zdjęcie przedstawia etap produkcji; montaż, pasowanie i wyniki odbioru tej wersji nie są jeszcze potwierdzone.
+
+A second real-world print from Antenna Studio: GNSS antenna former (GLONASS/RTK variant), base and 1/2-inch threaded mount. A separate tubular radome in another colour is planned. Printing is in progress; assembly and RF performance have not yet been verified.
+
 ## Status i ograniczenia
 
 Wyniki radiowe programu są symulacjami metalu w powietrzu. Nie uwzględniają wszystkich skutków dielektryka, przewodów, osłony i otoczenia. Nie zastępują pomiarów VNA, polaryzacji ani pomiarów zysku. Wersja beta; nowe konstrukcje nie zostały niezależnie wydrukowane, sprawdzone pod kątem szczelności ani zweryfikowane radiowo.
