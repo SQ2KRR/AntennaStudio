@@ -6,7 +6,7 @@ Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowy
 
 ![Panel Generatora Anten 2.0](QFHStudio/docs/obrazy/n1_panel.png)
 
-[Pobierz źródła ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
+[**Pobierz ZIP instalacyjny 2.0**](https://github.com/SQ2KRR/GeneratorAnten/raw/refs/heads/main/wydania/GeneratorAnten-2.0.zip) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
 
 ## Co oferuje wersja 2.0
 
@@ -19,7 +19,7 @@ Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowy
 
 ## Instalacja
 
-Rozpakuj archiwum kodu i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
+Pobierz paczkę instalacyjną 2.0. Wypakuj z niej plik `QFHStudio/Instaluj.FCMacro`, uruchom w FreeCAD, wskaż ZIP i uruchom program ponownie. Alternatywnie rozpakuj archiwum i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
 
 Zachowano techniczną nazwę katalogu `QFHStudio` ze względu na zgodność zapisanych projektów. Po ponownym uruchomieniu FreeCAD wybierz **Generator Anten**.
 
