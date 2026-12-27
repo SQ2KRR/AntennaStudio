@@ -1,7 +1,4 @@
-# Antenna Studio 0.3.3, instrukcja użytkownika
-
-Dodatek do FreeCAD-a: anteny GNSS i Wi-Fi do druku 3D, ich podstawy, osłony, uchwyty złączy i połączenie z obudową.
-Działa lokalnie, bez konta i bez internetu. To wersja beta: wyniki radiowe są symulacją, a pasowań nie potwierdzono wydrukiem.
+# Generator Anten 2.0
 
 ## 1. Instalacja i aktualizacja
 
@@ -22,47 +19,126 @@ Ma powstać `Mod/QFHStudio/InitGui.py`. Ścieżka z konsoli jest właściwa tak�
 Przed aktualizacją zrób kopię plików FCStd: starsza wersja nie przeczyta nowego zapisu.
 
 ## 2. Pierwsza antena
-1. Wybierz środowisko **Antenna Studio**. Panel otworzy się po prawej.
-2. Kliknij zestaw, na przykład **L1 + L5, jedna QFH**.
-3. Kliknij **Zbuduj antenę**. Liczenie trwa około minuty; pasek pokazuje postęp, a **Przerwij** kończy bez zmian.
-4. Przeczytaj ocenę na dole panelu.
-5. Kliknij **3MF** albo **STL**. Drutów i blachy w tych plikach nigdy nie ma.
 
-![Gotowa antena](m2_antena.png)
+![Panel z gotową anteną](n1_panel.png)
 
-- ● spełniono, ▲ uwaga, ■ błąd.
-- Pozostałe ustawienia odsłania **Opcje zaawansowane**. Ukryte zachowują swoje wartości.
-- Kółko myszy przewija panel i nigdy nie zmienia suwaków.
-- Projekt otworzysz ponownie dwuklikiem w drzewie. **Zacznij nowy projekt** zostawia obecny i zaczyna następny.
-- Podpowiedzi wyłączysz i przywrócisz w sekcji **Uchwyty, obudowa i pomoc**.
+1. Wybierz środowisko **Generator Anten**. Panel otworzy się po prawej.
+2. Ustaw **Zastosowanie** i **Pasmo**. Możesz też wpisać własny zakres **Od** i **Do**: w całym tym zakresie program pilnuje SWR.
+3. Wybierz **Antenę**. Lista zawiera tylko konstrukcje, które mają sens w tym paśmie. **Opcje zaawansowane** pokazują, co pominięto i dlaczego.
+4. Ustaw średnicę drutu, złącze, nośnik i maszt. Wartości domyślne dają gotowy projekt.
+5. Kliknij **Zbuduj antenę**. Liczenie trwa od kilku sekund do paru minut. **Przerwij** kończy bez zmian.
+6. Przeczytaj ocenę na dole: ● spełniono, ▲ uwaga, ■ błąd.
+7. Kliknij **STL** albo **3MF**. Metalu, śrub i złącza w tych plikach nigdy nie ma.
 
-## 3. Wyniki i dokumentacja
-Zakładka **Wyniki** pokazuje SWR, impedancję, zysk, współczynnik osiowy i kształt wiązki. Pas w tle to wymagane pasmo.
+QFH, helisa i anteny Wi-Fi mają osobny edytor. Otwiera go przycisk **Ustawienia anteny…**.
 
-![Wyniki](m3_wyniki.png)
+- Zmiana złącza, nośnika albo masztu nie zmienia prądów w antenie, więc model składa się od nowa bez liczenia.
+- **Skala wykonania** to poprawka po pomiarze: zmierzony rezonans podzielony przez projektowany.
+- **Zachowaj moje materiały…** zapamiętuje drut, nośnik, złącze i maszt, które masz w warsztacie.
+- Zapisany projekt otwiera dwuklik na grupie w drzewie. Projekty z wersji 1.x też, bez zmiany wymiarów.
+- **Wymiary…** porównuje każdą część z polem drukarki. Wpisz tam swoje X, Y i Z.
+- Każda kontrolka ma podpowiedź po najechaniu. Przełącznik **Podpowiedzi techniczne** na górze je wyłącza.
 
-**Zapisz raport, rysunki i instrukcję PDF…** tworzy:
+## 3. Teoria i wzory
+
+![Okno z teorią](n3_teoria.png)
+
+**Teoria i wzory…** pokazuje, skąd jest każdy wymiar: wzór z podstawionymi liczbami, wartość z teorii, wartość po symulacji, różnicę w procentach
+i źródło. Niżej są dopasowanie do 50 Ω, wynik, powody poprawek i to, czego model nie obejmuje. **Zapisz PDF…** zachowuje całą stronę.
+
+Wzory z książek są punktem startu. Powstały dla jednej średnicy przewodu i jednej częstotliwości, dlatego program liczy prądy metodą momentów
+i poprawia kilka wymiarów. Jeśli chcesz wymiarów prosto ze wzorów, wyłącz **Dobierz wymiary symulacją** w opcjach zaawansowanych.
+
+## 4. Złącze
+
+![Podgląd złącza w modelu](n2_zlacze.png)
+
+Sekcja **Złącze i zasilanie** ma trzy rzeczy: rodzaj, miejsce i podgląd z rozstawem otworów.
+
+| Rodzaj | Do jakiej częstotliwości |
+|---|---|
+| SMA z kołnierzem na 4 lub 2 otwory, SMA na nakrętkę, RP-SMA | 6000 MHz |
+| N, kołnierz na 4 otwory | 3000 MHz |
+| F na nakrętkę | 2200 MHz |
+| BNC na nakrętkę | 1000 MHz |
+| UHF (SO-239) | 150 MHz |
+| Bez gniazda, kabel wychodzi z anteny | bez ograniczenia |
+
+Złączy ponad ich granicą nie ma na liście. Miejsce zależy od anteny: skrzynka przy wibratorze, koniec nośnika, środek reflektora, zwarcie linii LPDA,
+kołnierz pod promiennikiem GP albo ścianka lub dno puszki przy QFH, helisie i Wi-Fi.
+
+**Pokaż złącze** chowa śruby, nośnik i maszt, robi plastik przezroczystym i przybliża widok do złotego gniazda. Drugie kliknięcie wraca do zwykłego widoku.
+
+SMA i RP-SMA mają ten sam gwint, ale inny styk. Skręcą się ze sobą i nie zadziałają.
+
+## 5. Nośnik, uchwyty i maszt
+
+| Nośnik | Co powstaje |
+|---|---|
+| Gotowy profil, własna szerokość i wysokość | uchwyty nasuwane na profil kwadratowy albo prostokątny, dociskane wkrętami 2 × 10 od spodu |
+| Gotowa rurka okrągła | te same uchwyty z okrągłym otworem o wpisanej średnicy |
+| Nośnik drukowany | odcinki mieszczące się na drukarce i łączniki |
+| Pręty gwintowane i drukowane tulejki | dwa pręty M3-M8 albo jeden, tulejki o długości równej odstępom, nakrętki na końcach |
+
+**Obejma na maszt** to dwuczęściowy zacisk na pionową rurę. Przy antenach z reflektorem wspornik przykręca się do blachy.
+**Luz pasowania** dotyczy całej średnicy otworu. Wydrukuj najpierw jeden uchwyt i sprawdź go.
+
+LPDA nie ma osobnego nośnika, bo dwie metalowe rurki są zarazem nośnikiem i linią zasilającą. W Yagi krzyżowej prętów nie ma na liście:
+obrócone uchwyty trzeba osadzić na wspólnym profilu.
+
+## 6. Rysunki i dokumentacja
+
+![Rysunek złożeniowy](n5_zlozenie.png)
+
+Karta **Rysunki** ma cztery arkusze: **Złożenie** z numerami i wykazem części, **Zasilanie** z punktami P1 i P2 oraz linią dopasowującą,
+**Elementy** z długościami i gięciami, **Złącze** z otworami. **Powiększ…** otwiera arkusz w osobnym oknie.
+
+![Zasilanie wibratora](n5_zasilanie.png)
+
+**Zapisz dokumentację…** tworzy:
 
 | Plik | Zawartość |
 |---|---|
-| `…_instrukcja.pdf` i `.md` | druty, części, schemat, kolejność montażu, wyniki, źródła wzorów |
-| `…_widoki`, `…_rozwiniecie`, `…_schemat` (SVG i PNG) | widoki z góry, z boku i izometryczny, miejsca gięć, połączenia |
-| `…_wykaz_drutow.csv` | każdy drut: średnica, długość w osi, zapasy, cięcie, gięcia, końce |
-| `…_wyniki.csv`, `…_projekt.json` | liczby z symulacji i parametry |
-| `QFH_model.s1p` (albo `.s2p`, `.s4p`) | model do porównania z VNA |
+| `…_rysunki.pdf` i SVG | wszystkie arkusze |
+| `…_teoria.pdf` | wzory, źródła, wartości po symulacji |
+| `…_instrukcja.pdf` | cięcie, kolejność składania, zasilanie, wykaz części |
+| `…_wykaz.csv` | lista części i zakupów |
+| `…_szablon_blachy_1_1.svg` | reflektor z otworami do przyklejenia na blachę |
+| `…_projekt.json` | parametry i wyniki |
 
+Drukuj szablon w skali 100% i sprawdź linijką wymiar kontrolny. **STEP całego złożenia…** zapisuje także metal i części kupne.
+
+## 7. Wyniki
+
+![Wyniki](n4_wyniki.png)
+
+Karta **Wyniki** pokazuje SWR na gnieździe, impedancję samej anteny i charakterystykę. Pas w tle to twoje pasmo.
+To symulacja metalu w powietrzu. Plastik zwykle obniża rezonans, dlatego zostaw zapas na elemencie zasilanym i przytnij go według pomiaru.
+
+Program liczy każdą antenę na dwóch siatkach. Gdy wyniki się różnią, pisze „wynik niepewny” zamiast udawać dokładność.
+
+## 8. Edytor QFH i helisy
+
+![QFH w edytorze](m2_antena.png)
+
+Kliknij zestaw, na przykład **L1 + L5, jedna QFH**, i **Zbuduj antenę**. Edytor ma te same przyciski: **Teoria i wzory…**, **Pokaż złącze** i kartę **Rysunki**.
+Helisa ma pod reflektorem linię λ/4 z kabla 75 Ω, która zamienia jej ok. 140 Ω na 50 Ω.
+
+![Wyniki QFH](m3_wyniki.png)
+
+**Zapisz raport, rysunki i instrukcję PDF…** w karcie **Wyniki** dodaje wykaz drutów, wyniki CSV i model `QFH_model.s1p` do porównania z VNA.
 **Zapisz serię długości** liczy antenę dla drutów od -10 do +10%. To plan próby warsztatowej, a nie jej wynik.
 
-## 4. Druty i lutowanie
+## 9. Druty i lutowanie QFH
 - **W osi** to długość elektryczna i geometryczna. **Uciąć** to ta długość plus zapas na lutowanie, po 5 mm na lutowany koniec.
 - Gięcia mierz od początku uciętego drutu.
 - A to duża pętla, B mała. A1 i B1 łączysz z żyłą (P1), A2 i B2 z ekranem (P2). Na dole łączysz A1 z A2 oraz B1 z B2.
 - Pętle A i B krzyżują się na dole bez styku.
 - **Znaki ramion na brzegu walca** (Szkielet, opcje zaawansowane) dodają nacięcia: jedno przy A1, dwa przy B1, trzy przy A2, cztery przy B2.
 - Zamiana końców tylko jednej pętli kieruje wiązkę w dół, chociaż SWR zostaje dobry.
-- Napis „Gotowość elektryczna: nie” oznacza, że antena potrzebuje układu fazującego, którego dodatek nie projektuje.
+- Napis „Gotowość elektryczna: nie” zobaczysz tylko w starych projektach z układem fazującym. Nowych takich anten program nie proponuje.
 
-## 5. Podstawa, złącze i osłona
+## 10. Podstawa i osłona QFH
 
 ![Mocowanie](m4_mocowanie.png)
 
@@ -78,7 +154,7 @@ Osłona może być walcem, ostrołukiem, kopułą albo stożkiem, na wkręty, gw
 ścianka 1-2 mm, odstęp od drutu 5-15 mm. Uszczelka i odpływ są osobnymi opcjami. Szczelności projekt nie gwarantuje,
 a wpływ osłony na rezonans trzeba zmierzyć.
 
-## 6. Połączenie z obudową
+## 11. Połączenie z obudową
 
 ![Stacja](m9_stacja.png)
 
@@ -93,7 +169,7 @@ Jeśli ścianka ma inną grubość niż założona w antenie, panel to powie. Po
 Do tego samego gniazda pasuje każda antena z tym samym złączem, na przykład GNSS i Wi-Fi.
 Gdy obudowa ma już inne złącze, użyj sekcji **Przejściówka do innego złącza**.
 
-## 7. Anteny Wi-Fi 2,4 GHz
+## 12. Anteny Wi-Fi 2,4 GHz
 
 ![Wi-Fi](m6_wifi.png)
 
@@ -101,15 +177,14 @@ Gdy obudowa ma już inne złącze, użyj sekcji **Przejściówka do innego złą
 |---|---|---|---|---|
 | Monopol z przeciwwagami | dookólna | do 1,2 | 1,8 dBi | mała |
 | Dipol tulejowy | dookólna | do 1,3 | 1,5 dBi | średnia |
-| Biquad z reflektorem | kierunkowa | do 1,3 | 10 dBi, reflektor nieskończony | średnia |
 | Kolinearna | dookólna, bardziej płaska | do 2,0 | 4 dBi | duża |
 
+- Biquady są w głównym panelu, razem z reflektorem o prawdziwych wymiarach.
 - Zacznij od monopolu. Długości drutów dobiera symulacja tej anteny, a nie wzór dla QFH.
-- **SMA i RP-SMA** mają ten sam gwint, ale inny styk. Skręcą się ze sobą i nie zadziałają.
 - Linia „Z kablem” pokazuje, jak bardzo SWR zależy od długości przewodu. Duża różnica oznacza prąd na ekranie.
 - Nadajnik Wi-Fi może pogorszyć odbiór GNSS. Bezpiecznej odległości nie da się podać bez próby: porównaj C/N0 z Wi-Fi wyłączonym i włączonym.
 
-## 8. Uchwyty SMA
+## 13. Uchwyty SMA
 
 ![Uchwyt SMA](m7_uchwyt.png)
 
@@ -121,7 +196,7 @@ Gdy obudowa ma już inne złącze, użyj sekcji **Przejściówka do innego złą
 Złącze trzyma kieszeń i zawleczka, a przewód opaska zaciskowa, więc siły nie idą przez lutowanie.
 Pilot 1,8 mm pod wkręt 2 mm sprawdził się w praktyce; 2,4 i 2,7 mm to propozycje do próby.
 
-## 9. Kanał na przewód
+## 14. Kanał na przewód
 
 ![Kanał](m8_kanal.png)
 
@@ -129,11 +204,11 @@ Wpisz punkty trasy, po jednym w wierszu, albo zaznacz wierzchołki modelu. Zakr�
 **Sam znajdź drogę** omija zaznaczone bryły trasą z najwyżej dwoma załamaniami. Kanał otwarty i z pokrywą musi być płaski,
 a rurka może iść w trzech wymiarach.
 
-## 10. Stacja BS w obudowie rurowej
+## 15. Stacja BS w obudowie rurowej
 
 ![Stacja BS](m10_rura.png)
 
-Ikona z rurą i dwiema antenami albo **Antenna Studio > Stacja BS w obudowie rurowej**. Przycisk **Zbuduj stację** tworzy rurę na LC29H-BS
+Ikona z rurą i dwiema antenami albo **Generator Anten > Stacja BS w obudowie rurowej**. Przycisk **Zbuduj stację** tworzy rurę na LC29H-BS
 i NodeMCU-32, QFH L1 + L5 na górze i QFH Wi-Fi pod spodem.
 
 - Na każdym końcu możesz wybrać nową antenę, gotową QFH z dokumentu albo głowicę z gniazdem G 1/2 dla innych anten.
@@ -142,17 +217,17 @@ i NodeMCU-32, QFH L1 + L5 na górze i QFH Wi-Fi pod spodem.
 
 Druk, druty i składanie opisuje `docs/STACJA_BS.pdf`.
 
-## 11. Druk i montaż
+## 16. Druk i montaż
 - Orientacja w plikach STL i 3MF jest już ustawiona. Kopułę i ostrołuk drukuje się krawędzią na stole. Kopuła zwykle wymaga podpór, ostrołuk nie.
 - Uszczelki z TPU są w osobnym pliku 3MF.
 - Gwinty drukuj warstwą do 0,2 mm. Gdy są za ciasne, zwiększ luz promieniowy, zamiast skalować całą część.
 - Montaż: druty, lutowanie, pomiar SWR bez osłony, osłona, drugi pomiar.
 
-## 12. Strojenie po wydruku
+## 17. Strojenie po wydruku
 Zmierz antenę NanoVNA i zapisz S1P z zapasem 15% z każdej strony pasma. **Popraw skalę z pliku S1P** porówna krzywą z modelem
 i zmieni wymiary następnego wydruku. Pomiar SWR nie dowodzi polaryzacji RHCP.
 
-## 13. Gdy coś nie działa
+## 18. Gdy coś nie działa
 | Objaw | Co zrobić |
 |---|---|
 | Nie widać środowiska | Sprawdź, czy istnieje `Mod/QFHStudio/InitGui.py`, bez podwójnego folderu |
@@ -162,6 +237,6 @@ i zmieni wymiary następnego wydruku. Pomiar SWR nie dowodzi polaryzacji RHCP.
 | Gniazdo nie powstaje | Kołnierz musi cały leżeć na płaskiej ścianie; przesuń go albo zmniejsz |
 | Druty w pliku ze starszej wersji | Kliknij antenę dwukrotnie w drzewie, wtedy zamienią się w podgląd |
 
-## 14. Czego program nie wie
-Symulacja liczy goły metal w powietrzu: bez plastiku, osłony, strat, masztu i konkretnego gniazda. Reflektor jest nieskończony.
+## 19. Czego program nie wie
+Symulacja liczy goły metal w powietrzu: bez plastiku, osłony, strat, masztu i konkretnego gniazda. Reflektor helisy jest nieskończony.
 Nie wykonano pomiarów radiowych, prób szczelności ani wydruków pasowania tej wersji.

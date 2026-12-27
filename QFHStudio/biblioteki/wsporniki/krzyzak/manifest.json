@@ -1,0 +1,43 @@
+{
+  "api": 1,
+  "id": "krzyzak",
+  "wersja": "1.0",
+  "silnik": "krzyzak",
+  "nazwa": "QQ • krzyżak na boom",
+  "zrodlo": "Własna konstrukcja mechaniczna. Wykonaj próbę pasowania.",
+  "zasilanie": "Element mechaniczny bez połączeń RF.",
+  "pola": {
+    "boom": [
+      "Boom • szerokość / Ø",
+      "mm",
+      4,
+      60,
+      12,
+      "Wymiar zewnętrzny nosnika. Dla okrągłego wpisz średnicę."
+    ],
+    "wys": [
+      "Wysokość profilu",
+      "mm",
+      0,
+      60,
+      12,
+      "Zero oznacza rurę okrągłą. Dla kwadratu wpisz szerokość."
+    ],
+    "luz": [
+      "Luz na średnicy",
+      "mm",
+      0.05,
+      1,
+      0.3,
+      "Otwór jest większy o tę wartość. Sprawdź pasowanie na próbce."
+    ],
+    "rurka": [
+      "Ø rozpórki",
+      "mm",
+      2,
+      30,
+      6,
+      "Zewnętrzna średnica rurki izolacyjnej wsuwanej w krzyżak."
+    ]
+  }
+}

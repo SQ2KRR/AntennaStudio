@@ -13,7 +13,7 @@ from .widzety import Lista, QtWidgets, Sekcja, Suwak, etykieta, guzik
 
 
 class PanelStacji(PanelBazowy):
-    NAZWA, TYTUL = "QFHStudioStacja", "Antena i obudowa"
+    NAZWA, TYTUL = "QFHStudioStacja", "Obudowa"
     WSTEP = "1. Zaznacz projekt anteny. 2. Zaznacz ścianę obudowy. 3. Wykonaj gniazdo."
 
     def __init__(self, okno):

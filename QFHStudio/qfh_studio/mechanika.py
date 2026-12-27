@@ -10,6 +10,8 @@ import FreeCAD as App
 import Part
 
 from . import obliczenia as obl, rura as rury
+from .konstrukcje import bryly
+from .konstrukcje.zlacza import GNIAZDA
 from .montaz import bryly as zlacza, definicja, gwinty
 
 Z = App.Vector(0, 0, 1)
@@ -69,6 +71,13 @@ class Mechanika:
     wentylacja: bool = False
     rura: str = ""                  # definicja JSON końca rury; pusta = domyślna
     odwrocona: bool = False         # antena wisi pod obudową: odpływ jest w szczycie osłony
+    gniazdo_typ: str = "sma_n"      # klucz z `konstrukcje.zlacza`; działa razem z `gniazdo_sma`
+    slupki: bool = True             # słupki pod płytkę LNA; bez nich komora jest tylko puszką na gniazdo
+
+
+def kompletna(f):
+    """Punkt wyjścia nowego projektu: antena na rurze, z gniazdem, do którego da się od razu podłączyć kabel."""
+    return Mechanika(mocowanie=OBEJMA, komora=True, gniazdo_sma=True, slupki=False, gniazdo_typ="sma_n" if f > 300 else "bnc")
 
 
 @dataclass(frozen=True)
@@ -84,6 +93,8 @@ class Obrys:
     kabel: float = 1.75         # promień otworu na pojedynczy kabel
     lustro: bool = False        # antena LHCP: otwory pod reflektorem są odbite, ale gwint zostaje prawy
     glowica: tuple = ()         # ([dodaj], [odejmij]) zamiast gniazda na stopkę: uchwyt anteny Wi-Fi
+    kable: int = 1              # tyle kabli schodzi z anteny i tyle gniazd dostaje puszka
+    przewod: float = 2.5        # średnica jednego z nich
 
 
 def obrys_anteny(p):
@@ -96,7 +107,7 @@ def obrys_anteny(p):
     return Obrys(obl.promien_przylacza(p, uklad), min(obl.GNIAZDO, obl.wolna_wysokosc(p, uklad)),
                  najszersza + p.drut / 2 + 0.5,
                  (max(uklad.z_gory) if uklad.miesci_sie else uklad.z_gory[0]) + p.drut + 2,
-                 p.kabel * kable / 2 + 0.5)
+                 p.kabel * kable / 2 + 0.5, kable=kable, przewod=p.kabel)
 
 
 def potrzebna_podstawa(m):
@@ -117,6 +128,10 @@ def normalizuj(m, o):
                 gwint_srednica=obl.przytnij(m.gwint_srednica, 6, 120),
                 dlugosc=obl.przytnij(m.dlugosc, 6, 120), srednica_rury=obl.przytnij(m.srednica_rury, 8, 120),
                 oslona_scianka=obl.przytnij(m.oslona_scianka, 0.8, 5), grubosc=obl.przytnij(m.grubosc, 3, 20))
+    if m.komora and m.gniazdo_sma and m.komora_wysokosc < _wysokosc_na_gniazdo(m):
+        m = replace(m, komora_wysokosc=_wysokosc_na_gniazdo(m))
+        if m.slupki:
+            uwagi.append(f"Komora podwyższona do {m.komora_wysokosc:.0f} mm, żeby zmieściło się gniazdo.")
     if m.mocowanie == GWINT_ZEWNETRZNY:
         scianka = gwinty.minimalna_scianka(wybrany_gwint(m), m.luz_gwintu, 2 * o.kanal)
         if scianka < 1.5:
@@ -134,7 +149,7 @@ def normalizuj(m, o):
 def _dopasuj_do_rury(m, o, uwagi):
     k = rury.koniec_z_json(m.rura)
     if m.komora:
-        uwagi.append("Komorę LNA pominięto: elektronika jest w rurze.")
+        uwagi.append("Puszkę z gniazdem i komorę LNA pominięto: elektronika jest w rurze.")
         m = replace(m, komora=False)
     if m.odplyw and not m.odwrocona:
         uwagi.append("Odpływ pominięto: prowadziłby wodę do elektroniki.")
@@ -193,15 +208,19 @@ def _promien_oslony(m, o):
     return o.drut + m.oslona_luz
 
 
-def _promien_komory(m):
-    """Wewnętrzny: płytka po przekątnej, a obok niej cztery słupki na wkręty pokrywy."""
+def _promien_komory(m, o):
+    """Wewnętrzny: płytka po przekątnej, a obok niej cztery słupki na wkręty pokrywy. Sama puszka mieści gniazdo i łuk kabla."""
+    # Helisa ma wejście daleko od osi, a jej kabel musi zejść do wnętrza obok słupka.
+    wejscie = hypot(*o.zasilanie[0]) + o.kabel + 7.0 if o.zasilanie else 0.0
+    if not m.slupki:
+        return max(16.0, GNIAZDA[m.gniazdo_typ].obrys / 2 + 8.0, wejscie)
     a, b = m.plytka_dlugosc, m.plytka_szerokosc
-    return max(hypot(a, b) / 2 + 1, max(a, b) / 2 + 7.5)
+    return max(hypot(a, b) / 2 + 1, max(a, b) / 2 + 7.5, wejscie)
 
 
-def _promien_slupkow(m):
+def _promien_slupkow(m, o):
     # Słupek o promieniu 3,5 mm musi wchodzić w ściankę, a nie tylko jej dotykać.
-    return _promien_komory(m) - 3.0
+    return _promien_komory(m, o) - 3.0
 
 
 def _promien_talerza(m, o):
@@ -211,7 +230,7 @@ def _promien_talerza(m, o):
     if m.oslona and not o.sruby:
         promien = max(promien, _promien_oslony(m, o) + m.oslona_scianka)
     if m.komora:
-        promien = max(promien, _promien_komory(m) + 2.0)
+        promien = max(promien, _promien_komory(m, o) + 2.0)
     return promien
 
 
@@ -222,7 +241,7 @@ def _grubosc_talerza(m, o):
 
 
 def promien_dolu(m, o):
-    return _promien_komory(m) + 2.0 if m.komora else _promien_talerza(m, o)
+    return _promien_komory(m, o) + 2.0 if m.komora else _promien_talerza(m, o)
 
 
 # --- Klocki --------------------------------------------------------------
@@ -267,7 +286,7 @@ def podstawa(m, o):
     if o.glowica:
         dodaj, odejmij = dodaj + list(o.glowica[0]), odejmij + list(o.glowica[1])
     if m.komora:
-        odejmij += _pionowe(M3_PRZELOT, _promien_slupkow(m), KATY_WKRETOW, -_grubosc_talerza(m, o) - 1, 1)
+        odejmij += _pionowe(M3_PRZELOT, _promien_slupkow(m, o), KATY_WKRETOW, -_grubosc_talerza(m, o) - 1, 1)
     else:
         nowe, dziury = _mocowanie(m, o, -_grubosc_talerza(m, o), _promien_talerza(m, o))
         dodaj, odejmij = dodaj + nowe, odejmij + dziury
@@ -453,20 +472,81 @@ def _wycinek(r_od, r_do, z_od, z_do, kat_od, kat_do):
 
 def komora(m, o):
     """Puszka pod talerzem: słupki pod płytkę, wylot kabla i mocowanie od spodu."""
-    r, gora = _promien_komory(m), -_grubosc_talerza(m, o)
+    r, gora = _promien_komory(m, o), -_grubosc_talerza(m, o)
     dol = gora - m.komora_wysokosc - DNO
-    katy, r_slupka = KATY_WKRETOW, _promien_slupkow(m)
+    katy, r_slupka = KATY_WKRETOW, _promien_slupkow(m, o)
     dodaj = [_walec(r + 2, dol, gora)]
     wnetrze = _walec(r, dol + DNO, gora + 1).cut(_pionowe(7, r_slupka, katy, dol + DNO - 1, gora + 1))
     odejmij = [wnetrze] + _pionowe(M3_WKRET, r_slupka, katy, gora - 12, gora + 1)
-    slupki, dziurki = _slupki_plytki(m, dol + DNO)
+    slupki, dziurki = _slupki_plytki(m, dol + DNO) if m.slupki else ([], [])
     if m.gniazdo_sma:
-        odejmij.append(_otwor_promieniowy(6.6, r - 3, r + 3, 45, dol + DNO + m.komora_wysokosc / 2))
+        plytki, otwory = _lica_gniazd(m, o)
+        dodaj, odejmij = dodaj + plytki, odejmij + otwory
     nowe, dziury = _mocowanie(m, o, dol, r + 2)
     odejmij.append(_walec(o.kanal, dol - 1, dol + DNO + 1))
     # Słupki dokładamy po wydrążeniu puszki.
     puszka = _zloz(dodaj + nowe, odejmij + dziury)
     return _zloz([puszka] + slupki, dziurki)
+
+
+# --- Gniazdo w ściance puszki --------------------------------------------
+
+KATY_GNIAZD = (45, 225)     # między słupkami na wkręty podstawy
+LICO = 1.0                  # tyle płaskie lico wystaje poza okrągłą ściankę
+
+
+def _pol_lica(m):
+    return GNIAZDA[m.gniazdo_typ].obrys / 2 + 1.5
+
+
+def _wysokosc_na_gniazdo(m):
+    return round(2 * _pol_lica(m) + 1.5, 1)
+
+
+def _os_gniazda(m, o):
+    """Wysokość osi gniazda i odległość płaskiego lica od osi anteny."""
+    return -_grubosc_talerza(m, o) - m.komora_wysokosc / 2, _promien_komory(m, o) + 2.0 + LICO
+
+
+def _na_miejsce(ksztalt, kat, z, promien):
+    """Klocki gniazd mają wtyk od -X i płytę w x = 0. Tu wtyk ma wystawać z puszki na zewnątrz."""
+    ksztalt = ksztalt.copy()
+    ksztalt.rotate(App.Vector(), Z, 180 + kat)
+    ksztalt.translate(_na_promieniu(promien, kat, z))
+    return ksztalt
+
+
+def _grubosc_lica(m, o):
+    """Od lica do miejsca, w którym brzeg płaskiej ścianki chowa się w okrągłym wnętrzu."""
+    r = _promien_komory(m, o)
+    return r + 2.0 + LICO - (r ** 2 - min(_pol_lica(m), 0.9 * r) ** 2) ** 0.5
+
+
+def _lica_gniazd(m, o):
+    (z, promien), g, gleboko = _os_gniazda(m, o), GNIAZDA[m.gniazdo_typ], _grubosc_lica(m, o)
+    dodaj, odejmij = [], []
+    for kat in KATY_GNIAZD[:o.kable]:
+        dodaj.append(_na_miejsce(bryly.srodkowy((0, gleboko), 0, 0, 2 * _pol_lica(m), 2 * _pol_lica(m)), kat, z, promien))
+        odejmij += [_na_miejsce(x, kat, z, promien) for x in bryly.otwory_gniazda(g, 0.0, 0, 0, gleboko)]
+    return dodaj, odejmij
+
+
+def gniazda(m, o):
+    """Podgląd gniazd na swoich miejscach."""
+    z, promien = _os_gniazda(m, o)
+    return Part.makeCompound([_na_miejsce(bryly.bryla_gniazda(GNIAZDA[m.gniazdo_typ], 0.0, plyta=2.5), kat, z, promien) for kat in KATY_GNIAZD[:o.kable]])
+
+
+def przewody(m, o):
+    """Kable od talerza do gniazd. W podglądzie łamią się pod kątem prostym, w naturze idą łukiem."""
+    z, promien = _os_gniazda(m, o)
+    koniec = promien - 2.5 - sum(GNIAZDA[m.gniazdo_typ].koncowka[1:]) * 0.5 - 2.0
+    kable = []
+    for n, kat in enumerate(KATY_GNIAZD[:o.kable]):
+        x, y = o.zasilanie[0] if o.zasilanie else _na_promieniu(o.przewod / 2 * (o.kable - 1), kat, 0)[:2]
+        gora = App.Vector(x, y, 1.0)
+        kable.append(bryly.drut([(tuple(gora), (x, y, z), tuple(_na_promieniu(koniec, kat, z)))], o.przewod))
+    return Part.makeCompound(kable)
 
 
 def _slupki_plytki(m, z):
@@ -535,7 +615,7 @@ def spod_mocowania(m, o):
         from . import geometria_rury
         return geometria_rury.spod_glowicy(rury.koniec_z_json(m.rura), -_grubosc_talerza(m, o), _promien_talerza(m, o))
     zl = definicja_zlacza(m)
-    promien, z = ((_promien_komory(m) + 2, -_grubosc_talerza(m, o) - m.komora_wysokosc - DNO) if m.komora
+    promien, z = ((_promien_komory(m, o) + 2, -_grubosc_talerza(m, o) - m.komora_wysokosc - DNO) if m.komora
                   else (_promien_talerza(m, o), -_grubosc_talerza(m, o)))
     if zl.rodzaj == definicja.OBEJMA:
         r = zl.srednica_rury / 2 + 0.2 + 4.0

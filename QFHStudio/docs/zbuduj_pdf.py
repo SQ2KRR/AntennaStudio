@@ -9,9 +9,10 @@ sys.path.insert(0, os.path.dirname(KATALOG))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qfh_studio import dokument
+from qfh_studio.program import PODPIS
 
 aplikacja = dokument.QtGui.QGuiApplication([])
-for nazwa_pliku, tytul in (("INSTRUKCJA", "Antenna Studio 0.3.3"), ("STACJA_BS", "Stacja BS w obudowie rurowej")):
+for nazwa_pliku, tytul in (("INSTRUKCJA", PODPIS), ("STACJA_BS", f"{PODPIS}: stacja BS")):
     with open(os.path.join(KATALOG, f"{nazwa_pliku}.md"), encoding="utf-8") as f:
         tekst = f.read()
     obrazy = {nazwa: dokument.QtGui.QImage(os.path.join(KATALOG, "obrazy", nazwa)) for nazwa in re.findall(r"\]\((\w+\.png)\)", tekst)}

@@ -7,6 +7,8 @@ import FreeCAD as App
 import FreeCADGui as Gui
 
 from . import obiekty, strojenie
+from .okno_teorii import OknoTeorii
+from .program import NAZWA
 from .raport import po_polsku
 from .widzety import STYL, QtCore, QtWidgets, etykieta, guzik
 
@@ -60,7 +62,7 @@ def podpowiedz(rodzic, klucz):
     _pokazane.add(klucz)
     okno = QtWidgets.QMessageBox(rodzic)
     okno.setObjectName("QFHPodpowiedz")
-    okno.setWindowTitle("Antenna Studio: podpowiedź")
+    okno.setWindowTitle(f"{NAZWA}: podpowiedź")
     okno.setText(PODPOWIEDZI[klucz])
     pole = QtWidgets.QCheckBox("Nie pokazuj ponownie")
     okno.setCheckBox(pole)
@@ -85,6 +87,7 @@ def przywroc_podpowiedzi():
 # --- Panel ---------------------------------------------------------------
 
 class PanelBazowy(QtWidgets.QDockWidget):
+    # Tytuł jest zarazem nazwą karty. Qt poszerza kolumnę do sumy nazw, więc długie zabierałyby miejsce modelowi.
     NAZWA, TYTUL = "", ""
     ZRODLO_EKSPORTU = obiekty       # moduł z funkcjami eksportuj_stl i eksportuj_3mf
     WSTEP = "Ustaw pasmo i kliknij „Zbuduj antenę”."
@@ -93,7 +96,9 @@ class PanelBazowy(QtWidgets.QDockWidget):
         super().__init__(self.TYTUL, okno)
         self.setObjectName(self.NAZWA)
         self.setStyleSheet(STYL.replace("#QFHStudio", "#" + self.NAZWA))
+        self.obliczenia_trwaja = False
         self.projekt, self.watek = None, None
+        self.poprzedni_komunikat = "", ""
         self.dodatkowe = []     # kontrolki widoczne tylko w trybie zaawansowanym
 
     # --- Budowa okna ---
@@ -158,16 +163,76 @@ class PanelBazowy(QtWidgets.QDockWidget):
         ramka = QtWidgets.QScrollArea()
         ramka.setWidget(self.stan)
         ramka.setWidgetResizable(True)
-        ramka.setMinimumHeight(150)
-        ramka.setMaximumHeight(210)
+        ramka.setMinimumHeight(46)
+        ramka.setMaximumHeight(128)
         pion.addWidget(ramka)
         pion.addWidget(self.pasek)
         pion.addLayout(poziom)
         return stopka
 
+    # --- Teoria i złącze, te same w każdym panelu anteny ---
+
+    def rzad_pomocy(self, *dodatkowe):
+        rzad = QtWidgets.QWidget()
+        uklad = QtWidgets.QHBoxLayout(rzad)
+        uklad.setContentsMargins(0, 4, 0, 4)
+        self.okno_teorii = OknoTeorii(self)
+        self.teoria = guzik("Teoria i wzory…", lambda: self.okno_teorii.pokaz(self.tresc_teorii()))
+        self.teoria.setToolTip("Skąd są wymiary: wzory z podstawionymi liczbami, źródła i to, co zmieniła symulacja.")
+        self.pokaz_zlacze = guzik("Pokaż złącze", self._przeswietl)
+        self.pokaz_zlacze.setCheckable(True)
+        self.pokaz_zlacze.setToolTip("Prześwietla drukowane części i przybliża widok na złącze. Drugie kliknięcie wraca do zwykłego widoku.")
+        for g in (self.teoria, self.pokaz_zlacze, *dodatkowe):
+            uklad.addWidget(g, 1)
+        return rzad
+
+    def tresc_teorii(self):
+        """HTML dla bieżących ustawień, a po zbudowaniu anteny także z wynikami."""
+        raise NotImplementedError
+
+    def kierunek_zlacza(self):
+        """Skąd patrzeć na złącze: anteny stojące mają je pod sobą, z boku puszki."""
+        return -1.0, -0.8, 0.25
+
+    def _przeswietl(self):
+        if not self._projekt_istnieje():
+            self.pokaz_zlacze.setChecked(False)
+            self._komunikat(f"▲ Najpierw kliknij „{self.zbuduj.text()}”.", "uwaga")
+            return
+        tak = self.pokaz_zlacze.isChecked()
+        self.ZRODLO_EKSPORTU.przeswietl(self.projekt, tak)
+        if tak:
+            self.poprzedni_komunikat = self.stan.text(), self.stan.property("poziom") or ""
+            self._przybliz_zlacze()
+            return
+        # Wynik symulacji wraca na swoje miejsce razem ze zwykłym widokiem.
+        self._komunikat(*self.poprzedni_komunikat)
+        self._przelacz_druty(self.pokaz_druty.isChecked())
+        Gui.SendMsgToActiveView("ViewFit")
+
+    def _przybliz_zlacze(self):
+        zlacza = self.ZRODLO_EKSPORTU.zlacza(self.projekt)
+        if not zlacza:
+            self._komunikat("○ Ten projekt jest bez gniazda: kabel wychodzi prosto z anteny. Zmienisz to w sekcji „Złącze i zasilanie”.", "")
+            return
+        # Śruby i maszt zasłaniają złącze, a niczego o nim nie mówią.
+        self.ZRODLO_EKSPORTU.pokaz_metal(self.projekt, True, bez=("sruba", "nosnik"))
+        obiekty.przybliz(zlacza[0], self.kierunek_zlacza())
+        self._komunikat(f"● {zlacza[0].Label}: złoty element na środku widoku. Śruby, nośnik i maszt są na chwilę ukryte.", "ok")
+
     def _nowy(self):
         self._przerwij()
         self.projekt = None
+        if hasattr(self, "pokaz_zlacze"):
+            self.pokaz_zlacze.setChecked(False)
+        if hasattr(self, "karta_wymiarow"):
+            self.karta_wymiarow.wyczysc()
+        if hasattr(self, "strona_wynikow"):
+            self.wyniki, self.klucz, self.dostrojone = [], None, None
+            self.zakladki.ustaw(0)
+            self.zakladki.zmieniono.emit(0)
+            self.zakladki.grupa.button(1).setEnabled(False)
+            self.rysunki.ustaw(())
         self._komunikat(self.WSTEP, "")
 
     # --- Praca w tle ---
@@ -176,6 +241,7 @@ class PanelBazowy(QtWidgets.QDockWidget):
         raise NotImplementedError
 
     def uruchom(self, funkcja, komunikat, po_obliczeniach):
+        self.obliczenia_trwaja = True
         self._zajety(True)
         self._komunikat(komunikat, "")
         self.watek = Zadanie(funkcja, self)
@@ -194,10 +260,11 @@ class PanelBazowy(QtWidgets.QDockWidget):
         except Exception as wyjatek:
             self.zglos("Nie udało się zbudować anteny", wyjatek)
         finally:
+            self.obliczenia_trwaja = False
             self._zajety(False)
 
     def zglos(self, co, wyjatek):
-        App.Console.PrintError(f"Antenna Studio: {traceback.format_exc()}\n")
+        App.Console.PrintError(f"{NAZWA}: {traceback.format_exc()}\n")
         ostatnia = str(wyjatek).strip().splitlines()[-1:] or ["nieznany błąd"]
         self._komunikat(f"■ {co}: {ostatnia[0]}", "blad")
 
@@ -230,7 +297,7 @@ class PanelBazowy(QtWidgets.QDockWidget):
 
     def _przelacz_druty(self, widoczne):
         if self._projekt_istnieje():
-            obiekty.pokaz_metal(self.projekt, widoczne)
+            self.ZRODLO_EKSPORTU.pokaz_metal(self.projekt, widoczne)
 
     def pokaz_calosc(self, nowy):
         if nowy:
@@ -261,19 +328,35 @@ class PanelBazowy(QtWidgets.QDockWidget):
 _panele = {}
 
 
+def schowaj_panele():
+    # Wyłączamy tylko własne karty. Nie przesuwamy Modelu ani Zadań.
+    for panel in _panele.values():
+        panel.hide()
+
+
 def pokaz_panel(klasa, projekt=None, klucz=None):
     """Jeden panel danego rodzaju; następne otwierają się jako karty w tym samym miejscu."""
     okno = Gui.getMainWindow()
     if klasa not in _panele:
         nowy = _panele[klasa] = klasa(okno)
-        okno.addDockWidget(STREFA, nowy)
+        # Nowe klucze omijają zapisaną w 1.0 pozycję pod drzewem Modelu.
+        # Nazwy obiektów dokumentu i selektory stylu pozostają niezależne.
+        nowy.setObjectName("ASPanel_" + nowy.NAZWA)
+        nowy.setStyleSheet(STYL.replace("#QFHStudio", "#" + nowy.objectName()))
+        okno.addDockWidget(STREFA, nowy, QtCore.Qt.Horizontal)
+        from .pomoc import dodaj_pomoc
+        dodaj_pomoc(nowy)
         for inny in _panele.values():
-            if inny is not nowy and inny.isVisible():
+            if inny is not nowy and not inny.isFloating() and okno.dockWidgetArea(inny) == STREFA:
                 okno.tabifyDockWidget(inny, nowy)
                 break
     panel = _panele[klasa]
     if projekt is not None:
         panel.otworz(projekt)
+    if klasa.NAZWA == "ASKatalog":
+        for karta in okno.tabifiedDockWidgets(panel):
+            if karta in _panele.values():
+                karta.show()
     panel.show()
     panel.raise_()
     if klucz:

@@ -4,6 +4,8 @@ import os
 from dataclasses import replace
 
 from . import mechanika as mech
+from .karty_projektu import PodgladZlacza
+from .konstrukcje.zlacza import GNIAZDA
 from .montaz import definicja, gwinty
 from .raport import po_polsku
 from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, etykieta, guzik
@@ -120,6 +122,39 @@ class PolaZlacza(QtWidgets.QWidget):
         return pliki
 
 
+W_MOCOWANIU, W_PUSZCE = "mocowanie", "puszka"
+MIEJSCA_GNIAZDA = ((W_PUSZCE, "Z boku, w puszce pod anteną"), (W_MOCOWANIU, "Bez gniazda, kabel wychodzi przez mocowanie"))
+
+
+class SekcjaZlacza(Sekcja):
+    """Rodzaj gniazda, jego miejsce i podgląd. Gniazdo w głowicy (anteny Wi-Fi) ma stałe miejsce."""
+    zmieniono = QtCore.Signal()
+
+    def __init__(self):
+        super().__init__("Złącze i zasilanie", True)
+        self.miejsce = Lista(MIEJSCA_GNIAZDA)
+        self.miejsce.setToolTip("Puszka z gniazdem powstaje pod anteną i łączy się z wybranym mocowaniem. Bez gniazda kabel idzie dalej, np. do wnętrza obudowy.")
+        self.typ = Lista([(k, g.nazwa) for k, g in GNIAZDA.items()])
+        self.typ.setToolTip("Wybrane gniazdo pojawi się w modelu, na rysunkach i w otworach.")
+        self.opis_miejsca, self.opis_typu = etykieta("Miejsce złącza", "opis"), etykieta("Rodzaj złącza", "opis")
+        self.podglad = PodgladZlacza()
+        self.w_glowicy = ""
+        self.dodaj(self.opis_miejsca, self.miejsce, self.opis_typu, self.typ, self.podglad)
+        for lista in (self.miejsce, self.typ):
+            lista.currentIndexChanged.connect(lambda _: self.zmieniono.emit())
+
+    @property
+    def w_puszce(self):
+        return not self.w_glowicy and self.miejsce.wartosc() == W_PUSZCE
+
+    def pokaz_zalezne(self):
+        for kontrolka in (self.opis_miejsca, self.miejsce):
+            kontrolka.setVisible(not self.w_glowicy)
+        for kontrolka in (self.opis_typu, self.typ):
+            kontrolka.setVisible(self.w_puszce)
+        self.podglad.pokaz(GNIAZDA.get(self.w_glowicy or (self.typ.wartosc() if self.w_puszce else "")))
+
+
 class PolaMechaniki(QtWidgets.QWidget):
     """`wifi` ukrywa to, czego anteny Wi-Fi nie mają: stopkę walca i komorę LNA."""
     zmieniono = QtCore.Signal()
@@ -131,7 +166,9 @@ class PolaMechaniki(QtWidgets.QWidget):
         pion = QtWidgets.QVBoxLayout(self)
         pion.setContentsMargins(0, 0, 0, 0)
         pion.setSpacing(6)
-        self.sekcje = self._sekcja_mocowania(), self._sekcja_wyposazenia()
+        self.zlacze_anteny = SekcjaZlacza()
+        self.zlacze_anteny.zmieniono.connect(self.zmieniono)
+        self.sekcje = self.zlacze_anteny, self._sekcja_mocowania(), self._sekcja_wyposazenia()
         for sekcja in self.sekcje:
             pion.addWidget(sekcja)
         self.dodatkowe = [*self.zlacze.dodatkowe, self.pola_mocowania["luz_gwintu"], self.pola_wyposazenia["oslona_zapas"], self.probka]
@@ -170,7 +207,7 @@ class PolaMechaniki(QtWidgets.QWidget):
         self.wyposazenie = {nazwa: QtWidgets.QCheckBox(opis) for nazwa, opis in (
             ("oslona", "Osłona pogodowa"), ("uszczelka", "Rowek na sznur uszczelniający 2 mm"),
             ("odplyw", "Otwory odpływowe"), ("wentylacja", "Otwory wentylacyjne u dołu osłony"), ("komora", "Komora na wzmacniacz LNA"),
-            ("gniazdo_sma", "Otwór na gniazdo SMA"), ("zacisk", "Zacisk odciążający kabel"))}
+            ("zacisk", "Zacisk odciążający kabel"))}
         self.oslona_ksztalt = Lista(((mech.OSLONA_WALEC, "Walec"), (mech.OSLONA_OSTROLUK, "Ostrołuk"), (mech.OSLONA_KOPULA, "Kopuła"), (mech.OSLONA_STOZEK, "Stożek")))
         self.oslona_mocowanie = Lista(((mech.NA_WKRETY, "Wkręty (zalecane)"), (mech.NA_GWINT, "Gwint"), (mech.NA_BAGNET, "Bagnet"),
                                        (mech.NA_ZATRZASK, "Zatrzaski")))
@@ -183,7 +220,7 @@ class PolaMechaniki(QtWidgets.QWidget):
         w, q = self.wyposazenie, self.pola_wyposazenia
         sekcja.dodaj(w["oslona"], self.oslona_ksztalt, self.oslona_mocowanie, q["oslona_scianka"], q["oslona_luz"], q["oslona_zapas"],
                      w["uszczelka"], w["odplyw"], w["wentylacja"], self.wplyw_oslony, w["komora"], q["plytka_dlugosc"], q["plytka_szerokosc"],
-                     q["komora_wysokosc"], w["gniazdo_sma"], w["zacisk"])
+                     q["komora_wysokosc"], w["zacisk"])
         for pole in w.values():
             pole.toggled.connect(lambda _: self.zmieniono.emit())
         w["oslona"].toggled.connect(self._pierwszy_odstep)
@@ -215,9 +252,9 @@ class PolaMechaniki(QtWidgets.QWidget):
                 (pola["grubosc"], na_sruby), *self.zlacze.widoczne().items(),
                 *((k, oslona) for k in (self.oslona_ksztalt, self.oslona_mocowanie, q["oslona_scianka"], q["oslona_luz"],
                                         q["oslona_zapas"], w["uszczelka"], w["wentylacja"], self.wplyw_oslony)),
-                (w["komora"], not self.wifi), *((k, komora) for k in (q["plytka_dlugosc"], q["plytka_szerokosc"], q["komora_wysokosc"],
-                                                                     w["gniazdo_sma"]))):
+                (w["komora"], not self.wifi), *((k, komora) for k in (q["plytka_dlugosc"], q["plytka_szerokosc"], q["komora_wysokosc"]))):
             kontrolka.setVisible(widoczna)
+        self.zlacze_anteny.pokaz_zalezne()
 
     def ustaw(self, m):
         self.z_rury = {nazwa: getattr(m, nazwa) for nazwa in self.z_rury}
@@ -229,10 +266,18 @@ class PolaMechaniki(QtWidgets.QWidget):
             getattr(self, nazwa).setChecked(getattr(m, nazwa))
         for nazwa, pole in self.wyposazenie.items():
             pole.blockSignals(True)     # wczytany odstęp osłony ma zostać taki, jaki był w projekcie
-            pole.setChecked(getattr(m, nazwa))
+            # Komora bez słupków to sama puszka na gniazdo, a tę wybiera się w sekcji ze złączem.
+            pole.setChecked(m.komora and m.slupki if nazwa == "komora" else getattr(m, nazwa))
             pole.blockSignals(False)
+        self.zlacze_anteny.miejsce.ustaw(W_PUSZCE if m.komora and m.gniazdo_sma else W_MOCOWANIU)
+        self.zlacze_anteny.typ.ustaw(m.gniazdo_typ)
         self.rura_masztu.ustaw(m.srednica_rury if m.srednica_rury in mech.RURY.values() else None)
         self.zlacze.ustaw(mech.definicja_zlacza(m))
+
+    def _puszka(self):
+        """Komora LNA i puszka na gniazdo to ta sama część: raz ze słupkami pod płytkę, raz bez nich."""
+        lna, puszka = self.wyposazenie["komora"].isChecked(), self.zlacze_anteny.w_puszce
+        return {"komora": lna or puszka, "gniazdo_sma": puszka, "slupki": lna or not puszka, "gniazdo_typ": self.zlacze_anteny.typ.wartosc()}
 
     def odczytaj(self, kabel):
         """`kabel`: średnica przewodu anteny; złącze musi go przepuścić."""
@@ -242,5 +287,5 @@ class PolaMechaniki(QtWidgets.QWidget):
         return mech.Mechanika(
             zlacze=zlacze, **self.z_rury, **{n: getattr(self, n).wartosc() for n in ("mocowanie", "gwint", "sruba", "oslona_ksztalt", "oslona_mocowanie")},
             **{n: getattr(self, n).isChecked() for n in ("stopka", "wylot_boczny", "probka")},
-            **{n: pole.isChecked() for n, pole in self.wyposazenie.items()},
+            **{**{n: pole.isChecked() for n, pole in self.wyposazenie.items()}, **self._puszka()},
             **{n: pole.wartosc() for n, pole in {**self.pola_mocowania, **self.pola_wyposazenia}.items()})

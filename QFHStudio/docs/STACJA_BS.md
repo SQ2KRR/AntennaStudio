@@ -135,5 +135,5 @@ Obie anteny liczone razem, z obrysami płytek i przewodem GNSS, bez plastiku i m
 
 ## 9. Zmiany w programie
 
-Otwórz `Stacja_BS.FCStd` z zainstalowanym Antenna Studio. Dwuklik na **Stacja BS w rurze** zmienia rurę, dławik i siodło.
+Otwórz `Stacja_BS.FCStd` z zainstalowanym Generatorem Anten. Dwuklik na **Stacja BS w rurze** zmienia rurę, dławik i siodło.
 Dwuklik na antenę zmienia jej wymiary, a głowica sama ustawia się na końcu rury. Przyciski STL i 3MF w panelu stacji zapisują wszystkie części.

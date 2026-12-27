@@ -1,40 +1,27 @@
-# Antenna Studio
+# Generator Anten 2.0
 
-**0.3.3-beta.1 — publiczna wersja testowa / public beta**
+**Publiczne wydanie 2.0 • 27 grudnia 2026 r.**
 
-FreeCAD workbench for parametric GNSS and Wi-Fi antenna design, RF simulation and mechanically printable supports. Offline.
+Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowywania części mechanicznych do druku 3D. Dawniej Antenna Studio i QFH Studio. Działa offline.
 
-![Rzeczywisty podgląd generatora QFH](QFHStudio/docs/obrazy/m2_antena.png)
+![Panel Generatora Anten 2.0](QFHStudio/docs/obrazy/n1_panel.png)
 
-[**Pobierz ZIP instalacyjny / Download ZIP**](https://github.com/SQ2KRR/AntennaStudio/raw/refs/heads/main/wydania/Antenna_Studio_0.3.3-beta.1.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
+[Pobierz źródła ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
 
-## Możliwości / Features
+## Co oferuje wersja 2.0
 
-- Anteny GNSS QFH, helisy i spirale; wybrane anteny Wi-Fi 2,4 GHz: monopol, dipol tulejowy, biquad, kolinearna.
-- Dobór wymiarów, symulacja radiowa i eksport wykresów, dokumentacji drutów oraz modeli do druku.
-- Drukowane szkielety, podstawy, osłony, uchwyty SMA/RP-SMA, kanały przewodów i złącza obudowy.
-- Projektowanie stacji w rurze, mocowania elektroniki oraz składanie anteny z obudową.
-- Praca offline, bez kont i usług sieciowych.
+- Yagi-Uda, QQ, Moxon, Delta Loop, biquad, LPDA, dipol, GP, QFH, helisy i anteny Wi-Fi.
+- Wzory ze źródłami, dobór wymiarów i symulacje parametrów anteny.
+- Uchwyty na nośnik i maszt, złącza, prowadzenie przewodów, drukowane osłony oraz integracja z Generatorem Pudełek.
+- Rysunki złożeniowe i wykonawcze, wykaz części oraz eksport STL, 3MF, STEP, PDF, SVG i CSV.
 
-| Antena Wi-Fi | Stacja antenowa w rurze |
-|---|---|
-| ![Antena Wi-Fi w FreeCAD](QFHStudio/docs/obrazy/m6_wifi.png) | ![Stacja w rurze w FreeCAD](QFHStudio/docs/obrazy/m10_rura.png) |
+![Rysunek złożeniowy](QFHStudio/docs/obrazy/n5_zlozenie.png)
 
-## Instalacja (Linux / Windows)
+## Instalacja
 
-Pobierz **ZIP instalacyjny**, nie automatyczną paczkę kodu z przycisku Code. Wypakuj osobno [Instaluj.FCMacro](QFHStudio/Instaluj.FCMacro), uruchom w FreeCAD i wskaż ZIP. Makro tworzy kopię poprzedniej wersji poza katalogiem Mod.
+Rozpakuj archiwum kodu i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
 
-Ręcznie: sprawdź w konsoli Pythona FreeCAD `App.getUserAppDataDir()`. Przy zamkniętym FreeCAD przenieś poprzedni katalog QFHStudio poza Mod i rozpakuj ZIP do katalogu Mod wskazanego przez FreeCAD. Oczekiwany plik: `Mod/QFHStudio/InitGui.py`. Nazwa katalogu pozostaje QFHStudio ze względu na zgodność zapisanych projektów.
-
-Przykład dla instalacji Flatpak FreeCAD 26.3 (tylko po potwierdzeniu ścieżki):
-
-```bash
-MOD="$HOME/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod"
-mkdir -p "$MOD"
-unzip -o "$(xdg-user-dir DOWNLOAD)/Antenna_Studio_0.3.3-beta.1.zip" -d "$MOD"
-```
-
-Nie nakładaj plików nowej wersji na istniejący katalog. Wymaga FreeCAD 1.0 lub nowszego, NumPy; zgodność z Windows wymaga sprawdzenia.
+Zachowano techniczną nazwę katalogu `QFHStudio` ze względu na zgodność zapisanych projektów. Po ponownym uruchomieniu FreeCAD wybierz **Generator Anten**.
 
 ## Rzeczywisty prototyp QFH / Real-world QFH prototype
 
@@ -52,7 +39,7 @@ Odbiornik uzyskał RTK FIX. Na zdjęciu: 40 satelitów (SV 40), wskazywana dokł
 
 The printed support simplifies repeatable wire shaping. The receiver reached RTK FIX; the indicated 1.6 cm is a receiver estimate, not independently measured accuracy or antenna gain.
 
-[Obudowa odbiornika / Receiver enclosure](https://github.com/SQ2KRR/EnclosureStudio) · Szczelność i parametry RF wymagają odrębnych pomiarów.
+[Obudowa odbiornika / Receiver enclosure](https://github.com/SQ2KRR/GeneratorPudelek) · Szczelność i parametry RF wymagają odrębnych pomiarów.
 
 ### Drugi prototyp — mocowanie rurowe 1/2″ / Second prototype — 1/2″ threaded mount
 
@@ -62,15 +49,11 @@ The printed support simplifies repeatable wire shaping. The receiver reached RTK
 
 A second real-world print from Antenna Studio: GNSS antenna former (GLONASS/RTK variant), base and 1/2-inch threaded mount. A separate tubular radome in another colour is planned. Printing is in progress; assembly and RF performance have not yet been verified.
 
-## Status i ograniczenia
 
-Wyniki radiowe programu są symulacjami metalu w powietrzu. Nie uwzględniają wszystkich skutków dielektryka, przewodów, osłony i otoczenia. Nie zastępują pomiarów VNA, polaryzacji ani pomiarów zysku. Wersja beta; nowe konstrukcje nie zostały niezależnie wydrukowane, sprawdzone pod kątem szczelności ani zweryfikowane radiowo.
+## Stan wydania
 
-- Składnia 53 plików Python i makr oraz CRC ZIP sprawdzone.
-- Niezależnie zaliczono 27/27 testów instalatora, montażu i stacji rurowej.
-- Raport z dostarczonej paczki deklaruje 115/115 testów jednostkowych oraz testy brył w FreeCAD 26.3; nie powtarzano testów brył przy publikacji.
-- SHA-256 ZIP: `d35c12137e71c4554ec424e1682d091971c2c98719f91c47bf91e910ff6f769f`.
+Użytkownik potwierdził uruchomienie wersji 2.0 w FreeCAD 26.3. Wyniki RF są wynikami modelu obliczeniowego. Wpływ materiałów, kabli, otoczenia i montażu wymaga pomiarów fizycznych. Szczegóły w [raporcie testów](QFHStudio/RAPORT_TESTOW.md).
 
-[Pełna dokumentacja](QFHStudio/README.md) · [Stacja w rurze — instrukcja](QFHStudio/docs/STACJA_BS.pdf) · [Integracja Enclosure Studio](QFHStudio/docs/INTEGRACJA_ENCLOSURE_STUDIO.md)
+[Dokumentacja i lista anten](QFHStudio/README.md) · [Stacja w rurze](QFHStudio/docs/STACJA_BS.pdf) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek)
 
-Kod: LGPL-2.1-or-later. [Licencja](QFHStudio/LICENSE).
+Licencja: LGPL-2.1-or-later.

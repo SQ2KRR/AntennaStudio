@@ -1,10 +1,13 @@
 import FreeCADGui as Gui
 
 
+# FreeCAD wykonuje ten plik z osobnym słownikiem nazw lokalnych, więc klasy nie widzą nazw z jego początku.
+# Dlatego każda klasa importuje to, czego potrzebuje, we własnym ciele.
 # Nazwy klas, poleceń i pakietu zostają po QFH Studio, bo odwołują się do nich zapisane projekty i paski narzędzi.
 class PolecenieQFH:
-    MODUL, IKONA, NAZWA = "panel", "qfh", "Antenna Studio"
-    OPIS = "Projektuje anteny QFH, helisy i spirale na drukowanych szkieletach"
+    from qfh_studio.program import NAZWA
+    MODUL, IKONA = "studio", "qfh"
+    OPIS = "Wybierz zastosowanie, pasmo i antenę. Model, wyniki, rysunki i teoria są w jednym panelu"
 
     def GetResources(self):
         from qfh_studio import obiekty
@@ -18,9 +21,14 @@ class PolecenieQFH:
         return True
 
 
+class PolecenieEdytora(PolecenieQFH):
+    MODUL, NAZWA = "panel", "Edytor QFH i helis"
+    OPIS = "Anteny o polaryzacji kołowej: GNSS, satelity i łącza kierunkowe"
+
+
 class PolecenieWifi(PolecenieQFH):
     MODUL, IKONA, NAZWA = "panel_wifi", "wifi", "Anteny Wi-Fi 2,4 GHz"
-    OPIS = "Monopol, dipol tulejowy, biquad i antena kolinearna"
+    OPIS = "Monopol, dipol tulejowy i antena kolinearna z podstawą i osłoną"
 
 
 class PolecenieUchwytow(PolecenieQFH):
@@ -39,8 +47,8 @@ class PolecenieRury(PolecenieQFH):
 
 
 class SrodowiskoQFH(Gui.Workbench):
-    MenuText = "Antenna Studio"
-    ToolTip = "Anteny QFH, helisy, spirale i Wi-Fi na drukowanych szkieletach"
+    from qfh_studio.program import NAZWA as MenuText
+    ToolTip = "Kompletne anteny do druku 3D: od wzoru do rysunku złożeniowego"
 
     def __init__(self):
         # FreeCAD wykonuje ten plik bez __file__, więc ścieżkę bierzemy z pakietu.
@@ -49,18 +57,24 @@ class SrodowiskoQFH(Gui.Workbench):
 
     def Initialize(self):
         polecenia = ["QFH_Studio", "QFH_WiFi", "QFH_Uchwyty", "QFH_Stacja", "QFH_Rura"]
-        self.appendToolbar("Antenna Studio", polecenia)
-        self.appendMenu("Antenna Studio", polecenia)
+        self.appendToolbar(self.MenuText, polecenia[:1])
+        self.appendToolbar("Montaż anten", polecenia[2:])
+        self.appendMenu(self.MenuText, polecenia)
 
     def Activated(self):
-        from qfh_studio import panel
+        from qfh_studio import studio as panel
         panel.pokaz()
+
+    def Deactivated(self):
+        from qfh_studio.panel_bazowy import schowaj_panele
+        schowaj_panele()
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"
 
 
 Gui.addCommand("QFH_Studio", PolecenieQFH())
+Gui.addCommand("QFH_Edytor", PolecenieEdytora())
 Gui.addCommand("QFH_WiFi", PolecenieWifi())
 Gui.addCommand("QFH_Uchwyty", PolecenieUchwytow())
 Gui.addCommand("QFH_Stacja", PolecenieStacji())

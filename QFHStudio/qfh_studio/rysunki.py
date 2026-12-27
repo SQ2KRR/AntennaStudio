@@ -164,6 +164,8 @@ def schemat(p):
     if p.keen:
         return _schemat_ramion(p, "Antena Keena: cztery ramiona, każde zasilane osobno", 4, "dolne końce otwarte, odizolowane od siebie")
     ile = p.krzywa.ramiona
+    if p.topologia == obl.HELISA and druty.polozenie_wejsc(p)[0]:
+        return _schemat_helisy(p)
     if p.topologia == obl.HELISA:
         return _schemat_ramion(p, "Helisa: ramiona wychodzą przez reflektor", ile, "górne końce otwarte; ekran każdego kabla do reflektora")
     return _schemat_ramion(p, "Spirala: zasilanie przy osi", ile, "zewnętrzne końce otwarte")
@@ -207,6 +209,35 @@ def _schemat_klasycznej(p):
         r.tekst(655, 110 + 24 * n, opis, 13, kotwica="start")
     if len(p.pasma) == 2:
         r.tekst(655, 110 + 24 * len(opisy) + 8, "Ten sam schemat dla obu anten: znaki a i b", 13, SZARY, "start")
+    return r.svg()
+
+
+def _schemat_helisy(p):
+    """Tor od gniazda do drutu z linią ćwierćfalową, widok z boku."""
+    r = Rysunek(980, 400)
+    r.tekst(20, 26, f"Helisa: zasilanie przez linię λ/4, {'RHCP' if p.prawoskretna else 'LHCP'}", 16, kotwica="start", grubo=True)
+    drut, ekran, x, blacha = BARWY[0], BARWY[1], 330, 170
+    zwoje = [(x - 110 * (1 - cos(k / 10)), blacha - 12 - 3.4 * k) for k in range(26)]
+    r.lamana([(x, blacha + 10), *zwoje], drut, 4)
+    r.tekst(x + 14, 74, "drut helisy, górny koniec otwarty", 13, drut, "start")
+    r.linia(60, blacha, x - 12, blacha, ekran, 5)
+    r.linia(x + 12, blacha, 480, blacha, ekran, 5)
+    r.tekst(60, blacha - 10, "reflektor", 13, ekran, "start")
+    r.kolo(x, blacha + 10, 5, CIEMNY)
+    r.tekst(x + 12, blacha + 22, "P1", 14, drut, "start", True)
+    r.tekst(x - 14, blacha + 22, "P2", 14, ekran, "end", True)
+    for dy, wys, opis in ((22, 96, f"kabel 75 Ω, ekran {_liczba(druty.dlugosc_linii_75(p))} mm"), (136, 40, "gniazdo, 50 Ω")):
+        for dx, kolor in ((-9, ekran), (0, drut), (9, ekran)):
+            r.linia(x + dx, blacha + dy, x + dx, blacha + dy + wys, kolor, 3)
+        r.tekst(x + 26, blacha + dy + wys / 2 + 12, opis, 14, kotwica="start", grubo=True)
+    r.prostokat(x - 24, blacha + 176, 48, 10, "#E7C35A")
+    r.prostokat(x - 11, blacha + 186, 22, 22, "#E7C35A")
+    opisy = ["P1: żyła kabla 75 Ω i początek drutu", "P2: ekran kabla 75 Ω i reflektor, tuż przy otworze",
+             "Drugi koniec: żyła do styku gniazda, ekran do gniazda", "Kabel zwiń w puszce pod reflektorem",
+             "Nawijanie z dołu do góry, patrząc z góry:", f"{'przeciwnie do zegara' if p.prawoskretna else 'zgodnie z zegarem'}",
+             "Bez linii λ/4 SWR wynosi ok. 2,5-3"]
+    for n, opis in enumerate(opisy):
+        r.tekst(600, 110 + 24 * n, opis, 13, kotwica="start")
     return r.svg()
 
 

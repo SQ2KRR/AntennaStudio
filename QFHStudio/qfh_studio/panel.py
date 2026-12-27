@@ -2,11 +2,15 @@
 
 import os
 from dataclasses import replace
+from math import ceil
 
-from . import krzywe, mechanika as mech, obiekty, obliczenia as obl, pliki, raport, rejestr, strojenie
+from . import krzywe, mechanika as mech, obiekty, obliczenia as obl, pliki, raport, rejestr, rysunki_edytorow, strojenie, teoria_edytorow
 from .panel_bazowy import PanelBazowy, pokaz_panel, przywroc_podpowiedzi, wlacz_podpowiedzi
+from .druty import OPOR_ZA_LINIA_75
+from .karty_projektu import KartaRysunkow
 from .panel_mechaniki import PolaMechaniki
 from .symulacja import zagniezdzone
+from . import informacje
 from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, Wybor, etykieta, guzik
 from .wykresy import Wykres
 
@@ -16,19 +20,22 @@ PASMA = {
     "Dolne GNSS (L5, L2, E6)": (1164, 1300), "GPS L1-L2 bez przerwy": (1215, 1590),
     "Całe GNSS bez przerwy": (1164, 1610), "L5 oraz L1 (dwa okna)": (1164, 1610, 1189, 1559),
     "Pogodowe 137 MHz": (136.5, 138.5)}
-ANTENY = ((obl.KLASYCZNA, "QFH klasyczna, jeden kabel"), (obl.KEEN, "QFH Keena, fazowana"),
-          (obl.HELISA, "Helisa osiowa nad reflektorem"), (obl.SPIRALA, "Spirala płaska"))
-# Impedancja, względem której liczymy SWR. Poza klasyczną QFH potrzebny jest transformator.
-OPORY = {obl.KLASYCZNA: 50.0, obl.KEEN: 50.0, obl.HELISA: 140.0, obl.SPIRALA: 200.0}
+ANTENY = ((obl.KLASYCZNA, "QFH klasyczna, jeden kabel"), (obl.HELISA, "Helisa osiowa nad reflektorem"))
+# Bez sprzęgacza 90° albo szerokopasmowego symetryzatora te anteny nie działają, a dodatek ich nie projektuje.
+# Nie proponujemy ich w nowych projektach, ale zapisane nadal się otwierają.
+DAWNE_ANTENY = {obl.KEEN: "QFH Keena, fazowana (z wersji 1.x)", obl.SPIRALA: "Spirala płaska (z wersji 1.x)"}
+# MHz. Niżej formy nie da się wydrukować na stole 220 mm: QFH ma ponad 200 mm średnicy, a płyty helisy ponad 220 mm.
+ZAKRESY = {obl.KLASYCZNA: (300.0, 6000.0), obl.HELISA: (1150.0, 6000.0)}
+STOL = 220.0
+# Impedancja, względem której liczymy SWR. Helisa ma ok. 140 Ω i pracuje przez linię λ/4 z kabla 75 Ω.
+OPORY = {obl.KLASYCZNA: 50.0, obl.KEEN: 50.0, obl.HELISA: OPOR_ZA_LINIA_75, obl.SPIRALA: 200.0}
 ZESTAWY = (
     ("L1 + L5, jedna QFH", obl.KLASYCZNA, ("L5 oraz L1 (dwa okna)",)),
     ("L1 + L5, podwójna QFH", obl.KLASYCZNA, ("L1 / E1 / G1", "L5 / E5 / B2")),
     ("L1 + L2, podwójna QFH", obl.KLASYCZNA, ("L1 / E1 / G1", "L2 / G2")),
     ("GNSS L1, QFH", obl.KLASYCZNA, ("L1 / E1 / G1",)),
-    ("Całe GNSS, spirala", obl.SPIRALA, ("Całe GNSS bez przerwy",)),
     ("L1, helisa kierunkowa", obl.HELISA, ("L1 / E1 / G1",)),
-    ("Dolne GNSS, QFH", obl.KLASYCZNA, ("Dolne GNSS (L5, L2, E6)",)),
-    ("Pogodowe 137 MHz, QFH", obl.KLASYCZNA, ("Pogodowe 137 MHz",)))
+    ("Dolne GNSS, QFH", obl.KLASYCZNA, ("Dolne GNSS (L5, L2, E6)",)))
 KALIBRACJE = ((1.0, "Bez kalibracji: drut w powietrzu"), (0.93, "Pełny walec QFH z PETG, 0,93 (jeden pomiar)"),
               (None, "Własna, z pomiaru"))
 DRUTY = ((1.382, "1,5 mm²"), (1.784, "2,5 mm²"), (2.257, "4 mm²"), (2.764, "6 mm²"))
@@ -183,7 +190,7 @@ class PanelPasma(QtWidgets.QWidget):
 class StronaWynikow(QtWidgets.QWidget):
     """Wykresy i pliki. Pokazuje wyłącznie to, co naprawdę policzono."""
 
-    def __init__(self, zapisz_raport, zapisz_serie, eksportuj_step):
+    def __init__(self, zapisz_serie):
         super().__init__()
         self.wyniki = []
         self.antena = Wybor(("Wewnętrzna", "Zewnętrzna"))
@@ -197,8 +204,7 @@ class StronaWynikow(QtWidgets.QWidget):
         self.faza = etykieta("", "opis")
         uklad = QtWidgets.QVBoxLayout(self)
         for k in (self.antena, self.swr, self.impedancja, self.zysk, self.osiowosc, self.elewacja, self.faza,
-                  guzik("Zapisz raport, rysunki i instrukcję PDF…", zapisz_raport),
-                  guzik("Zapisz serię długości -10…+10%…", zapisz_serie), guzik("Eksport STEP…", eksportuj_step)):
+                  guzik("Zapisz serię długości -10…+10%…", zapisz_serie)):
             uklad.addWidget(k)
         uklad.addStretch(1)
         self.antena.hide()
@@ -237,7 +243,7 @@ class StronaWynikow(QtWidgets.QWidget):
 
 
 class Panel(PanelBazowy):
-    NAZWA, TYTUL = "QFHStudio", "Antenna Studio"
+    NAZWA, TYTUL = "QFHStudio", "QFH i helisa"
 
     def __init__(self, okno):
         super().__init__(okno)
@@ -246,6 +252,7 @@ class Panel(PanelBazowy):
         self.rodzaj_kalibracji = obl.KLASYCZNA
         self._uloz_kontrolki()
         self.ustaw(obl.Parametry((obl.Pasmo(1584.5, 51.0),)), mech.Mechanika(), strojenie.Swoboda())
+        informacje.podlacz(self)
         self._wybierz_zestaw(*ZESTAWY[0][1:])
 
     # --- Kontrolki ---
@@ -255,6 +262,7 @@ class Panel(PanelBazowy):
         self.uklad = QtWidgets.QVBoxLayout(self.ustawienia)
         self.uklad.setSpacing(6)
         self.uklad.addWidget(self.przelacznik_trybu())
+        self.uklad.addWidget(self.rzad_pomocy())
         self.mechanika = PolaMechaniki()
         self.mechanika.zmieniono.connect(self.pokaz_zalezne)
         for sekcja in (self._sekcja_pasma(), self._sekcja_radiowa(), self._sekcja_szkieletu(), self.mechanika, self._sekcja_narzedzi()):
@@ -264,11 +272,13 @@ class Panel(PanelBazowy):
             self.auto_smuklosc, self.auto_skret, self.smuklosc, self.skret, self.giecie, self.kalkulator, self.srednica_max, self.wysokosc_max,
             *self.cele.values(), *self.pola_krzywej.values(), self.rodzaj_spirali, self.rura, self.wsporniki, self.segmenty, self.luz_drutu,
             self.luz_pasowania, self.stol, self.rowek, self.szablony, *(k for b in self.pasma for k in b.dodatkowe), *self.mechanika.dodatkowe]
-        self.strona_wynikow = StronaWynikow(self.zapisz_raport, self.zapisz_serie, lambda: self._eksport(obiekty.eksportuj_step))
+        self.strona_wynikow, self.rysunki = StronaWynikow(self.zapisz_serie), KartaRysunkow()
+        self.rysunki.zapis.connect(self.zapisz_raport)
+        self.rysunki.zapis_step.connect(lambda: self._eksport(obiekty.eksportuj_step))
         self.strony = QtWidgets.QStackedWidget()
-        for strona in (self.ustawienia, self.strona_wynikow):
+        for strona in (self.ustawienia, self.strona_wynikow, self.rysunki):
             self.strony.addWidget(self.przewijana(strona))
-        self.zakladki = Wybor(("Projekt", "Wyniki"))
+        self.zakladki = Wybor(("Projekt", "Wyniki", "Rysunki"))
         self.zakladki.ustaw(0)
         self.zakladki.zmieniono.connect(self.strony.setCurrentIndex)
         calosc = QtWidgets.QWidget()
@@ -277,18 +287,24 @@ class Panel(PanelBazowy):
         pion.addWidget(self.zakladki)
         pion.addWidget(self.strony, 1)
         pion.addWidget(self.stopka())
+        self.karta_wymiarow = informacje.Karta(self)
+        pion.insertWidget(pion.count()-1, self.karta_wymiarow)
         self.setWidget(calosc)
         self.setMinimumWidth(430)
 
     def _sekcja_pasma(self):
-        sekcja = Sekcja("Pasmo", True)
+        sekcja = self.sekcja_pasma = Sekcja("Pasmo", True)
+        self.opis_czestotliwosci = etykieta("", "opis")
+        sekcja.dodaj(self.opis_czestotliwosci)
         self.tryb = Wybor(("Jedna antena", "Dwie, jedna w drugiej"))
         self.tryb.zmieniono.connect(lambda _: self.pokaz_zalezne())
         siatka = QtWidgets.QGridLayout()
         siatka.setSpacing(4)
         for i, (nazwa, topologia, pasma) in enumerate(ZESTAWY):
             siatka.addWidget(guzik(nazwa, lambda t=topologia, pasma=pasma: self._wybierz_zestaw(t, pasma)), i // 2, i % 2)
-        sekcja.uklad.addLayout(siatka)
+        self.zestawy_gnss = QtWidgets.QWidget()
+        self.zestawy_gnss.setLayout(siatka)
+        sekcja.uklad.addWidget(self.zestawy_gnss)
         self.topologia = Lista(ANTENY)
         self.topologia.activated.connect(lambda _: self._zmien_rodzaj())
         sekcja.dodaj(self.topologia)
@@ -313,7 +329,7 @@ class Panel(PanelBazowy):
         self.gotowe_druty.zmieniono.connect(self._wybierz_drut)
         self.drut = Suwak("Średnica gołego drutu", 0.3, 30, "mm", 3, True)
         self.giecie = Suwak("Promień gięcia drutu", 0.5, 60, "mm", 1, True)
-        self.polaryzacja = Wybor(("RHCP (GNSS)", "LHCP"))
+        self.polaryzacja = Wybor(("RHCP", "LHCP"))
         self.srednica_max = Suwak("Największa średnica (0 = bez ograniczeń)", 0, 600, "mm", 0)
         self.wysokosc_max = Suwak("Największa wysokość (0 = bez ograniczeń)", 0, 1200, "mm", 0)
         self.cele = {"swr_cel": Suwak("Cel: SWR najwyżej", 1.2, 5, "", 2),
@@ -329,7 +345,7 @@ class Panel(PanelBazowy):
         return sekcja
 
     def _kontrolki_krzywych(self):
-        self.ramiona = Lista(((1, "Jedno ramię"), (2, "Dwa ramiona"), (4, "Cztery ramiona")))
+        self.ramiona = Lista(((1, "Jedno ramię"), (2, "Dwa ramiona (układ fazujący we własnym zakresie)"), (4, "Cztery ramiona (układ fazujący we własnym zakresie)")))
         self.rodzaj_spirali = Lista(((krzywe.ARCHIMEDES, "Archimedesa, stały odstęp"),
                                      (krzywe.LOGARYTMICZNA, "Logarytmiczna, stały kąt")))
         self.reflektor = QtWidgets.QCheckBox("Reflektor pod spiralą")
@@ -357,8 +373,7 @@ class Panel(PanelBazowy):
         self.szablony = QtWidgets.QCheckBox("Szablony do gięcia drutu")
         self.znaki = QtWidgets.QCheckBox("Znaki ramion na brzegu walca")
         self.znaki.setToolTip("Nacięcia obok ramion: jedno A1, dwa B1, trzy A2, cztery B2. Oznaczenia są te same co na schemacie.")
-        self.stol = Suwak("Stół drukarki (najmniejszy wymiar)", 100, 500, "mm", 0)
-        self.stol.ustaw(220)
+        self.stol = etykieta("Po zbudowaniu modelu kliknij „Wymiary…” i ustaw pole drukarki X, Y, Z.", "opis")
         sekcja.dodaj(self.szkielet, self.rowek, self.scianka, self.rura, self.wsporniki, self.segmenty, self.luz_drutu,
                      self.luz_pasowania, self.kabel, self.kanal, self.szablony, self.znaki, self.stol)
         return sekcja
@@ -414,7 +429,8 @@ class Panel(PanelBazowy):
 
     def _pokaz_krzywa(self, rodzaj):
         helisa, spirala = rodzaj == obl.HELISA, rodzaj == obl.SPIRALA
-        self.ramiona.setVisible(helisa or spirala)
+        # Kilka ramion wymaga układu fazującego, którego dodatek nie projektuje. Zostaje dla zapisanych projektów.
+        self.ramiona.setVisible(spirala or (helisa and self.ramiona.wartosc() != 1))
         self.rodzaj_spirali.setVisible(spirala)
         self.reflektor.setVisible(spirala)
         z_reflektorem = self.reflektor.isChecked()
@@ -439,12 +455,43 @@ class Panel(PanelBazowy):
         self.pola_krzywej["zwoje"].ustaw(1.0 if rodzaj == obl.SPIRALA else 6.0)
         self.pokaz_zalezne()
 
+    def zakres_katalogu(self, topologia, dol, gora, gnss, rtk):
+        self.ustaw(obl.Parametry((obl.pasmo_z_granic(dol, gora),)), mech.kompletna((dol + gora) / 2), strojenie.Swoboda())
+        self.zestawy_gnss.setVisible(gnss)
+        if rtk and topologia == obl.KLASYCZNA:
+            self._wybierz_zestaw(*ZESTAWY[1][1:])
+            return
+        self.topologia.ustaw(topologia)
+        self._zmien_rodzaj()
+        self.tryb.ustaw(0)
+        # Oba pola dostają aktualny zakres, również po późniejszym włączeniu drugiej pętli.
+        for pasmo in self.pasma:
+            pasmo.lista.ustaw(None)
+            pasmo._ustaw_zakres(dol, gora)
+            pasmo.ustaw_skale(1.0)
+        self.auto_smuklosc.setChecked(True)
+        self.auto_skret.setChecked(True)
+        self.kalkulator.setChecked(False)
+        self._dopasuj_do_stolu(topologia, obl.dlugosc_fali((dol + gora) / 2))
+        self.pokaz_zalezne()
+
+    def _dopasuj_do_stolu(self, topologia, fala):
+        """Wartości startowe zależne od długości fali: im większa antena, tym grubszy drut i więcej części formy."""
+        drut = 4.0 if fala > 500 else 2.764 if fala > 300 else 1.784
+        self.drut.ustaw(drut)
+        self.giecie.ustaw(max(3.0, 1.5 * drut))
+        # Klasyczna QFH ma wysokość ok. 0,3 fali, a zwój helisy ok. 0,24.
+        self.segmenty.ustaw(ceil((0.3 * fala + 15) / (STOL - 5)))
+        if topologia == obl.HELISA:
+            self.pola_krzywej["zwoje"].ustaw(min(6.0, max(3.5, int(2 * (STOL - 25) / (0.24 * fala)) / 2)))
+
     def _wybierz_zestaw(self, topologia, nazwy):
         self.topologia.ustaw(topologia)
         self._zmien_rodzaj()
         self.tryb.ustaw(len(nazwy) - 1)
         for kontrolka, nazwa in zip(self.pasma, nazwy):
             kontrolka.wybierz(nazwa)
+        informacje.powiaz(self, "Satelity meteorologiczne" if nazwy[0].startswith("Pogodowe") else "GNSS", " / ".join(nazwy))
         # Zestaw zaczyna nowy projekt, więc kształt znów dobiera program.
         self.auto_smuklosc.setChecked(True)
         self.auto_skret.setChecked(True)
@@ -470,6 +517,7 @@ class Panel(PanelBazowy):
         self.giecie.ustaw(p.promien_giecia)
         self.rowek.ustaw(int(p.rowek_wciety))
         self.szkielet.ustaw(p.szkielet)
+        self._dopuszczaj_dawna(p.topologia)
         self.topologia.ustaw(p.topologia)
         self.rodzaj_kalibracji = p.topologia
         for nazwa, pole in self.pola_krzywej.items():
@@ -489,6 +537,10 @@ class Panel(PanelBazowy):
             self.srednica_max.ustaw(swoboda.srednica_max)
             self.wysokosc_max.ustaw(swoboda.wysokosc_max)
         self.pokaz_zalezne()
+
+    def _dopuszczaj_dawna(self, topologia):
+        if topologia in DAWNE_ANTENY and self.topologia.findData(topologia) < 0:
+            self.topologia.addItem(DAWNE_ANTENY[topologia], topologia)
 
     def odczytaj(self):
         ile = 2 if self.tryb.wartosc() == 1 and self.topologia.wartosc() == obl.KLASYCZNA else 1
@@ -573,14 +625,24 @@ class Panel(PanelBazowy):
         self._przelacz_druty(self.pokaz_druty.isChecked())
         gotowe_p, gotowe_m, uwagi_budowy = obiekty.przygotuj(p, m)
         self.wyniki = wyniki
+        self.zakladki.grupa.button(1).setEnabled(True)
         self.strona_wynikow.pokaz(p, wyniki)
+        self.rysunki.ustaw(rysunki_edytorow.dla_qfh(self.projekt))
         # Pokazujemy to, co powstało: po przycięciu do zakresu i ułożeniu pasm.
         self.ustaw(p, replace(gotowe_m, stopka=m.stopka), swoboda)
-        tekst, poziom = raport.zloz(gotowe_p, wyniki, uwagi + uwagi_budowy, self.stol.wartosc())
+        tekst, poziom = raport.zloz(gotowe_p, wyniki, uwagi + uwagi_budowy, None)
         self._komunikat(tekst, poziom)
+        informacje.zapisz(self)
         self.pokaz_calosc(nowy)
+        self.karta_wymiarow.zmierz()
 
     # --- Pliki ---
+
+    def tresc_teorii(self):
+        if self.wyniki and self._projekt_istnieje():
+            p, _, _ = obiekty.przygotuj(obiekty.odczytaj(self.projekt), obiekty.odczytaj_mechanike(self.projekt))
+            return teoria_edytorow.strona_qfh(p, self.wyniki)
+        return teoria_edytorow.strona_qfh(obl.normalizuj(self.odczytaj())[0])
 
     def zapisz_raport(self):
         if self._projekt_istnieje() and not self.wyniki:
@@ -625,12 +687,15 @@ class Panel(PanelBazowy):
 
     def otworz(self, projekt):
         """Wczytuje projekt z dokumentu razem z jego wymiarami, żeby dodanie podstawy ich nie zmieniło."""
-        self._przerwij()
+        self._nowy()
+        self.zestawy_gnss.show()
         self.projekt, self.wyniki = projekt, []
         obiekty.odswiez_metal(projekt)
         self.pokaz_druty.setChecked(obiekty.metal_widoczny(projekt))
         p = obiekty.odczytaj(projekt)
         self.ustaw(p, obiekty.odczytaj_mechanike(projekt), obiekty.odczytaj_swobode(projekt))
+        informacje.przywroc(self)
+        self.rysunki.ustaw(rysunki_edytorow.dla_qfh(projekt))
         policzone = p.pasma[0].dlugosc or not p.qfh
         self.kalkulator.setChecked(not policzone)
         self.dostrojone = p if policzone else None

@@ -2,13 +2,19 @@
 
 import os
 
-from . import dokument, druty, geometria_krzywych, geometria_wifi, obiekty, raport, raport_wifi, rysunki, wifi
+from . import dokument, druty, geometria_krzywych, geometria_wifi, obiekty, raport, raport_wifi, rysunki_edytorow, teoria_edytorow, wifi
 from .symulacja import zagniezdzone
 
 
 def _zapisz(plik, tekst):
     with open(plik, "w", encoding="utf-8") as f:
         f.write(tekst)
+    return plik
+
+
+def _teoria(katalog, przedrostek, strona):
+    plik = os.path.join(katalog, f"{przedrostek}_teoria.pdf")
+    dokument.zapisz_html_pdf(plik, strona, "Teoria i wzory")
     return plik
 
 
@@ -46,7 +52,8 @@ def raport_gnss(projekt, wyniki, katalog):
     if not p.qfh:
         pliki.append(_zapisz(os.path.join(katalog, "szablon_1_1.svg"), geometria_krzywych.szablon_svg(p)))
     czesci = _czesci(projekt)
-    return pliki + _dokumentacja(katalog, "QFH", projekt.Label, rysunki.dla_anteny(p),
+    pliki.append(_teoria(katalog, "QFH", teoria_edytorow.strona_qfh(p, wyniki)))
+    return pliki + _dokumentacja(katalog, "QFH", projekt.Label, [(k, f()) for k, _, f in rysunki_edytorow.dla_qfh(projekt)],
                                  lambda nazwy: raport.instrukcja(p, m, wyniki, czesci, nazwy))
 
 
@@ -69,5 +76,6 @@ def raport_anteny_wifi(projekt, wyniki, katalog):
     if a.topologia == wifi.BIQUAD:
         pliki.append(_zapisz(os.path.join(katalog, "WiFi_reflektor_1_1.svg"), geometria_wifi.szablon_svg(a, m)))
     czesci = _czesci(projekt)
-    return pliki + _dokumentacja(katalog, "WiFi", projekt.Label, rysunki.dla_wifi(a),
+    pliki.append(_teoria(katalog, "WiFi", teoria_edytorow.strona_wifi(a, wyniki)))
+    return pliki + _dokumentacja(katalog, "WiFi", projekt.Label, [(k, f()) for k, _, f in rysunki_edytorow.dla_wifi(projekt)],
                                  lambda nazwy: raport_wifi.instrukcja(a, m, wyniki, czesci, nazwy))

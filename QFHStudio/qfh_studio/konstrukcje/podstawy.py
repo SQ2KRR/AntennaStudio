@@ -1,0 +1,118 @@
+"""Wspólny słownik konstrukcji: pola formularza, przewody, wzory ze źródłami. Bez FreeCAD-a.
+
+Układ każdej anteny jest ten sam: X wzdłuż nośnika (kierunek promieniowania), Y w poziomie, Z do góry.
+Długości w milimetrach, częstotliwości w megahercach.
+"""
+
+from dataclasses import dataclass
+from math import hypot
+
+C = 299792.458          # km/s, czyli zarazem MHz·mm
+STOPA = 304.8
+
+
+def fala(f):
+    return C / f
+
+
+@dataclass(frozen=True)
+class Pole:
+    """Jedno ustawienie formularza. `opcje` zamienia pole liczbowe w listę, a jednostka „tak” w pole wyboru."""
+    klucz: str
+    etykieta: str
+    domyslna: object
+    podpowiedz: str
+    jednostka: str = "mm"
+    od: float = 0.0
+    do: float = 1.0
+    grupa: str = "Antena"
+    zaawansowane: bool = False
+    opcje: tuple = ()
+    gdy: tuple = ()         # (klucz innego pola, dopuszczalne wartości); poza nimi ustawienie jest ukryte
+
+    @property
+    def calkowite(self):
+        return self.jednostka == "szt."
+
+    @property
+    def przelacznik(self):
+        return self.jednostka == "tak"
+
+
+@dataclass(frozen=True)
+class Przewod:
+    """Jeden element z metalu. `osie` to łamane; w elemencie zasilanym zaczynają się przy P1 albo P2."""
+    znak: str
+    nazwa: str
+    osie: tuple
+    srednica: float
+    port: tuple = ()        # (P2, P1), gdy element jest zasilany
+    zamkniety: bool = False
+
+    @property
+    def dlugosc(self):
+        return sum(hypot(*(b - a for a, b in zip(p, q))) for os in self.osie for p, q in zip(os, os[1:]))
+
+    def przesun(self, x):
+        def w(q):
+            return (q[0] + x, q[1], q[2])
+        return Przewod(self.znak, self.nazwa, tuple(tuple(w(q) for q in os) for os in self.osie), self.srednica,
+                       tuple(w(q) for q in self.port), self.zamkniety)
+
+
+@dataclass(frozen=True)
+class Zrodlo:
+    tytul: str
+    miejsce: str
+    adres: str = ""
+
+
+@dataclass(frozen=True)
+class Wzor:
+    """Wzór z podstawionymi liczbami. `wymiar` wskazuje klucz wymiaru, który potem poprawia symulacja."""
+    symbol: str
+    opis: str
+    rownanie: str
+    podstawienie: str
+    wartosc: float
+    jednostka: str
+    zrodlo: str
+    wymiar: str = ""
+
+
+ZRODLA = {
+    "arrl_dipol": Zrodlo("ARRL, Single Band Dipoles", "L [ft] = 468 / f [MHz]", "https://www.arrl.org/single-band-dipoles"),
+    "nbs688": Zrodlo("P. P. Viezbicke, Yagi Antenna Design, NBS Technical Note 688 (1976)", "tabela 1 i rozdz. 3.3-3.4",
+                     "https://www.nist.gov/publications/yagi-antenna-design"),
+    "dk7zb": Zrodlo("M. Steyer (DK7ZB), Theory of the DK7ZB-Match", "tabela transformacji ćwierćfalowych",
+                    "https://www.qsl.net/d/dk7zb/dk7zb-match.htm"),
+    "moxgen": Zrodlo("L. B. Cebik (W4RNL), Designing Moxon Rectangles by Equation and by Model", "równania regresji A-D",
+                     "https://antenna2.github.io/cebik/content/moxon/moxgen.html"),
+    "arrl_quad": Zrodlo("The ARRL Antenna Book, rozdz. 12, Quad Arrays", "W = 1005/f, R = 1030/f, D = 975/f [ft]",
+                        "https://www.qrz.ru/schemes/contribute/arrl/chap12.pdf"),
+    "nvarc_delta": Zrodlo("NVARC Signal, marzec 2026", "s. 16, obwód 1005/f [ft]",
+                          "https://n1nc.org/wp-content/uploads/2026/03/2026-03.pdf#page=16"),
+    "ansof_biquad": Zrodlo("AN-SOF, High-Gain Biquad Antenna with Planar Reflector", "bok 0,258 λ, odstęp 0,12 λ, 10,5 dBi",
+                           "https://antennasimulator.com/index.php/knowledge-base/"
+                           "high-gain-biquad-antenna-with-planar-reflector-analysis-and-applications-for-the-866-5-mhz-ism-band/"),
+    "martybugs": Zrodlo("Martybugs, Double Biquad", "reflektor 110 × 220 mm, odstęp 15 mm przy 2,4 GHz",
+                        "https://martybugs.net/wireless/biquad/double.cgi"),
+    "mcneil": Zrodlo("Andrew McNeil, Long Biquad Yagi Template", "s. 4; odstępy 19 i 17 mm przy 2400 MHz (szablon od użytkownika)",
+                     "https://www.stlfinder.com/model/biquad-yagi-antenna-2-4-ghz-3iMPDKjb/1598428"),
+    "carrel": Zrodlo("R. L. Carrel, Analysis and Design of the Log-Periodic Dipole Antenna (1961), AD0264558", "rozdz. 3 i 4",
+                     "https://apps.dtic.mil/sti/tr/pdf/AD0264558.pdf"),
+    "hamwaves": Zrodlo("S. Stroobandt (ON4AA), Log-Periodic Dipole Array Calculator", "wzory na Bar, Bs, Zc,N i linię",
+                       "https://hamwaves.com/lpda/en/"),
+    "cross": Zrodlo("ARRL, Satellite project (krzyżowa Yagi)", "druga Yagi przesunięta o λ/4, linie 75 Ω",
+                    "https://www.arrl.org/shop/files/pdfs/Satellite%20project.pdf"),
+    "fala": Zrodlo("Definicja długości fali", "λ = c / f, a c = 299 792 458 m/s z definicji metra", "https://www.bipm.org/en/si-base-units/metre"),
+    "linia": Zrodlo("Równanie linii bezstratnej", "transformator ćwierćfalowy: Zt = √(Z0 · R)"),
+    "monopol": Zrodlo("Teoria obrazu: monopol λ/4 nad masą to połowa dipola", "Rm = 73 / 2 Ω; opuszczenie przeciwwag podnosi R"),
+    "coppens": Zrodlo("J. Coppens (ON6JC), kalkulator QFH", "mnożniki 1,026 i 0,975, tabela skrócenia według średnicy drutu", "https://jcoppens.com/ant/qfh/calc.en.php"),
+    "kilgus": Zrodlo("C. C. Kilgus, Resonant quadrifilar helix design (1970)", "geometria pętli skręconej na walcu"),
+    "kraus": Zrodlo("J. D. Kraus, helisa osiowa; Circularly Polarized Antenna Technology, rozdz. 5", "równania 5.9-5.12"),
+    "andrews": Zrodlo("H. W. Andrews, The Collinear Antenna Array, Cruft Laboratory TR 178 (1953), DTIC AD0027101",
+                      "odcinki półfalowe łączy odcinek odwracający fazę"),
+    "petla": Zrodlo("C. Moore (W9LZX) / ARRL Antenna Book, rozdz. 12", "pętla o obwodzie jednej fali",
+                    "https://www.qrz.ru/schemes/contribute/arrl/chap12.pdf"),
+}

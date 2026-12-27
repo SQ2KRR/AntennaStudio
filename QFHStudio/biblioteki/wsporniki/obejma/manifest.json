@@ -1,0 +1,75 @@
+{
+  "api": 1,
+  "id": "obejma",
+  "wersja": "1.0",
+  "silnik": "obejma",
+  "nazwa": "Obejma • dwudzielna żebrowana",
+  "zrodlo": "Własna konstrukcja mechaniczna. Wykonaj próbę pasowania.",
+  "zasilanie": "Element mechaniczny bez połączeń RF.",
+  "pola": {
+    "luz": [
+      "Luz na średnicy",
+      "mm",
+      0.05,
+      1,
+      0.3,
+      "Otwór jest większy o tę wartość. Sprawdź pasowanie na próbce."
+    ],
+    "fi": [
+      "Ø rury",
+      "mm",
+      4,
+      100,
+      25,
+      "Żebra stykowe wyznaczają gniazdo rury."
+    ],
+    "sruba": [
+      "Śruba M",
+      "szt.",
+      3,
+      10,
+      5,
+      "Średnica nominalna. Zostawiono luz na przelot."
+    ],
+    "zebra": [
+      "Liczba żeber",
+      "szt.",
+      2,
+      8,
+      4,
+      "Więcej żeber zwiększa powierzchnię styku."
+    ],
+    "grub": [
+      "Grubość żebra",
+      "mm",
+      1,
+      5,
+      2,
+      "Szerokość pierścienia wzdłuż rury."
+    ],
+    "gleb": [
+      "Wysokość żebra",
+      "mm",
+      0.4,
+      3,
+      1,
+      "Głębokość podtoczenia między żebrami."
+    ],
+    "nakretki": [
+      "Gniazda nakrętek",
+      "szt.",
+      0,
+      1,
+      1,
+      "Dolna połówka otrzymuje sześciokąt. Sprawdź wymiar pod klucz."
+    ],
+    "klucz": [
+      "Wymiar pod klucz",
+      "mm",
+      4,
+      20,
+      8,
+      "Odległość między płaskimi bokami nakrętki, np. M5 zwykle 8 mm."
+    ]
+  }
+}

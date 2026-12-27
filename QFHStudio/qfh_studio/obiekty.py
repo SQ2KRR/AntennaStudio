@@ -8,7 +8,9 @@ import FreeCAD as App
 import Part
 
 from . import geometria, geometria_krzywych, krzywe, mechanika as mech, obliczenia as obl
-from .montaz import bryly as zlacza, definicja
+from .konstrukcje import widok as widok_bryl
+from .konstrukcje.zlacza import GNIAZDA
+from .montaz import bryly as polaczenia, definicja
 from .strojenie import Swoboda
 
 IKONA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "ikony", "qfh.svg")
@@ -16,6 +18,9 @@ MIEDZ = (0.80, 0.42, 0.20)
 KOLORY = ((0.70, 0.60, 0.96), (0.55, 0.62, 0.70))
 KOLOR_MECHANIKI = (0.62, 0.66, 0.72)
 KOLOR_PLYTEK = (0.16, 0.45, 0.33)
+# Części kupne i metal w podglądzie. Złącze ma być widoczne od razu, dlatego jest złote.
+KOLORY_PODGLADU = {"reflektor": KOLOR_MECHANIKI, "elektronika": KOLOR_PLYTEK, "zlacze": (0.95, 0.72, 0.15), "kabel": (0.13, 0.15, 0.18),
+                   "przewod": (0.13, 0.15, 0.18), "nosnik": (0.74, 0.77, 0.80), "blacha": KOLOR_MECHANIKI, "sruba": (0.48, 0.51, 0.55)}
 SCHEMAT = 4     # wersja zapisu w FCStd; 1 to QFH Studio 0.1, 2 to 0.2
 SLUPKOW = 4      # tyle uszu ma tarcza spirali
 METALOWE = ("druty", "reflektor", "oring", "zlacze", "przewod", "elektronika")     # podgląd części kupnych i drutu, nie do druku
@@ -245,22 +250,24 @@ def _ksztalt(p, m, rodzaj, numer, segment):
     return _obok(_drobna_czesc(p, m, rodzaj, numer), o, rodzaj, numer)
 
 
-CZESCI_MECHANIKI = ("podstawa", "komora", "oslona", "uszczelka_oslony", "adapter", "uszczelka", "oring", "nakretka")
+WPROST_Z_MECHANIKI = {"uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona,
+                      "zlacze": mech.gniazda, "przewod": mech.przewody}
+CZESCI_MECHANIKI = (*WPROST_Z_MECHANIKI, "adapter", "uszczelka", "oring", "nakretka")
 
 
 def czesc_mechaniki(m, o, rodzaj):
     """Część wspólna dla wszystkich rodzin anten, w położeniu złożenia."""
-    if rodzaj in ("podstawa", "komora", "oslona", "uszczelka_oslony"):
-        return {"uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona}[rodzaj](m, o)
+    if rodzaj in WPROST_Z_MECHANIKI:
+        return WPROST_Z_MECHANIKI[rodzaj](m, o)
     z, styk = mech.definicja_zlacza(m), mech.spod_mocowania(m, o)
     if rodzaj == "adapter":
         bryla = mech.adapter(m)
     elif rodzaj == "nakretka":
-        bryla = zlacza.nakretka(z)
+        bryla = polaczenia.nakretka(z)
         bryla.rotate(App.Vector(), App.Vector(1, 0, 0), 180)
         styk -= z.scianka
     else:
-        bryla = zlacza.uszczelka(z)
+        bryla = polaczenia.uszczelka(z)
         styk += z.rowek[2] - z.przekroj     # wystaje z rowka o tyle, ile się ugnie
     bryla.translate(App.Vector(0, 0, styk))
     return bryla
@@ -272,7 +279,7 @@ def _drobna_czesc(p, m, rodzaj, numer):
     if rodzaj == "probka":
         return mech.probka_gwintu(m)
     if rodzaj in ("para_antena", "para_obudowa"):
-        return zlacza.probka_pary(mech.definicja_zlacza(m))[rodzaj == "para_obudowa"]
+        return polaczenia.probka_pary(mech.definicja_zlacza(m))[rodzaj == "para_obudowa"]
     return geometria.szablon(p, numer, rodzaj == "szablon_duza")
 
 
@@ -325,8 +332,8 @@ class WidokMetalu:
         self.punkty, self.sciany = coin.SoCoordinate3(), coin.SoIndexedFaceSet()
         material, wskazowki, korzen = coin.SoMaterial(), coin.SoShapeHints(), coin.SoSeparator()
         reflektor = widok.Object.Rodzaj == "reflektor"
-        material.diffuseColor = {"reflektor": KOLOR_MECHANIKI, "elektronika": KOLOR_PLYTEK}.get(widok.Object.Rodzaj, MIEDZ)
-        material.transparency = 0.75 if reflektor else 0.0
+        material.diffuseColor = KOLORY_PODGLADU.get(widok.Object.Rodzaj, MIEDZ)
+        material.transparency = 0.75 if reflektor else 0.45 if widok.Object.Rodzaj == "blacha" else 0.0
         wskazowki.vertexOrdering = coin.SoShapeHints.COUNTERCLOCKWISE
         wskazowki.creaseAngle = 0.6
         for wezel in (material, wskazowki, self.punkty, self.sciany):
@@ -339,7 +346,7 @@ class WidokMetalu:
             self._rysuj(obiekt)
 
     def _rysuj(self, obiekt):
-        punkty, trojkaty = ([], []) if obiekt.Podglad.isNull() else obiekt.Podglad.tessellate(0.1)
+        punkty, trojkaty = ([], []) if obiekt.Podglad.isNull() else widok_bryl.trojkaty(obiekt.Podglad, 0.1, 0.35)
         self.punkty.point.setNum(0)
         self.sciany.coordIndex.setNum(0)
         self.punkty.point.setValues(0, len(punkty), [tuple(q) for q in punkty])
@@ -470,6 +477,8 @@ def _czesci_krzywej(p, m):
 def _czesci_wyposazenia(m):
     lista = [("podstawa", 0, 0)] * mech.potrzebna_podstawa(m)
     lista += [(nazwa, 0, 0) for nazwa in ("komora", "oslona", "zacisk") if getattr(m, nazwa)]
+    if m.komora and m.gniazdo_sma:
+        lista += [("zlacze", 0, 0), ("przewod", 0, 0)]
     if m.probka and m.mocowanie in (mech.GWINT_ZEWNETRZNY, mech.GWINT_WEWNETRZNY):
         lista.append(("probka", 0, 0))
     if m.mocowanie == mech.RURA and m.oslona and m.uszczelka and m.oslona_mocowanie == mech.NA_WKRETY:
@@ -516,10 +525,50 @@ def odswiez_metal(projekt):
     pokaz_metal(projekt, widoczne)
 
 
-def pokaz_metal(projekt, widoczny):
+def pokaz_metal(projekt, widoczny, bez=()):
     for czesc in czesci(projekt):
         if czesc.Rodzaj in METALOWE:
-            czesc.Visibility = widoczny
+            czesc.Visibility = widoczny and czesc.Rodzaj not in bez
+
+
+def zlacza(projekt):
+    return [c for c in czesci(projekt) if c.Rodzaj == "zlacze"]
+
+
+PRZESWIETLONE = 78      # %, żeby przez drukowane części było widać złącze
+
+
+def przeswietl(projekt, tak):
+    for czesc in drukowane(projekt):
+        czesc.ViewObject.Transparency = PRZESWIETLONE if tak else _przezroczystosc(czesc.Rodzaj, czesc.Numer)
+
+
+def _przezroczystosc(rodzaj, numer):
+    """Przez zewnętrzny walec i osłonę zawsze musi być widać wnętrze."""
+    if rodzaj in ("oslona", "rura"):
+        return 75
+    return 65 if rodzaj == "walec" and numer == 1 else 0
+
+
+def _bez_przechylu(kierunek):
+    """Obrót kamery patrzącej w zadanym kierunku, z osią Z anteny pionowo na ekranie."""
+    tyl = App.Vector(*kierunek).normalize() * -1
+    prawo = App.Vector(0, 0, 1).cross(tyl).normalize()
+    return App.Rotation(prawo, tyl.cross(prawo), tyl, "ZXY")
+
+
+def przybliz(czesc, kierunek):
+    """Kamera na jedną część, z otoczeniem, po którym widać, gdzie ona siedzi."""
+    import FreeCADGui as Gui
+    from pivy import coin
+    ramka = ksztalt_czesci(czesc).BoundBox
+    ramka.enlarge(0.6 * ramka.DiagonalLength)
+    widok = Gui.activeDocument().activeView()
+    kamera = widok.getCameraNode()
+    # Wprost na kamerze: `setCameraOrientation` obraca widok animacją, która potem zepsułaby ustawiony kadr.
+    kamera.orientation.setValue(coin.SbRotation(*_bez_przechylu(kierunek).Q))
+    pudlo = coin.SbBox3f(ramka.XMin, ramka.YMin, ramka.ZMin, ramka.XMax, ramka.YMax, ramka.ZMax)
+    kamera.viewBoundingBox(pudlo, widok.getSize()[0] / widok.getSize()[1], 1.0)
 
 
 def metal_widoczny(projekt):
@@ -550,13 +599,12 @@ def _nowa_czesc(projekt, rodzaj, numer, segment):
         widok.Proxy = 0
         widok.ShapeColor = {"walec": KOLORY[numer], "stopa": KOLORY[1], "slupek": KOLORY[1]}.get(rodzaj, KOLOR_MECHANIKI)
         widok.DisplayMode = "Shaded"
-        # Przez zewnętrzny walec i osłonę musi być widać wnętrze.
-        widok.Transparency = 75 if rodzaj in ("oslona", "rura") else 65 if rodzaj == "walec" and numer == 1 else 0
+        widok.Transparency = _przezroczystosc(rodzaj, numer)
     return czesc
 
 
 NAZWY = {"stopa": "Stopa krzyżaka", "slupek": f"Słupek dystansowy (wydrukuj {SLUPKOW})", "reflektor": "Reflektor z blachy",
-         "podstawa": "Podstawa", "komora": "Komora LNA", "oslona": "Osłona", "zacisk": "Zacisk kabla",
+         "podstawa": "Podstawa", "komora": "Komora LNA", "przewod": "Kabel w puszce", "oslona": "Osłona", "zacisk": "Zacisk kabla",
          "probka": "Próbka gwintu", "szablon_duza": "Szablon do gięcia, duża pętla",
          "szablon_mala": "Szablon do gięcia, mała pętla", "adapter": "Adapter złącza",
          "uszczelka": "Uszczelka TPU (wydrukuj 2)", "uszczelka_oslony": "Uszczelka osłony TPU", "oring": "O-ring (kup 2)", "nakretka": "Nakrętka od środka obudowy",
@@ -568,6 +616,8 @@ NAZWY_SZKIELETOW = {obl.WALEC: "Walec", obl.AZUROWY: "Walec ażurowy", obl.SKRZY
 def _etykieta(projekt, rodzaj, numer, segment):
     if _modul(projekt):
         return _modul(projekt).etykieta(projekt, rodzaj, numer, segment)
+    if rodzaj in ("zlacze", "komora"):
+        return _etykieta_puszki(projekt, rodzaj)
     if rodzaj == "walec" and projekt.Topologia == obl.HELISA:
         return f"Płyta krzyżaka {'AB'[segment]} {_pasma_czesci(projekt, 0)} MHz"
     if rodzaj == "walec" and projekt.Topologia == obl.SPIRALA:
@@ -581,6 +631,12 @@ def _etykieta(projekt, rodzaj, numer, segment):
         nazwa = "Głowica rury" if rodzaj == "podstawa" else NAZWY[rodzaj]
         return f"{nazwa} {_pasma_czesci(projekt, 0)} MHz"
     return NAZWY[rodzaj]
+
+
+def _etykieta_puszki(projekt, rodzaj):
+    if rodzaj == "zlacze":
+        return f"Złącze {GNIAZDA[projekt.MGniazdoTyp].nazwa}"
+    return NAZWY["komora"] if projekt.MSlupki else "Puszka ze złączem"
 
 
 def _pasma_czesci(projekt, numer):
@@ -653,9 +709,8 @@ def _oslona_z_kopula(czesc):
     return czesc.Rodzaj == "oslona" and czesc.Projekt.MOslonaKsztalt in (mech.OSLONA_KOPULA, mech.OSLONA_OSTROLUK)
 
 
-def siatka_do_druku(czesc):
-    """Siatka w położeniu drukowania: na środku stołu, osłona do góry dnem."""
-    import MeshPart
+def bryla_do_druku(czesc):
+    """Wspólne ułożenie dla kontroli wymiarów i eksportu."""
     bryla = czesc.Shape.copy()
     # Część obrócona w dokumencie ma się drukować tak samo jak nieobrócona.
     bryla.Placement = App.Placement()
@@ -671,6 +726,13 @@ def siatka_do_druku(czesc):
         kat = geometria_krzywych.KATY_PLYT[czesc.Segment] * (1 if czesc.Projekt.Prawoskretna else -1)
         bryla.rotate(App.Vector(), App.Vector(0, 0, 1), -kat)
         bryla.rotate(App.Vector(), App.Vector(1, 0, 0), 90)
+    return bryla
+
+
+def siatka_do_druku(czesc):
+    """Siatka w położeniu drukowania: na środku stołu, osłona do góry dnem."""
+    import MeshPart
+    bryla = bryla_do_druku(czesc)
     siatka = _szczelna_siatka(MeshPart, bryla)
     # Ramka siatki jest dokładna; ramka bryły ze spiralą bywa za duża i część wisiałaby nad stołem.
     ramka = siatka.BoundBox
@@ -705,21 +767,25 @@ def _przedrostek(projekt):
 
 
 def _zapisz_3mf(projekt, lista, plik):
+    return zapisz_uklad_3mf([(_nazwa_pliku(projekt, c), c.Label, siatka_do_druku(c), ile_sztuk(c)) for c in lista], plik)
+
+
+def zapisz_uklad_3mf(pozycje, plik):
+    """`pozycje`: [(nazwa, etykieta, siatka, sztuk)]. Części stoją obok siebie, każda jako osobny obiekt."""
     import Mesh
     aktywny = App.ActiveDocument
     # FreeCAD zapisuje 3MF tylko z obiektów dokumentu, więc układamy je w ukrytym, roboczym.
-    roboczy = App.newDocument("QFH_3MF", hidden=True, temp=True)
+    roboczy = App.newDocument("Druk_3MF", hidden=True, temp=True)
     try:
         x = 0.0
-        for czesc in lista:
-            siatka = siatka_do_druku(czesc)
+        for nazwa, etykieta, siatka, sztuk in pozycje:
             szerokosc = siatka.BoundBox.XLength
-            for _ in range(ile_sztuk(czesc)):
+            for _ in range(sztuk):
                 kopia = siatka.copy()
                 kopia.translate(x + szerokosc / 2, 0, 0)
                 x += szerokosc + 10
-                obiekt = roboczy.addObject("Mesh::Feature", _nazwa_pliku(projekt, czesc))
-                obiekt.Label, obiekt.Mesh = czesc.Label, kopia
+                obiekt = roboczy.addObject("Mesh::Feature", nazwa)
+                obiekt.Label, obiekt.Mesh = etykieta, kopia
         Mesh.export(roboczy.Objects, plik)
     finally:
         App.closeDocument(roboczy.Name)

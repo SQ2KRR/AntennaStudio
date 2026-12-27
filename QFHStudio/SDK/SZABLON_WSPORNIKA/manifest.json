@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "tuleja_dystansowa",
+  "wersja": "1.0",
+  "nazwa": "Przykład • tuleja dystansowa",
+  "silnik": "python",
+  "zrodlo": "Własny model tulei cylindrycznej.",
+  "zasilanie": "Element izolacyjny. Brak połączeń elektrycznych.",
+  "pola": {
+    "otwor": ["Otwór","mm",1,40,6.3,"Średnica otworu po uwzględnieniu luzu."],
+    "scianka": ["Ścianka","mm",1,10,2,"Grubość promieniowa materiału."],
+    "dlugosc": ["Długość","mm",3,120,18,"Odstęp między płaszczyznami czołowymi."]
+  }
+}

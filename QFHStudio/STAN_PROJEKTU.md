@@ -1,58 +1,51 @@
-# Stan projektu, 0.3.3-beta.1
+# Stan projektu, 2.0
 
-## Pliki
-| Plik | Rola | Zależności |
+## Układ
+| Miejsce | Rola | Zależności |
 |---|---|---|
-| `obliczenia.py`, `krzywe.py` | parametry i wymiary QFH, helis, spiral | numpy |
-| `symulacja.py`, `strojenie.py` | metoda momentów, dobór wymiarów | numpy |
-| `wifi.py` | anteny Wi-Fi: siatki, strojenie, wyniki | numpy |
-| `druty.py`, `rysunki.py` | wykaz drutów, widoki, rozwinięcie, schematy SVG | numpy |
-| `raport.py`, `raport_wifi.py`, `rejestr.py` | oceny, CSV, JSON, instrukcja, źródła wzorów | numpy |
-| `dokument.py`, `pliki.py` | PDF, PNG i komplet plików raportu | PySide |
-| `montaz/` | **wspólny pakiet złącza**: definicja JSON, gwinty, bryły obu stron | definicja: brak; bryły: Part |
-| `geometria*.py`, `mechanika.py` | szkielety, reflektory, podstawy, osłony | Part |
-| `uchwyty.py`, `geometria_uchwytow.py` | uchwyty SMA i kanały na przewód | Part |
-| `rura.py`, `geometria_rury.py`, `obiekty_rury.py` | stacja w rurze: wymiary i płytki, bryły, obiekty z eksportem | `rura`: brak; reszta: FreeCAD |
-| `obiekty.py`, `obiekty_wifi.py`, `obiekty_uchwytow.py`, `gniazdo.py` | zapis w FCStd, części, eksport, gniazdo i stacja | FreeCAD |
-| `panel_bazowy.py`, `panel*.py`, `widzety.py`, `wykresy.py` | interfejs | PySide |
+| `package.xml`, `program.py` | jedyne źródło nazwy i wersji | brak |
+| `konstrukcje/` | anteny: wzory (`pretowe`, `petlowe`), symulacja (`rf`), dobór (`rodzina`), złącza, pola formularza, teoria, opisy, wykaz | numpy |
+| `konstrukcje/bryly.py`, `montaz.py`, `widok.py`, `rysunki.py` | części, złożenie, rzuty, arkusze SVG | Part |
+| `studio.py` | panel główny | PySide, FreeCAD |
+| `formularz.py`, `karty_projektu.py`, `okno_teorii.py`, `karta_biblioteki.py`, `pomoc.py` | elementy panelu i dymki | PySide |
+| `projekt_modulu.py`, `dokumentacja.py` | zapis w FCStd, eksport, komplet plików | FreeCAD, PySide |
+| `obliczenia.py`, `symulacja.py`, `strojenie.py`, `wifi.py`, `druty.py`, `raport*.py` | QFH, helisa, Wi-Fi: wymiary, metoda momentów, raporty | numpy |
+| `panel.py`, `panel_wifi.py`, `panel_mechaniki.py`, `teoria_edytorow.py`, `rysunki_edytorow.py` | edytory tych anten | PySide |
+| `mechanika.py`, `geometria*.py`, `obiekty*.py` | podstawy, osłony, bryły i obiekty tych anten | Part, FreeCAD |
+| `montaz/` | wspólne złącze dla dodatku do obudów | definicja: brak; bryły: Part |
+| `uchwyty.py`, `rura.py`, `gniazdo.py` i ich panele | uchwyty SMA, stacja w rurze, gniazdo w obudowie | Part, FreeCAD |
+| `katalog.py`, `warsztat.py` | pasma, moduły API 1, obejma, krzyżak, izolator | Part |
+
+Droga danych: formularz → `konstrukcje.uzupelnij` → `Rodzina.dostroj` → `konstrukcje.zloz` → `projekt_modulu` i `rysunki`.
 
 ## Zasady, których trzeba pilnować
-- `montaz/` nie importuje niczego spoza siebie, bo ma być skopiowany do Enclosure Studio.
-- Metal, złącza i przewody to `App::FeaturePython` z kształtem w polu `Podglad`. Dzięki temu FreeCAD nie potrafi ich
-  wyeksportować do druku. Nie zmieniaj tego pola na `Shape`.
-- Nazwy szkieletów, topologii, pól `Mechanika`, `AntenaWifi`, `Uchwyt` i `Kanal` trafiają do FCStd. Zmiana nazwy wymaga migracji.
-- Zmiana wymiarów pochodnych złącza wymaga nowej wersji formatu.
-- Schemat (`rysunki.py`) i siatka symulacji muszą używać tej samej kolejności ramion.
+- Antena trafia na listę tylko wtedy, gdy ma teorię ze źródłem, zasilanie, złącze, uchwyty i rysunki. Inaczej jej nie dodajemy.
+- `montaz/` nie importuje niczego spoza siebie.
+- Metal i części kupne to `App::FeaturePython` z kształtem w polu `Podglad`. Dzięki temu nie trafią do druku. Nie zmieniaj tego pola na `Shape`.
+- Nazwy klas, poleceń i pól zapisanych w FCStd zostają. Zmiana wymaga migracji w `konstrukcje/zapis.py` albo `obiekty.py`.
+- Rysunki i symulacja biorą geometrię z tych samych przewodów. Nie rysuj wymiaru, którego nie ma w modelu.
+- Gwint dławika wycina się po scaleniu ścian. W odwrotnej kolejności FreeCAD nie umie dalej ciąć bryły.
 
-- Rura trzyma odnośniki do anten, a antena na rurze ma właściwość `Miejsce`. Po każdej przebudowie anteny `obiekty_rury.ustaw_anteny`
-  dosuwa jej głowicę do końca rury.
-- Gwint dławika wycina się po scaleniu ścian. W odwrotnej kolejności bryła jest poprawna, ale FreeCAD nie umie jej dalej ciąć.
-
-## Wymagania pakietu V2
-| Wymaganie | Stan |
-|---|---|
-| Audyt RF, L5, bibliografia, A/B, seria długości | gotowe; przyczyna opisana warunkowo, bez pomiaru |
-| Długości z krzywych, cięcie, gięcia, widoki, schemat, PDF, SVG, PNG, CSV | gotowe |
-| Blokada „gotowe elektrycznie” bez układu fazującego | gotowa |
-| Osłony: walec, kopuła, stożek; cztery mocowania | gotowe; samej osłony nie da się podzielić na segmenty |
-| Uszczelka labiryntowa | brak; jest TPU, O-ring i sznur |
-| Uchwyty SMA, trzy wkręty, blokada, próbka, edycja | gotowe; wymiary złączy krawędziowych trzeba zmierzyć |
-| Kanał: punkty, łuki, pokrywa, automat | gotowe; automat szuka tylko w jednej płaszczyźnie, z dwoma załamaniami |
-| Tryb prosty, podpowiedzi, postęp, przerywanie | gotowe |
-| Instalator | gotowy; próbowany tylko na Linuksie |
-| Wspólne złącze i gniazdo w obudowie | gotowe na obudowach testowych |
-| **Współpraca z prawdziwym Enclosure Studio** | **niezweryfikowana**: brak jego kodu w pakiecie |
-| Wi-Fi: cztery anteny | gotowe w modelu, bez pomiarów |
-| Szerokopasmowa QFH z elementami pasożytniczymi | brak zweryfikowanego modelu; zamiast nich QFH z dwoma oknami i spirala |
-| Porównanie z openEMS | niewykonane; solvera nie było |
-
-## Świadomie pominięte
-Taśmy na dielektryku (Mo 2016, Wang 2018), skończony reflektor, środek fazowy, projekt dipleksera, symetryzatora i układu fazującego.
-Powód jest ten sam: brak modelu, który dałoby się tu sprawdzić.
+## Czego brakuje
+- Pomiarów. Żadna antena z 2.0 nie została zmierzona ani wydrukowana.
+- Wpływu plastiku na rezonans. Jest tylko ręczna **Skala wykonania**.
+- Skończonego reflektora helisy.
+- Próby z prawdziwym Enclosure Studio: złącze sprawdzono na obudowach testowych.
 
 ## Następne kroki
-0. Stacja BS: próbka dławika, sanki z prawdziwymi płytkami, potem SWR obu anten bez osłony i w osłonie.
-1. Próbka złącza G 1/2 i próbka pasowania SMA z twojej drukarki; poprawić luzy.
-2. Pomiar NanoVNA jednej QFH i jednego monopolu, bez osłony i z osłoną. To pierwsza prawdziwa kalibracja.
+1. Wydruk jednego uchwytu i próbki złącza, korekta luzów.
+2. NanoVNA: jedna Yagi albo biquad, jedna QFH. To pierwsza prawdziwa kalibracja.
 3. Próba A/B dla L5 według docs/AUDYT_RF.md.
-4. Skopiować `montaz/` do Enclosure Studio i wczytać pliki z `docs/przyklady/`.
+
+# Historia
+
+# Stan projektu, 1.3
+
+Delta Loop ma narożniki z otworami na odciągi. Wzorniki Biquad Yagi i Double Biquad przeliczają wymiary. QQ ma regulowaną ściankę, wzmocnienia i opcję M3 dla drukowanej ramki. Stare grupy zachowują geometrię do przebudowy. Przed przebudową sprawdź ustawienia. W starszej wersji nowe parametry nie sterują przebudową.
+
+Sprawdzono w FreeCAD 1.0 geometrię katalogu oraz przypadki 1296 MHz, w tym przelot i przestrzeń pod podkładki Ø7 mm dla rury i profilu 12 mm. Nie sprawdzono fizycznego wykonania, wytrzymałości, strojenia ani pracy z FreeCAD 26.3 Flatpak.
+
+# Stan projektu, 1.2
+
+Opisy pasm w informacje.py, pomiar modeli i porównanie wymiarów w gabaryty.py. Zachowano zgodność FCStd dzięki opcjonalnym polom ZastosowanieAS i PasmoAS.
+Wejście przez studio.py. Dane modułów w biblioteki, odczyt i instalacja przez katalog.py. Bryły w warsztat.py, utrwalenie przez projekt_modulu.py. Zasady rozbudowy i ograniczenia zebrano w SDK. Zachowano obiekty i format wcześniejszych edytorów. Pozostaje weryfikacja wydruków i RF oraz migracja dawnych edytorów do API modułów.

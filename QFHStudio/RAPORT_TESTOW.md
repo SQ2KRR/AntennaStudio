@@ -1,3 +1,96 @@
+# Raport testów 2.0
+
+27 grudnia 2026. Linux, FreeCAD 26.3.0, Python 3.12, PySide6, okno na wirtualnym ekranie.
+**Wszystkie wyniki radiowe to symulacje. Nie wykonano żadnego pomiaru ani wydruku.**
+
+## Co sprawdzono
+
+| Zakres | Test | Wynik |
+|---|---|---|
+| Teoria wobec literatury, dopasowanie, zapis, QFH, Wi-Fi, złącza, instalator, start środowiska | `python -m unittest discover -s testy` | 144 z 144 |
+| Każda antena w każdym proponowanym paśmie: strojenie, bryły, kolizje, pole druku 220 mm, zapis i odczyt | `sprawdz_katalog.py` | 109 projektów, 0 błędów, w 6 SWR przekracza cel |
+| Każdy rodzaj złącza, miejsce i nośnik w kilku pasmach | `sprawdz_konstrukcje.py` | 642 warianty, 0 błędów, 9 odmów z wyjaśnieniem |
+| Bryły QFH, helis, spiral, podstaw, osłon i gwintów | `bryly_freecad.py` | 0 błędów |
+| Złącze Studio, przejściówki, eksport, stacja | `bryly_montazu_freecad.py` | 1209 sprawdzeń, 0 błędów |
+| Stacja BS w rurze | `bryly_rury_freecad.py` | 304 z 304 |
+| Gniazda QFH, helisy i Wi-Fi | `sprawdz_gniazda.py` | bez błędów |
+| Zapis FCStd i pięć grup oraz sześć anten zapisanych prawdziwą wersją 1.3 | `sprawdz_zapis.py` | otwierają się, objętości wydruków bez zmian |
+| Moduły API 1, gabaryty, Bluetooth, odbicie lustrzane | `sprawdz_modele.py`, `sprawdz_gabaryty.py`, `sprawdz_bluetooth.py`, `sprawdz_odbicie.py` | bez błędów |
+| Prawdziwe okno: 158 wyborów w katalogu, dymek na każdej kontrolce, złącze, dokumentacja, pliki 1.3, sześć kart naraz | `sprawdz_okno.py` | bez błędów |
+| Paczka zainstalowana makrem na miejsce 1.3, start środowiska, menu, wszystkie panele | ręcznie | bez błędów |
+
+Dziewięć odmów to połączenia, których nie da się wykonać, na przykład wtyk N w za cienkiej rurze masztu. Program podaje wtedy, co zmienić.
+
+## Gdzie cel SWR 2 nie jest spełniony
+
+Panel mówi to wprost i zostawia decyzję tobie. W środku pasma wszystkie mają SWR poniżej 1,5.
+
+| Pasmo | Antena | SWR na brzegu |
+|---|---|---|
+| 80 m | dipol, Delta Loop | 3,23 i 2,94 |
+| Lotnictwo VHF | dipol, GP | 2,63 i 2,47 |
+| 49 m | dipol | 2,14 |
+| 10 m | dipol | 2,09 |
+
+Te pasma są szersze, niż jeden drut potrafi objąć. Zawęź zakres do części, której używasz.
+
+## Czego nie sprawdzono
+
+- Pomiarów SWR, zysku i polaryzacji. Wydruków i pasowania. Wytrzymałości i szczelności.
+- Wpływu plastiku, masztu i kabla na strojenie.
+- FreeCAD-a 1.0 i 1.1 z PySide2, Windowsa oraz twojego Flatpaka. Kod ma dla nich osobne gałęzie, ale bez próby.
+- Współpracy z prawdziwym Enclosure Studio.
+- W Yagi zasilanej przez dwa kable 75 Ω reaktancja wibratora zależy od gęstości siatki. Panel ostrzega o tym i każe zostawić zapas na wibratorze.
+
+# Raport testów 1.3
+
+Delta Loop ma narożniki z otworami na odciągi. Wzorniki Biquad Yagi i Double Biquad przeliczają wymiary. QQ ma regulowaną ściankę, wzmocnienia i opcję M3 dla drukowanej ramki. Stare grupy zachowują geometrię do przebudowy. Przed przebudową sprawdź ustawienia. W starszej wersji nowe parametry nie sterują przebudową.
+
+Sprawdzono w FreeCAD 1.0 geometrię katalogu oraz przypadki 1296 MHz, w tym przelot i przestrzeń pod podkładki Ø7 mm dla rury i profilu 12 mm. Nie sprawdzono fizycznego wykonania, wytrzymałości, strojenia ani pracy z FreeCAD 26.3 Flatpak.
+
+# Raport testów 1.2
+
+Zmiany dotyczą opisów pasma, gabarytów i kontroli pola drukarki. Testy na Linux, FreeCAD 1.0.0 i PySide2 poza ekranem.
+
+Sprawdzono 36 pozycji katalogu, przejście na zakres własny, QFH Bluetooth ze skrzydłami i dwoma szablonami, ponowny odczyt oznaczenia Bluetooth w FCStd, wymiary trzech części w porównaniu z siatką eksportu (różnice poniżej 0,25 mm), obrót 90°, przekroczenie wysokości oraz dokowanie i obsługę paneli.
+
+Nie sprawdzono w rzeczywistym oknie FreeCAD 26.3 Flatpak i PySide6, na drukarce ani w pomiarach RF. Obrys QFH jest przybliżeniem na podstawie siatki. W starszych plikach bez oznaczeń nie można odróżnić Wi-Fi od Bluetooth na podstawie częstotliwości. Poprzednie raporty poniżej.
+
+# Raport testów 1.1
+
+Poprawka paneli i przełączania anten. Linux, FreeCAD 1.0.0 i PySide2.
+
+- sprawdz_dokowanie.py • okno Qt z panelami Model i Zadania, prawa kolumna od góry, przejście RTK → Bluetooth po zakończeniu zadania, kliknięcie przycisku z przechwyceniem wywołania obliczeń, dostępność przy trzech wysokościach, ukrycie paneli. Test nie uruchamia symulacji RF.
+- sprawdz_bluetooth.py • osobny test w freecadcmd, budowa QFH Bluetooth 2400–2483,5 MHz i odczyt parametrów z dokumentu, kontrola poprawności bryły bez strojenia.
+- sprawdz_panel.py • uruchomienie paneli, biquad, Wi-Fi QFH, dwupasmowe RTK i zachowanie parametrów QQ.
+- Aktualizacja 1.0 do 1.1 w tymczasowym katalogu, kontrola kopii i porównanie plików po instalacji.
+
+Brak weryfikacji pełnego GUI FreeCAD 26.3 Flatpak i PySide6, strojenia, wydruku i pomiarów. Wyniki poniżej dotyczą poprzedniego wydania.
+
+# Raport testów 1.0
+
+## Co zmieniono
+
+Nowe wejście do programu, katalog częstotliwości, 13 modułów, własne profile, podpowiedzi, schematy, dopasowanie, wydruki, API 1, dwa szablony. Naprawiono także tworzenie PDF pod Qt 5 i utratę obrotu przy odbiciu lustrzanym.
+
+## Co sprawdzono
+
+Linux, FreeCAD 1.0.0, PySide2 w trybie pozaekranowym. Testy brył należy uruchamiać poleceniem freecadcmd. Próba wykonania starych testów zwykłym interpreterem z importem Part kończyła się awarią w makeCompound. Program konsolowy FreeCAD wykonał tę operację prawidłowo.
+
+- testy/sprawdz_modele.py • 17 przypadków z 13 modułów, poprawność brył i kolizje między wydrukami a resztą modelu. QQ dla 145, 435 i 2442 MHz. Yagi dla 144, 435 i 2442 MHz. Dla wzorca 144 MHz sprawdzono 475,3 mm na ramię. Oba szablony SDK wygenerowały poprawne kształty.
+- testy/sprawdz_zapis.py • QQ 435 MHz, utworzenie dokumentu, zapis i odczyt FCStd, przebudowa grupy, liczba i szczelność STL, poprawność obu plików SVG. Brak drutu w STL.
+- testy/sprawdz_panel.py • uruchomienie katalogu i pięciu edytorów, przekazanie pasma Wi-Fi do QFH, biquad, RTK z dwoma pasmami, zmiana częstotliwości z zachowaniem średnicy.
+- testy/test_katalogu.py • sześć testów obejmujących wersję, wykrywanie, izolację błędnego opisu, instalację i aktualizację, zgodę na Python oraz odrzucanie ścieżek spoza katalogu. Naprawiono rozpoznawanie katalogu tymczasowego jako zainstalowanego modułu.
+- Wybrany zestaw testów katalogu, instalatora, rejestru, montażu, rury, uchwytów i kontrolek • 48 zaliczonych, 6 pominiętych z braku QtTest. Testy stacji rurowej 304/304.
+- W starszym teście helis lewoskrętnych dwie płyty nakładały się. Przed poprawką wspólna objętość płyt helisy jednoramiennej wynosiła 21 500 mm³. Po poprawce testy/sprawdz_odbicie.py wykazał 0 mm³ dla par płyt i stopy w trzech przypadkach, w tym helisy stożkowej i czteroramiennej. Nie zaliczono całego dawnego pakietu na podstawie tych prób.
+- Zbudowano instrukcję PDF, sprawdzono odczyt tekstu, obejrzano układ stron i zrzuty paneli.
+
+## Czego nie potwierdzono
+
+Nie zakończono pełnego zestawu długich testów strojenia, montażu i geometrii na końcowym kodzie. Brak prób w pełnym oknie FreeCAD 1.1.3, PySide6, Windows i Flatpak oraz odczytu wszystkich archiwalnych FCStd. Nie sprawdzono fizycznego pasowania, druku, wytrzymałości, szczelności, działania RF ani zgodności dowolnych modułów zewnętrznych. Nie ma izolacji procesu Pythona. Obliczenia nowych modeli mechanicznych odbywają się w wątku GUI i mogą blokować okno. Przed drukiem sprawdź luzy, miejsce na przewody i ułożenie części. Przed nadawaniem dokonaj pomiaru dopasowania.
+
+## Wyniki historyczne
+
 # Raport testów, 0.3.3-beta.1 (26 grudnia 2026)
 
 Środowisko: FreeCAD 26.3.0, Python 3.14, PySide6, Linux (Ubuntu 24.04), ekran wirtualny.

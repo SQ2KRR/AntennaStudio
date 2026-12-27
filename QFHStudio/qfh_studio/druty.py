@@ -9,6 +9,7 @@ from math import atan, atan2, degrees, hypot, pi
 import numpy as np
 
 from . import krzywe, obliczenia as obl, symulacja, wifi
+from .konstrukcje.zlacza import LINIE_75, domyslna_linia
 from .symulacja import zagniezdzone
 
 ZAPAS = 5.0             # mm na każdy koniec do lutowania
@@ -197,6 +198,16 @@ def dlugosc_z_krzywej(p, i, znak, ile=4000):
     return ile_lukow * (petle.promien - g + dlugosc(luk)) + dlugosc(helisa)
 
 
+# Antena o tym oporze widziana przez ćwierć fali kabla 75 Ω wygląda jak 50 Ω: R = 75² / 50.
+OPOR_ZA_LINIA_75 = 112.5
+
+
+def dlugosc_linii_75(p):
+    """Długość ekranu ćwierćfalowego odcinka kabla 75 Ω na środek pasma."""
+    kabel = LINIE_75[domyslna_linia(p.pasma[0].f)]
+    return kabel.vf * obl.dlugosc_fali(p.pasma[0].f) / 4
+
+
 def polozenie_wejsc(p):
     """Czy schemat połączeń jest kompletny? Zwraca (gotowy, czego brakuje)."""
     if p.topologia == obl.KLASYCZNA:
@@ -206,7 +217,9 @@ def polozenie_wejsc(p):
     if p.keen:
         return False, "Potrzebne są dwa symetryzatory i sprzęgacz 90°. Dodatek ich nie projektuje, więc układ zasilania trzeba dobrać osobno."
     if p.topologia == obl.HELISA and p.krzywa.ramiona == 1:
-        return False, f"Potrzebny jest transformator z {p.opor:.0f} na 50 Ω. Dodatek podaje impedancję, ale go nie projektuje."
+        if abs(p.opor - OPOR_ZA_LINIA_75) < 1:
+            return True, f"Dopasowanie: linia λ/4 z kabla 75 Ω, {dlugosc_linii_75(p):.1f} mm ekranu, zwinięta w puszce pod reflektorem."
+        return False, f"Potrzebny jest transformator z {p.opor:.0f} na 50 Ω. Ustaw impedancję odniesienia {OPOR_ZA_LINIA_75:g} Ω, a wystarczy odcinek kabla 75 Ω."
     return False, "Potrzebny jest układ fazujący i symetryzator szerokopasmowy. Dodatek ich nie projektuje."
 
 

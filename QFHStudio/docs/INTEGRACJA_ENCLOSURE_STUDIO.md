@@ -1,17 +1,17 @@
 # Wspólne złącze anteny i obudowy
 
-**Stan: strona Antenna Studio jest gotowa i sprawdzona na obudowach testowych. Z prawdziwym Enclosure Studio
+**Stan: strona Generatora Anten jest gotowa i sprawdzona na obudowach testowych. Z prawdziwym Enclosure Studio
 nie próbowano, bo jego kodu nie było w pakiecie.** Ten dokument i folder `przyklady/` wystarczą, żeby dodać drugą stronę.
 
 ## Jak to działa bez zmian w Enclosure Studio
-Antenna Studio wykonuje gniazdo w dowolnej bryle dokumentu, także w wyniku innego dodatku:
+Generator Anten wykonuje gniazdo w dowolnej bryle dokumentu, także w wyniku innego dodatku:
 1. Zbuduj obudowę w Enclosure Studio i antenę ze **Złączem Studio** w tym samym dokumencie.
 2. W panelu **Antena i obudowa** weź złącze z anteny i zaznacz płaską ścianę obudowy.
 3. **Wykonaj gniazdo**. Powstaje nowy obiekt zależny od obudowy; oryginał zostaje. Program sam mierzy ściankę.
 4. **Złóż stację**: program ustawia antenę na gnieździe i szuka kolizji.
 
 ## Jak dodać drugą stronę w Enclosure Studio
-Skopiuj cały folder `qfh_studio/montaz/`. Nie importuje niczego z Antenna Studio, potrzebuje tylko modułu `Part`.
+Skopiuj cały folder `qfh_studio/montaz/`. Nie importuje niczego z Generatora Anten, potrzebuje tylko modułu `Part`.
 
 ```python
 from .montaz import bryly, definicja

@@ -10,6 +10,8 @@ import Part
 
 from . import wifi
 from .geometria_krzywych import BLACHA
+from .konstrukcje.bryly import bryla_gniazda
+from .konstrukcje.zlacza import GNIAZDA
 from .mechanika import KATY_OSLONY, M3_PRZELOT, Obrys
 from .montaz.bryly import na_kole, walec, zloz
 from .montaz.definicja import WKRETY
@@ -22,6 +24,7 @@ R_TRZONU, R_WKRETOW = 13.0, 9.7
 WKRET = 2.0
 DOCISK = 2.5
 SRUBY_BIQUADU = 18.0
+NAD_KOLNIERZEM = 5.0    # izolator i styk gniazda; drut zaczyna się na czubku styku, a nie w jego środku
 NAD_PODSTAWA = 22.0     # tyle przewodu wychodzi z tulei dipola, zanim wejdzie w podstawę
 W_TULEI = 10.0
 
@@ -42,7 +45,7 @@ def obrys(a):
     przylacze = {wifi.DIPOL: a.tuleja / 2 + 2.5}.get(a.topologia, R_TRZONU)
     return Obrys(przylacze, 0.0, max(promien, przylacze), wysokosc_glowicy(a) + gora + a.drut + 2,
                  a.kabel / 2 + 0.6 if a.topologia == wifi.DIPOL else KANAL_WTYKU,
-                 glowica=_maszt(a) if a.topologia == wifi.DIPOL else _trzon(a))
+                 glowica=_maszt(a) if a.topologia == wifi.DIPOL else _trzon(a), przewod=a.kabel)
 
 
 # --- Monopol i kolinearna ------------------------------------------------
@@ -177,21 +180,41 @@ def druty(a):
     if a.topologia == wifi.BIQUAD:
         # Każda połowa jest zamkniętym rombem; odcinek przy osi to miejsce lutowania.
         return Part.makeCompound([s for petla in wifi.os_biquadu(a) for s in _drut(w_gore(petla), r)])
-    bryly = _drut(w_gore(wifi.os_promiennika(a)), r)
+    os = w_gore(wifi.os_promiennika(a))
+    if ma_gniazdo(a):
+        os[0] = (0.0, 0.0, os[0][2] + NAD_KOLNIERZEM)
+    bryly = _drut(os, r)
     if a.topologia == wifi.DIPOL:
         dol = h - a.mm(a.przeciwwaga)
         bryly.append(walec(a.tuleja / 2, dol, h).cut(walec(a.tuleja / 2 - 0.5, dol - 1, h - 0.5)))
         bryly.append(walec(a.kabel / 2, 0, h - 0.5))
         return Part.makeCompound(bryly)
     kat, dlugosc = radians(a.kat_przeciwwag), a.mm(a.przeciwwaga) - wifi.KOLNIERZ_SMA
-    pol = KOLNIERZ / 2
-    bryly.append(Part.makeBox(KOLNIERZ, KOLNIERZ, GRUBOSC_KOLNIERZA, App.Vector(-pol, -pol, h - GRUBOSC_KOLNIERZA)))
-    bryly.append(walec(3.17, h - GRUBOSC_KOLNIERZA - 9.5, h - GRUBOSC_KOLNIERZA))
     for az in (radians(k) for k in _katy_przeciwwag(a)):
         kierunek = App.Vector(cos(az), sin(az), 0)
         start = kierunek * wifi.KOLNIERZ_SMA + App.Vector(0, 0, h - GRUBOSC_KOLNIERZA)
         bryly += _drut([start, start + (kierunek * cos(kat) - Z * sin(kat)) * dlugosc], r)
     return Part.makeCompound(bryly)
+
+
+def ma_gniazdo(a):
+    """Dipol tulejowy jest zakończeniem kabla, więc gniazdo może mieć dopiero w puszce pod spodem."""
+    return a.topologia != wifi.DIPOL
+
+
+def klucz_gniazda(a):
+    if a.topologia == wifi.BIQUAD:
+        return "sma_n"
+    return "rpsma4" if a.rp_sma else "sma4"
+
+
+def gniazdo(a):
+    """Gniazdo w głowicy albo w środku blachy, wtykiem w dół."""
+    # Klocki gniazd leżą wzdłuż X, a płyta zaczyna się za kołnierzem; tu ta oś ma patrzeć w górę.
+    bryla = bryla_gniazda(GNIAZDA[klucz_gniazda(a)], 0.0, plyta=BLACHA if a.topologia == wifi.BIQUAD else 0.0)
+    bryla.rotate(App.Vector(), App.Vector(0, 1, 0), -90)
+    bryla.translate(App.Vector(0, 0, -BLACHA if a.topologia == wifi.BIQUAD else wysokosc_glowicy(a)))
+    return bryla
 
 
 def szablon_svg(a, m):

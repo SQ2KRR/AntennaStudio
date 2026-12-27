@@ -14,7 +14,7 @@ UCHWYT, KANAL = 0, 1
 
 
 class PanelUchwytow(PanelBazowy):
-    NAZWA, TYTUL = "QFHStudioUchwyty", "Uchwyty SMA i kanały na przewód"
+    NAZWA, TYTUL = "QFHStudioUchwyty", "Uchwyty"
     WSTEP = "Wybierz złącze, zmierz je i kliknij „Utwórz”."
 
     def __init__(self, okno):

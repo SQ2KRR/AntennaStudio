@@ -5,6 +5,8 @@ try:
 except ImportError:
     from PySide2 import QtCore, QtGui, QtSvg
 
+from .program import PODPIS
+
 KONIEC_STRONY = 0.88         # nagłówek niżej niż tu przechodzi na następną stronę
 CZCIONKA = "DejaVu Sans"
 
@@ -26,6 +28,49 @@ def zapisz_png(plik, svg):
         raise OSError(f"Nie udało się zapisać {plik}.")
 
 
+def _pisak(plik, tytul, pozioma=False):
+    """QPdfWriter na A4 z marginesami i podpisem programu."""
+    zapis = QtGui.QPdfWriter(plik)
+    if QtCore.qVersion().startswith("5."):
+        zapis.setPageSize(QtGui.QPagedPaintDevice.A4)
+    else:
+        zapis.setPageSize(QtGui.QPageSize(QtGui.QPageSize.A4))
+    if pozioma:
+        zapis.setPageOrientation(QtGui.QPageLayout.Landscape)
+    margines = QtCore.QMarginsF(8, 8, 8, 8) if pozioma else QtCore.QMarginsF(16, 15, 16, 16)
+    zapis.setPageMargins(margines, QtGui.QPageLayout.Millimeter)
+    zapis.setResolution(300)
+    zapis.setTitle(tytul)
+    zapis.setCreator(PODPIS)
+    return zapis
+
+
+def zapisz_rysunki_pdf(plik, rysunki, tytul):
+    """Każdy rysunek SVG na osobnej stronie A4 w poziomie. Linie i napisy zostają wektorowe."""
+    zapis = _pisak(plik, tytul, pozioma=True)
+    malarz = QtGui.QPainter(zapis)
+    for n, svg in enumerate(rysunki):
+        if n:
+            zapis.newPage()
+        rysunek = QtSvg.QSvgRenderer(QtCore.QByteArray(svg.encode("utf-8")))
+        rozmiar = QtCore.QSizeF(rysunek.defaultSize()).scaled(QtCore.QSizeF(zapis.width(), zapis.height()), QtCore.Qt.KeepAspectRatio)
+        rysunek.render(malarz, QtCore.QRectF((zapis.width() - rozmiar.width()) / 2, 0, rozmiar.width(), rozmiar.height()))
+    malarz.end()
+
+
+def zapisz_html_pdf(plik, html, tytul):
+    dokument = QtGui.QTextDocument()
+    czcionka = QtGui.QFont(CZCIONKA)
+    czcionka.setPointSizeF(8.5)
+    dokument.setDefaultFont(czcionka)
+    dokument.setHtml(html)
+    zapis = _pisak(plik, tytul)
+    strona = QtCore.QSizeF(zapis.width(), zapis.height())
+    dokument.documentLayout().setPaintDevice(zapis)
+    dokument.setPageSize(strona)
+    _drukuj(dokument, zapis, strona, tytul)
+
+
 def zapisz_pdf(plik, markdown, rysunki, tytul):
     """`rysunki`: {nazwa pliku z Markdownu: QImage}."""
     dokument = QtGui.QTextDocument()
@@ -36,12 +81,7 @@ def zapisz_pdf(plik, markdown, rysunki, tytul):
     # Dopiero teraz: setMarkdown() czyści wcześniej dodane obrazy.
     for nazwa, plotno in rysunki.items():
         dokument.addResource(QtGui.QTextDocument.ImageResource, QtCore.QUrl(nazwa), plotno)
-    zapis = QtGui.QPdfWriter(plik)
-    zapis.setPageSize(QtGui.QPageSize(QtGui.QPageSize.A4))
-    zapis.setPageMargins(QtCore.QMarginsF(16, 15, 16, 16), QtGui.QPageLayout.Millimeter)
-    zapis.setResolution(300)
-    zapis.setTitle(tytul)
-    zapis.setCreator("Antenna Studio")
+    zapis = _pisak(plik, tytul)
     strona = QtCore.QSizeF(zapis.width(), zapis.height())
     # Wygląd przed układem strony: poprawiany później gubi w Qt część punktów list.
     # Qt sam mnoży rozmiar obrazów i odstępów przez stosunek rozdzielczości wydruku do ekranu.

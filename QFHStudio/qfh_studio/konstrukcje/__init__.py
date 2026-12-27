@@ -1,0 +1,89 @@
+"""Katalog konstrukcji: jedno miejsce, w którym teoria, symulacja i mechanika spotykają się pod wspólną nazwą."""
+
+from dataclasses import replace
+
+from . import petlowe, pola, pretowe
+from .podstawy import Pole, fala
+from .zlacza import GNIAZDA, LINIE_75, domyslna_linia
+
+RODZINY = {r.KLUCZ: r for r in (pretowe.Yagi(), petlowe.Quad(), pretowe.Moxon(), petlowe.Delta(), petlowe.Biquad(), petlowe.PodwojnyBiquad(),
+                                petlowe.BiquadYagi(), pretowe.Lpda(), pretowe.YagiKrzyzowa(), pretowe.GroundPlane(), pretowe.Dipol())}
+SZCZELINA_GP = 1.5      # mm nad kołnierzem, na tyle wystaje izolator gniazda
+
+
+def pasuje(rodzina, dol, gora):
+    """„” albo powód, dla którego tej konstrukcji nie ma sensu proponować w tym paśmie."""
+    od, do = rodzina.ZAKRES
+    if dol < od or gora > do:
+        return f"działa w zakresie {od:g}-{do:g} MHz"
+    szerokosc = 2 * (gora - dol) / (gora + dol)
+    if szerokosc > 2 * rodzina.PASMO:
+        return f"za wąska: pasmo ma {100 * szerokosc:.0f}%, a ona ok. {100 * rodzina.PASMO:.0f}%"
+    if rodzina.KLUCZ == "lpda" and szerokosc < 0.08:
+        return "ma sens dopiero w szerokim paśmie"
+    return ""
+
+
+def pola_konstrukcji(rodzina, f):
+    """Wszystkie ustawienia formularza z wartościami domyślnymi dla danej częstotliwości."""
+    lista = [_dla_czestotliwosci(x, f) for x in rodzina.pola()]
+    lista += pola.pola_materialu(f, pola.domyslna_srednica(f, rodzina.SREDNICA))
+    zlacza = pola.pola_zasilania(f, rodzina.MIEJSCA, rodzina.DOPASOWANIA, rodzina.KLUCZ == "krzyzowa")
+    if rodzina.KLUCZ == "gp":
+        # Przeciwwagi siedzą w otworach kołnierza, więc gniazdo na nakrętkę tu nie pasuje.
+        dozwolone = tuple(o for o in zlacza[0].opcje if o[0] in GNIAZDA and len(GNIAZDA[o[0]].miejsca) == 4)
+        zlacza = (replace(zlacza[0], opcje=dozwolone), *zlacza[1:])
+        najgrubszy = GNIAZDA[zlacza[0].domyslna].otwor
+        lista = [replace(x, domyslna=max(d for d in pola.SREDNICE if d <= min(najgrubszy, x.domyslna))) if x.klucz == "drut" else x for x in lista]
+    lista += zlacza
+    if rodzina.NOSNIK:
+        lista += _bez_szpilek(rodzina, pola.pola_nosnika(f, rodzina.NOSNIK, rodzina.ROZPORKI))
+    elif rodzina.ROZPORKI:
+        lista.append(pola.pola_nosnika(f, rozporki=True)[-1])
+    maszt = pola.pola_masztu(f)
+    return tuple(lista + list(maszt[1:] if rodzina.KLUCZ == "gp" else maszt))
+
+
+def _bez_szpilek(rodzina, nosnik):
+    """Dwie płaszczyzny Yagi krzyżowej potrzebują nośnika, który po obrocie o 90° wygląda tak samo."""
+    if rodzina.KLUCZ != "krzyzowa":
+        return nosnik
+    return [replace(x, opcje=tuple(o for o in x.opcje if o[0] != "szpilka")) if x.klucz == "nosnik" else x for x in nosnik]
+
+
+def _dla_czestotliwosci(x, f):
+    if x.klucz == "szcz" and x.domyslna > fala(f) / 40:
+        return replace(x, domyslna=max(2.0, round(fala(f) / 40, 1)))
+    if x.klucz == "fi_linii":
+        return replace(x, domyslna=min((6.0, 8.0, 10.0, 12.0, 16.0, 20.0), key=lambda d: abs(d - fala(f) / 45)))
+    return x
+
+
+def uzupelnij(rodzina, p):
+    """Dopisuje do ustawień to, co wynika z wybranych części: promień kołnierza i skrócenie linii."""
+    f = (p["dol"] + p["gora"]) / 2
+    domyslne = {x.klucz: x.domyslna for x in pola_konstrukcji(rodzina, f)}
+    gniazdo = GNIAZDA.get(p.get("gniazdo", domyslne["gniazdo"]))
+    linia = p.get("linia", domyslne.get("linia", domyslna_linia(f)))
+    return {**domyslne, "x": 220.0, "y": 220.0, "z": 220.0, **p, "f": f, "linia": linia, "szcz_gp": SZCZELINA_GP,
+            "r_kolnierza": gniazdo.promien_otworow if gniazdo else 6.1, "vf": p.get("vf_wlasne") or LINIE_75[linia].vf}
+
+
+def policz(rodzina, p, postep=lambda u: None):
+    """(wymiary z symulacji, dopasowanie, wynik)."""
+    w, d = rodzina.dostroj(p, lambda u: postep(0.75 * u))
+    return w, d, rodzina.oblicz(p, w, d, lambda u: postep(0.75 + 0.24 * u))
+
+
+def zloz(rodzina, p, w, d):
+    """Komplet części. Wymaga FreeCAD-a, dlatego import jest dopiero tutaj."""
+    from . import montaz
+    budowa = {"yagi": montaz.buduj_yagi, "krzyzowa": montaz.buduj_krzyzowa, "moxon": montaz.buduj_moxon, "dipol": montaz.buduj_dipol,
+              "qq": montaz.buduj_quad, "delta": montaz.buduj_delta, "biquad": montaz.buduj_biquad, "double": montaz.buduj_podwojny,
+              "biquad_yagi": montaz.buduj_biquad_yagi, "gp": montaz.buduj_gp, "lpda": montaz.buduj_lpda}[rodzina.KLUCZ]
+    q = montaz.Projekt(rodzina, p, rodzina.wykonanie(p, w), d)
+    budowa(q)
+    return q
+
+
+__all__ = ["RODZINY", "Pole", "pasuje", "pola_konstrukcji", "policz", "uzupelnij", "zloz"]

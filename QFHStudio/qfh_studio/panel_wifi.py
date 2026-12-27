@@ -2,11 +2,13 @@
 
 from dataclasses import replace
 
-from . import mechanika as mech, obiekty, obiekty_wifi, pliki, raport_wifi, rejestr, wifi
+from . import geometria_wifi, mechanika as mech, obiekty, obiekty_wifi, pliki, raport_wifi, rejestr, rysunki_edytorow, teoria_edytorow, wifi
+from .karty_projektu import KartaRysunkow
 from .montaz import definicja
 from .panel_bazowy import PanelBazowy, pokaz_panel
 from .panel_mechaniki import PolaMechaniki
-from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wybor, etykieta, guzik
+from . import informacje
+from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wybor, etykieta
 from .wykresy import Wykres
 
 CALE_PASMO = "cale"
@@ -19,7 +21,7 @@ OPISY = {
 
 
 class StronaWynikow(QtWidgets.QWidget):
-    def __init__(self, zapisz_raport, eksportuj_step):
+    def __init__(self):
         super().__init__()
         self.swr = Wykres("SWR", "MHz")
         self.impedancja = Wykres("Impedancja [Ω]", "MHz")
@@ -27,8 +29,7 @@ class StronaWynikow(QtWidgets.QWidget):
         self.elewacja = Wykres("Zysk a elewacja [dBi]", "°")
         self.opis = etykieta("Zbuduj antenę, żeby zobaczyć wyniki.", "opis")
         uklad = QtWidgets.QVBoxLayout(self)
-        for k in (self.swr, self.impedancja, self.zysk, self.elewacja, self.opis,
-                  guzik("Zapisz raport, rysunki i instrukcję PDF…", zapisz_raport), guzik("Eksport STEP…", eksportuj_step)):
+        for k in (self.swr, self.impedancja, self.zysk, self.elewacja, self.opis):
             uklad.addWidget(k)
         uklad.addStretch(1)
 
@@ -45,7 +46,7 @@ class StronaWynikow(QtWidgets.QWidget):
 
 
 class PanelWifi(PanelBazowy):
-    NAZWA, TYTUL = "QFHStudioWiFi", "Anteny Wi-Fi 2,4 GHz"
+    NAZWA, TYTUL = "QFHStudioWiFi", "Wi-Fi"
 
     def __init__(self, okno):
         super().__init__(okno)
@@ -55,14 +56,16 @@ class PanelWifi(PanelBazowy):
         uklad.setSpacing(6)
         self.mechanika = PolaMechaniki(wifi=True)
         self.mechanika.zmieniono.connect(self.pokaz_zalezne)
-        for k in (self.przelacznik_trybu(), self._sekcja_anteny(), self._sekcja_wymiarow(), self.mechanika):
+        for k in (self.przelacznik_trybu(), self.rzad_pomocy(), self._sekcja_anteny(), self._sekcja_wymiarow(), self.mechanika):
             uklad.addWidget(k)
         uklad.addStretch(1)
-        self.strona_wynikow = StronaWynikow(self.zapisz_raport, lambda: self._eksport(obiekty.eksportuj_step))
+        self.strona_wynikow, self.rysunki = StronaWynikow(), KartaRysunkow()
+        self.rysunki.zapis.connect(self.zapisz_raport)
+        self.rysunki.zapis_step.connect(lambda: self._eksport(obiekty.eksportuj_step))
         strony = QtWidgets.QStackedWidget()
-        for strona in (self.ustawienia, self.strona_wynikow):
+        for strona in (self.ustawienia, self.strona_wynikow, self.rysunki):
             strony.addWidget(self.przewijana(strona))
-        self.zakladki = Wybor(("Projekt", "Wyniki"))
+        self.zakladki = Wybor(("Projekt", "Wyniki", "Rysunki"))
         self.zakladki.ustaw(0)
         self.zakladki.zmieniono.connect(strony.setCurrentIndex)
         calosc = QtWidgets.QWidget()
@@ -70,14 +73,21 @@ class PanelWifi(PanelBazowy):
         pion.setContentsMargins(6, 6, 0, 0)
         for k in (self.zakladki, strony, self.stopka()):
             pion.addWidget(k, 1 if k is strony else 0)
+        self.karta_wymiarow = informacje.Karta(self)
+        pion.insertWidget(pion.count()-1, self.karta_wymiarow)
         self.setWidget(calosc)
         self.setMinimumWidth(430)
         self.dodatkowe = [self.dobierz, *self.pola.values(), self.opor, self.swr_cel, self.skala, *self.mechanika.dodatkowe]
         self.ustaw(wifi.domyslna(wifi.MONOPOL), mech.Mechanika(mocowanie=mech.ZLACZE, zlacze=definicja.do_json(definicja.Zlacze())))
         self.dobierz.setChecked(True)
 
+        informacje.podlacz(self)
+        informacje.powiaz(self, "Wi-Fi", "2,4 GHz")
+
     def _sekcja_anteny(self):
-        sekcja = Sekcja("Antena", True)
+        sekcja = self.sekcja_pasma = Sekcja("Pasmo", True)
+        self.opis_czestotliwosci = etykieta("", "opis")
+        sekcja.dodaj(self.opis_czestotliwosci)
         self.topologia = Lista(tuple(wifi.NAZWY.items()))
         self.topologia.activated.connect(lambda _: self._zmien_rodzaj())
         self.opis = etykieta("", "opis")
@@ -89,8 +99,12 @@ class PanelWifi(PanelBazowy):
         self.drut_listy.activated.connect(lambda _: (self.drut_listy.wartosc() and self.drut.ustaw(self.drut_listy.wartosc()), self.pokaz_zalezne()))
         self.drut = Suwak("Średnica gołego drutu", 0.5, 2.4, "mm", 2)
         self.gniazdo = Wybor(("Gniazdo SMA", "Gniazdo RP-SMA"))
-        sekcja.dodaj(self.topologia, self.opis, self.pasmo, self.dol, self.gora, self.drut_listy, self.drut, self.gniazdo,
-                     etykieta("Routery i moduły Wi-Fi mają zwykle RP-SMA. Oba gniazda skręcą się ze sobą, ale nie połączą styku.", "opis"))
+        sekcja.dodaj(self.topologia, self.opis, self.pasmo, self.dol, self.gora, self.drut_listy, self.drut)
+        self.opis_gniazda = etykieta("Gniazdo siedzi w głowicy, tuż pod promiennikiem. Routery i moduły Wi-Fi mają zwykle RP-SMA. "
+                                     "Oba rodzaje skręcą się ze sobą, ale nie połączą styku.", "opis")
+        self.gniazdo.setToolTip("Kołnierz i otwory są takie same, różni się tylko styk w środku.")
+        self.gniazdo.zmieniono.connect(lambda _: self.pokaz_zalezne())
+        self.mechanika.zlacze_anteny.dodaj(self.gniazdo, self.opis_gniazda)
         return sekcja
 
     def _sekcja_wymiarow(self):
@@ -122,7 +136,9 @@ class PanelWifi(PanelBazowy):
             pole.setVisible(nazwa in self.WYMIARY[rodzaj])
             pole.setEnabled(not (self.dobierz.isChecked() and nazwa in self._strojone(rodzaj)))
         self.tuleja.setVisible(rodzaj == wifi.DIPOL)
-        self.gniazdo.setVisible(rodzaj != wifi.DIPOL)
+        for k in (self.gniazdo, self.opis_gniazda):
+            k.setVisible(rodzaj in (wifi.MONOPOL, wifi.KOLINEARNA))
+        self.mechanika.zlacze_anteny.w_glowicy = geometria_wifi.klucz_gniazda(self.odczytaj()) if rodzaj != wifi.DIPOL else ""
         self.drut.setVisible(self.drut_listy.wartosc() is None)
         for k in (self.dol, self.gora):
             k.setVisible(self.pasmo.wartosc() is None)
@@ -142,6 +158,14 @@ class PanelWifi(PanelBazowy):
         self.skala.ustaw(1.0)       # kalibracja jednej anteny nic nie mówi o innej
         self.dobierz.setChecked(True)
         self.pokaz_zalezne()
+
+    def z_katalogu(self, rodzaj, dol, gora):
+        """Nowy projekt z panelu głównego: rodzaj anteny i zakres."""
+        self.ustaw(wifi.domyslna(rodzaj), mech.kompletna(wifi.PASMO[0]))
+        self._zmien_rodzaj()
+        self.pasmo.ustaw(None)
+        self.dol.ustaw(dol)
+        self.gora.ustaw(gora)
 
     def _wybierz_pasmo(self, _):
         wybor = self.pasmo.wartosc()
@@ -204,10 +228,20 @@ class PanelWifi(PanelBazowy):
         self._przelacz_druty(self.pokaz_druty.isChecked())
         gotowa, gotowe_m, uwagi_budowy = obiekty_wifi.przygotuj(a, m)
         self.wyniki = wyniki
+        self.zakladki.grupa.button(1).setEnabled(True)
         self.strona_wynikow.pokaz(gotowa, wyniki)
+        self.rysunki.ustaw(rysunki_edytorow.dla_wifi(self.projekt))
         self.ustaw(a, gotowe_m)
         self._komunikat(*raport_wifi.zloz(gotowa, wyniki, uwagi + uwagi_budowy))
+        informacje.zapisz(self)
         self.pokaz_calosc(nowy)
+        self.karta_wymiarow.zmierz()
+
+    def tresc_teorii(self):
+        if self.wyniki and self._projekt_istnieje():
+            a, _, _ = obiekty_wifi.przygotuj(obiekty_wifi.odczytaj(self.projekt), obiekty.odczytaj_mechanike(self.projekt))
+            return teoria_edytorow.strona_wifi(a, self.wyniki)
+        return teoria_edytorow.strona_wifi(wifi.normalizuj(self.odczytaj())[0])
 
     def zapisz_raport(self):
         if self._projekt_istnieje() and not self.wyniki:
@@ -218,10 +252,12 @@ class PanelWifi(PanelBazowy):
             self._zapisz_pliki(lambda: pliki.raport_anteny_wifi(self.projekt, self.wyniki, katalog))
 
     def otworz(self, projekt):
-        self._przerwij()
+        self._nowy()
         self.projekt, self.wyniki, self.dostrojone, self.klucz = projekt, None, None, None
         self.pokaz_druty.setChecked(obiekty.metal_widoczny(projekt))
         self.ustaw(obiekty_wifi.odczytaj(projekt), obiekty.odczytaj_mechanike(projekt))
+        informacje.przywroc(self)
+        self.rysunki.ustaw(rysunki_edytorow.dla_wifi(projekt))
         # Otwarcie projektu nie może zmienić jego wymiarów; strojenie trzeba włączyć świadomie.
         self.dobierz.setChecked(False)
         self._komunikat("Wczytano projekt z jego wymiarami. „Zbuduj antenę” policzy je bez ponownego strojenia.", "")

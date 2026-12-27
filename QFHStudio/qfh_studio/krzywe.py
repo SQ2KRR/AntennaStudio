@@ -4,7 +4,7 @@ Wszystkie wymiary dotyczą osi drutu. Kąty rosną przeciwnie do zegara (wersja 
 """
 
 from dataclasses import dataclass, replace
-from math import asinh, atan, cos, degrees, exp, hypot, log, log10, pi, radians, sin, sqrt, tan
+from math import asinh, cos, exp, hypot, log, log10, pi, radians, sin, sqrt, tan
 
 import numpy as np
 
@@ -177,12 +177,6 @@ class Spirala:
         """Odległość promieniowa osi sąsiednich ramion w najciaśniejszym miejscu, czyli przy środku."""
         krok = 2 * pi / self.ramiona
         return self.promien(krok) - self.r_wewn
-
-    @property
-    def kat_stycznej(self):
-        """Stopnie między styczną a promieniem na obrzeżu."""
-        b = self.wzrost if self.rodzaj == LOGARYTMICZNA else self.wzrost / self.r_zewn
-        return degrees(atan(1 / b))
 
 
 def spirala(p):

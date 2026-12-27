@@ -12,7 +12,7 @@ NOWA, ZLACZE = "nowa", "zlacze"
 
 
 class PanelRury(PanelBazowy):
-    NAZWA, TYTUL = "QFHStudioRura", "Stacja BS w obudowie rurowej"
+    NAZWA, TYTUL = "QFHStudioRura", "Stacja BS"
     WSTEP = "Kliknij „Zbuduj stację”. Powstanie rura z elektroniką, antena GNSS na górze i Wi-Fi pod spodem."
     ZRODLO_EKSPORTU = obiekty_rury
 

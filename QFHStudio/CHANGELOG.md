@@ -1,3 +1,53 @@
+# Historia zmian • 2.0
+
+27 grudnia 2026. Numer główny rośnie, bo zmienia się obsługa, a projektów z 2.0 nie odczyta starsza wersja. Projekty z 0.1-1.3 nadal się otwierają, bez zmiany wymiarów.
+
+## Nazwa
+Dodatek nazywa się teraz **Generator Anten**. Nazwa i wersja są zapisane tylko w `package.xml`. Folder `QFHStudio`, pakiet, klasy i polecenia zostają, bo odwołują się do nich zapisane pliki.
+
+## Nowe
+- Jeden silnik dla Yagi, QQ, Moxona, Delty, biquadów, LPDA, Yagi krzyżowej, GP i dipola: wzór ze źródłem, dobór wymiarów metodą momentów, SWR, zysk, tłumienie tyłu, kontrola na gęstszej siatce.
+- Dopasowanie do 50 Ω w projekcie: wprost, linia λ/4 z jednego kabla 75 Ω albo z dwóch. Yagi krzyżowa ma policzony trójnik i skrętność.
+- Okno **Teoria i wzory** dla każdej anteny, także QFH, helisy i Wi-Fi.
+- Osiem rodzajów złączy, wybór miejsca, podgląd w panelu i przycisk **Pokaż złącze**.
+- Nośnik: gotowy profil o własnej szerokości i wysokości, rurka, nośnik drukowany albo pręty gwintowane z drukowanymi tulejkami. Obejma na maszt.
+- Reflektory biquadów mają prawdziwe wymiary, otwory i szablon wiercenia 1:1.
+- Rysunki: złożenie z wykazem części, zasilanie wibratora, elementy, złącze. Zapis do PDF i SVG, do tego teoria, instrukcja i wykaz CSV.
+- QFH, helisa i Wi-Fi: gniazdo na ściance albo dnie puszki, jako osobna część.
+- Helisa ma pod reflektorem linię λ/4 z kabla 75 Ω.
+
+## Usunięte z nowych projektów
+| Co | Dlaczego |
+|---|---|
+| QFH Keena, spirala płaska, helisy dwu- i czteroramienne | wymagają symetryzatorów i przesuwników fazy, których program nie projektuje |
+| QFH poniżej 300 MHz, helisa poniżej 1150 MHz | formy nie mieszczą się na stole 220 mm |
+| Biquad z edytora Wi-Fi | zastąpiony biquadem z prawdziwym reflektorem |
+| Wzorniki gięcia Biquad Yagi i Double Biquad | zastąpione kompletnymi antenami |
+| Pasma AM długie i średnie, 3 cm, Wi-Fi 6 GHz | żadna antena z programu nie daje tam kompletnego projektu |
+| Karta Zasilanie z kalkulatorem linii, SDK/SZABLON_ANTENY | linia jest liczona razem z anteną |
+
+Stare pliki z tymi antenami nadal się otwierają i przebudowują.
+
+# Historia zmian • 1.3
+
+Delta Loop ma narożniki z otworami na odciągi. Wzorniki Biquad Yagi i Double Biquad przeliczają wymiary. QQ ma regulowaną ściankę, wzmocnienia i opcję M3 dla drukowanej ramki. Stare grupy zachowują geometrię do przebudowy. Przed przebudową sprawdź ustawienia. W starszej wersji nowe parametry nie sterują przebudową.
+
+Sprawdzono w FreeCAD 1.0 geometrię katalogu oraz przypadki 1296 MHz, w tym przelot i przestrzeń pod podkładki Ø7 mm dla rury i profilu 12 mm. Nie sprawdzono fizycznego wykonania, wytrzymałości, strojenia ani pracy z FreeCAD 26.3 Flatpak.
+
+# Historia zmian • 1.2
+
+Opisy zastosowania, pasma i zakresów w katalogu oraz edytorach. Pomiar brył w widoku i panelu, lista wymiarów części, opcjonalne pola FCStd i ustawienia przestrzeni drukarki.
+
+# Historia zmian • 1.1
+
+Przywrócono prawą stronę, oddzielono karty dodatku od Modelu i Zadań oraz przeniesiono generowanie poza obszar przewijania. Bluetooth nie ładuje już wstępnie L1. Zakończony wątek nie blokuje następnego wyboru. Niezmieniony zapis projektów.
+
+# Historia zmian • 1.0
+
+Naprawiono też odbicie lustrzane obróconych brył w FreeCAD 1.0 oraz zgodność zapisu PDF z Qt 5.
+
+27 grudnia 2026. Nowy katalog zastosowań, panel po lewej, dymki, QQ i Yagi, dodatkowe rodziny i wzorniki, rozstawy, podział profili, obejmy, edycja grup, wykazy, schematy, API i przykłady modułów. Zachowano dotychczasowe edytory oraz nazwy obiektów.
+
 # Historia zmian
 
 ## 0.3.3-beta.1 (26 grudnia 2026)

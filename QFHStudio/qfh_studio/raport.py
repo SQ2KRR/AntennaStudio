@@ -9,9 +9,9 @@ from math import hypot, isfinite
 import numpy as np
 
 from . import druty, krzywe, obliczenia as obl, rejestr, strojenie
+from .program import NAZWA, PODPIS
 from .symulacja import Antena, zagniezdzone
 
-WERSJA = "0.3.3-beta.1"
 SPRZEZENIE_DUZE = 0.15
 ELEWACJE = tuple(range(0, 91, 5))
 
@@ -261,6 +261,8 @@ def _ostrzezenia(p, wyniki, stol):
     if len(p.pasma) == 2 and not zagniezdzone(p):
         lista.append("Anteny stoją osobno i każdą policzono samą. Ustawione blisko siebie dadzą inny wynik.")
     lista += _ostrzezenia_topologii(p, wyniki) + _ostrzezenia_kalibracji(p)
+    if stol is None:  # Panel porównuje gotowe bryły z trzema wymiarami drukarki.
+        return lista
     return lista + (_ostrzezenia_druku(p, stol) if p.qfh else _ostrzezenia_druku_krzywej(p, stol))
 
 
@@ -336,7 +338,7 @@ def _z_przecinkiem(x):
 
 
 def zapisz_json(plik, p, m, wyniki):
-    dane = {"program": f"Antenna Studio {WERSJA}", "zrodlo": "symulacja drutu w powietrzu, nie pomiar",
+    dane = {"program": PODPIS, "zrodlo": "symulacja drutu w powietrzu, nie pomiar",
             "konwencja": "czas exp(+jwt), polaryzacja IEEE, zysk względem mocy wejściowej",
             "antena": asdict(p), "mechanika": asdict(m), "modele": [asdict(x) for x in rejestr.uzyte(p, m)],
             "wyniki": [_do_json(w) for w in wyniki]}
@@ -365,7 +367,7 @@ def zapisz_touchstone(podstawa, wynik):
     ile = len(wynik.rozproszenie[0][1])
     plik = f"{podstawa}.s{ile}p"
     with open(plik, "w", encoding="ascii") as f:
-        f.write("! Antenna Studio: simulation of bare wire in air, not a measurement\n")
+        f.write(f"! {NAZWA}: simulation of bare wire in air, not a measurement\n")
         f.write(f"# MHZ S RI R {wynik.skan[0][1].opor:.4f}\n")
         for fr, s in wynik.rozproszenie:
             # Dwa wejścia zapisuje się kolumnami (S11 S21 S12 S22), większe macierze wierszami.
@@ -378,9 +380,9 @@ def zapisz_touchstone(podstawa, wynik):
 def instrukcja(p, m, wyniki, czesci, rysunki=()):
     """Instrukcja montażu w Markdown. `czesci`: [(nazwa, objętość w cm³)], `rysunki`: nazwy plików SVG."""
     skretnosc = "RHCP" if p.prawoskretna else "LHCP"
-    naglowek = [f"# {obl.NAZWY_ANTEN[p.topologia]}, instrukcja montażu ({skretnosc})", "", f"Antenna Studio {WERSJA}. "
+    naglowek = [f"# {obl.NAZWY_ANTEN[p.topologia]}, instrukcja montażu ({skretnosc})", "", f"{PODPIS}. "
                 "Wyniki pochodzą z symulacji samego drutu w powietrzu, nie z pomiaru.", ""]
-    wiersze = sekcja_drutow(druty.wykaz(p), rysunki, p.znaki and p.topologia == obl.KLASYCZNA and not p.na_rurze) + ["", "Wymiary walca w osi drutu:", ""]
+    wiersze = sekcja_zlozenia(rysunki) + sekcja_drutow(druty.wykaz(p), rysunki, p.znaki and p.topologia == obl.KLASYCZNA and not p.na_rurze) + ["", "Wymiary walca w osi drutu:", ""]
     for i, b in enumerate(p.pasma):
         srednica, wysokosc = (x * b.skala for x in _gabaryty(p, i))
         wiersze.append(f"- {opis_okien(b)}: średnica {srednica:.1f} mm, wysokość {wysokosc:.1f} mm")
@@ -409,6 +411,13 @@ def instrukcja(p, m, wyniki, czesci, rysunki=()):
     return "\n".join(naglowek + [po_polsku(w) for w in wiersze] + modele) + "\n"
 
 
+def sekcja_zlozenia(rysunki):
+    """Rysunek złożeniowy i miejsce gniazda na początku instrukcji."""
+    opisy = {"zlozenie.svg": "Rysunek złożeniowy", "zlacze.svg": "Miejsce złącza"}
+    wiersze = [w for nazwa, opis in opisy.items() if nazwa in rysunki for w in (f"![{opis}]({nazwa})", "")]
+    return ["## Złożenie", "", *wiersze] if wiersze else []
+
+
 def sekcja_drutow(lista, rysunki=(), znaki=False):
     """Tabela do warsztatu: jednakowe druty w jednym wierszu."""
     grupy = {}
@@ -434,7 +443,7 @@ def sekcja_drutow(lista, rysunki=(), znaki=False):
             odcinki = "; ".join(f"{o.rodzaj} {o.dlugosc:.1f}" + (f" ({o.opis})" if o.opis and len(d.odcinki) < 8 else "") for o in d.odcinki if o.dlugosc)
             wiersze.append(f"| {d.znak} | {odcinki if d is g[0] else 'jak ' + g[0].znak} | {d.poczatek} | {d.koniec} |")
     for nazwa in rysunki:
-        if nazwa != "schemat.svg":
+        if nazwa.startswith(("widoki", "rozwiniecie")):
             wiersze += ["", f"![{nazwa.split('.')[0]}]({nazwa})"]
     return wiersze
 
@@ -474,7 +483,7 @@ def _zasilanie(p):
         fazy = "" if p.krzywa.ramiona == 1 else (
             f" Ramiona zasil równą mocą, każde następne {przeciwnie} (patrząc z góry) opóźnione o {360 // p.krzywa.ramiona}°.")
         return ["Żyła kabla idzie do początku drutu przez otwór w reflektorze, ekran do reflektora." + fazy,
-                f"Między kablem a drutem potrzebny jest transformator z {p.opor:.0f} Ω. Koniec drutu zostaje otwarty."]
+                f"{druty.polozenie_wejsc(p)[1]} Koniec drutu zostaje otwarty."]
     if p.topologia == obl.SPIRALA:
         wejscia = "Dwa ramiona zasil przeciwsobnie przez symetryzator w środku." if p.krzywa.ramiona == 2 else (
             f"Przeciwległe ramiona to jedna para z własnym symetryzatorem. Parę przesuniętą o 90° {przeciwnie} "
@@ -495,8 +504,11 @@ def _zasilanie(p):
 def _kolejnosc(p, m):
     kroki = _kroki_qfh(p) if p.qfh else _kroki_krzywej(p)
     kroki.append("Zmierz SWR przed założeniem osłony i po nim; osłona, maszt i śruby też przesuwają rezonans.")
+    if m.komora and m.gniazdo_sma:
+        kroki.append("Przykręć gniazdo od zewnątrz do puszki i przylutuj do niego kabel anteny: żyłę do styku, ekran do kołnierza albo oczka pod nakrętką.")
     if m.komora:
-        kroki.append("Płytkę przykręć na słupkach w komorze, podstawę przykręć do komory czterema wkrętami M3.")
+        plytka = "Płytkę przykręć na słupkach w komorze, a potem p" if m.slupki else "P"
+        kroki.append(f"{plytka}odstawę przykręć do puszki czterema wkrętami M3.")
     if m.oslona and p.qfh:
         kroki.append("Osłonę nasuń na talerz i zabezpiecz trzema wkrętami M3. Szczelność sprawdź sam; "
                      "projekt nie gwarantuje klasy IP.")

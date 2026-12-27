@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
-  <name>Antenna Studio</name>
-  <description>Anteny GNSS i Wi-Fi na drukowanych szkieletach: QFH, helisy, spirale, monopol, dipol, biquad i kolinearna. Dobór wymiarów, symulacja, podstawy, osłony, uchwyty SMA i połączenie z obudową. Dawniej QFH Studio.</description>
-  <version>0.3.3-beta.1</version>
-  <date>2026-12-26</date>
+  <name>Generator Anten</name>
+  <description>Projektuje kompletne anteny do druku 3D: Yagi, Quad, Moxon, Delta, biquad, LPDA, dipol, GP, QFH, helisa i Wi-Fi. Wzory ze źródłami, dobór wymiarów symulacją, uchwyty na nośnik i maszt, wybór złącza, rysunki złożeniowe. Dawniej Antenna Studio i QFH Studio.</description>
+  <version>2.0</version>
+  <date>2026-12-27</date>
   <license file="LICENSE">LGPL-2.1-or-later</license>
   <icon>ikony/qfh.svg</icon>
   <content>
     <workbench>
-      <name>Antenna Studio</name>
+      <name>Generator Anten</name>
       <classname>SrodowiskoQFH</classname>
       <subdirectory>./</subdirectory>
       <freecadmin>1.0.0</freecadmin>

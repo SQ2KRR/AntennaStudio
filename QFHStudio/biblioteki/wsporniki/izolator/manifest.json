@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "id": "izolator",
+  "wersja": "1.0",
+  "silnik": "izolator",
+  "nazwa": "Izolator przelotowy",
+  "zrodlo": "Własna konstrukcja mechaniczna. Wykonaj próbę pasowania.",
+  "zasilanie": "Element mechaniczny bez połączeń RF.",
+  "pola": {
+    "drut": [
+      "Ø przewodnika",
+      "mm",
+      0.3,
+      25,
+      1.5,
+      "Uwzględnij izolację przy wymiarowaniu rowka."
+    ],
+    "luz": [
+      "Luz na średnicy",
+      "mm",
+      0.05,
+      1,
+      0.3,
+      "Otwór jest większy o tę wartość. Sprawdź pasowanie na próbce."
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+"""Bryły wszystkich konstrukcji: poprawność, brak kolizji i mieszczenie się na stole. Uruchom:
+
+    freecadcmd -c "import runpy; runpy.run_path('testy/sprawdz_konstrukcje.py', run_name='__main__')"
+
+Samo `freecadcmd plik.py` wykonuje plik dwa razy i przemilcza wyjątki.
+
+Kolejne argumenty w zmiennej KONSTRUKCJE (np. „yagi,qq”) zawężają próbę.
+"""
+import itertools
+import os
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import FreeCAD  # noqa: F401  uruchamia jądro CAD
+from qfh_studio import konstrukcje as k
+from qfh_studio.konstrukcje import rf
+
+PASMA = {"yagi": ((144, 146), (430, 440), (1290, 1300), (2400, 2483.5)), "qq": ((50, 51), (144, 146), (430, 440), (1290, 1300), (2400, 2483.5)),
+         "moxon": ((50, 51), (144, 146), (430, 440), (1290, 1300)), "delta": ((14, 14.35), (144, 146), (430, 440), (1290, 1300)),
+         "biquad": ((430, 440), (863, 870), (2400, 2483.5), (5150, 5850)), "double": ((863, 870), (2400, 2483.5), (5150, 5850)),
+         "biquad_yagi": ((1290, 1300), (2400, 2483.5), (5150, 5350)), "lpda": ((144, 440), (470, 694), (1000, 3000)),
+         "krzyzowa": ((144, 146), (435, 438)), "gp": ((144, 146), (430, 440), (2400, 2483.5)), "dipol": ((7, 7.2), (144, 146), (430, 440), (2400, 2483.5))}
+# Odstęp z pasowania to 0,15 mm na stronę, więc stykające się części mają objętość wspólną równą zeru.
+NAJWIEKSZA_KOLIZJA = 0.02       # mm³
+POMIJANE = {("kabel", "druk"), ("kabel", "kabel")}  # kabel jest giętki, w podglądzie zakręca pod kątem prostym
+
+
+def warianty(rodzina, f):
+    """Każde złącze z każdym miejscem i każdy nośnik, bez mnożenia wszystkiego przez wszystko."""
+    pola = {x.klucz: x for x in k.pola_konstrukcji(rodzina, f)}
+    yield {}
+    for nazwa in ("nosnik", "gniazdo", "miejsce", "ile_szpilek", "ile"):
+        for wartosc, _ in pola[nazwa].opcje if nazwa in pola else ():
+            zmiany = {nazwa: wartosc}
+            if nazwa == "ile_szpilek":
+                zmiany["nosnik"] = "szpilka"
+            yield zmiany
+    if "miejsce" in pola:
+        for g in {"sma2", "n4", "bnc"} & {klucz for klucz, _ in pola["gniazdo"].opcje}:
+            yield {"gniazdo": g, "miejsce": "koniec"}
+
+
+def kolizje(czesci):
+    for a, c in itertools.combinations([x for x in czesci if not x.ksztalt.isNull()], 2):
+        if not (a.druk or c.druk) or {(a.rodzaj, c.rodzaj), (c.rodzaj, a.rodzaj)} & POMIJANE:
+            continue
+        if not a.ksztalt.BoundBox.intersect(c.ksztalt.BoundBox):
+            continue
+        if "Wkręt" in a.nazwa or "Wkręt" in c.nazwa:
+            continue        # wkręt samogwintujący z założenia wcina się w plastik
+        wspolna = a.ksztalt.common(c.ksztalt).Volume
+        if wspolna > NAJWIEKSZA_KOLIZJA:
+            yield f"{a.nazwa} × {c.nazwa}: {wspolna:.3f} mm³"
+
+
+def sprawdz(rodzina, dol, gora, zmiany):
+    p = k.uzupelnij(rodzina, {"dol": dol, "gora": gora, **zmiany})
+    w = rodzina.start(p)
+    d = rf.DOPASOWANIA[rodzina.DOPASOWANIA[0]]
+    q = k.zloz(rodzina, p, w, d)
+    bledy = []
+    for c in q.czesci:
+        if c.druk and (len(c.ksztalt.Solids) != 1 or not c.ksztalt.isValid()):
+            bledy.append(f"niepoprawna bryła {c.nazwa}")
+        if c.druk:
+            r = c.ksztalt.BoundBox
+            if sorted((r.XLength, r.YLength, r.ZLength))[1] > 220 or max(r.XLength, r.YLength, r.ZLength) > 220.1:
+                bledy.append(f"{c.nazwa} nie mieści się na stole: {r.XLength:.0f} × {r.YLength:.0f} × {r.ZLength:.0f}")
+    if not any(c.rodzaj == "zlacze" for c in q.czesci) and p["gniazdo"] != "kabel" and not (rodzina.KLUCZ in ("dipol", "delta") and gora < 60):
+        bledy.append("brak złącza w modelu")
+    return q, bledy + list(kolizje(q.czesci))
+
+
+if __name__ == "__main__":
+    wybrane = [x for x in os.environ.get("KONSTRUKCJE", "").split(",") if x] or list(k.RODZINY)
+    zle = odmowy = razem = 0
+    for klucz in wybrane:
+        r = k.RODZINY[klucz]
+        for pasmo in PASMA[klucz]:
+            for zmiany in (list(warianty(r, pasmo[1])) if os.environ.get("PELNA", "1") == "1" else [{}]):
+                t = time.time()
+                razem += 1
+                try:
+                    q, bledy = sprawdz(r, *pasmo, zmiany)
+                except ValueError as odmowa:
+                    odmowy += 1
+                    print(f"  – {klucz} {pasmo[0]} {zmiany}: {odmowa}", flush=True)
+                    continue
+                except Exception as blad:
+                    zle += 1
+                    print(f"  X {klucz} {pasmo[0]} {zmiany}: {type(blad).__name__} {blad}", flush=True)
+                    continue
+                if bledy:
+                    zle += 1
+                    print(f"  X {klucz} {pasmo[0]} {zmiany}: " + "; ".join(bledy[:4]), flush=True)
+        print(f"{klucz}: gotowe", flush=True)
+    print(f"KONSTRUKCJE: {razem} wariantów, błędów {zle}, odmów z wyjaśnieniem {odmowy}")

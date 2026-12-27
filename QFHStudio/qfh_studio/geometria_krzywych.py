@@ -7,6 +7,7 @@ from math import atan2, ceil, cos, degrees, pi, radians, sin
 
 import FreeCAD as App
 import Part
+from .odbicie import odbij_x
 
 from . import krzywe, obliczenia as obl
 from .mechanika import KATY_REFLEKTORA, M3_PRZELOT, M3_WKRET, Obrys
@@ -36,7 +37,7 @@ def _uprosc(bryla):
 
 
 def _skretnosc(p, bryla):
-    return bryla if p.prawoskretna else bryla.mirror(App.Vector(), App.Vector(1, 0, 0))
+    return bryla if p.prawoskretna else odbij_x(bryla)
 
 
 def _wieloboczna(punkty, grubosc, stopnie):

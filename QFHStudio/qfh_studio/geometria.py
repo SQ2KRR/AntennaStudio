@@ -6,6 +6,7 @@ from math import atan2, cos, pi, radians, sin
 
 import FreeCAD as App
 import Part
+from .odbicie import odbij_x
 
 from . import obliczenia as obl
 
@@ -328,7 +329,7 @@ def _ustaw_w_ukladzie(p, uklad, i, ksztalt):
     if len(uklad.petle) == 2 and uklad.miesci_sie and i == 0:
         ksztalt.rotate(App.Vector(), Z, p.obrot)
     if not p.prawoskretna:
-        ksztalt = ksztalt.mirror(App.Vector(), App.Vector(1, 0, 0))
+        ksztalt = odbij_x(ksztalt)
     ksztalt.translate(_miejsce(uklad, i))
     return ksztalt
 
@@ -383,7 +384,7 @@ def _wykoncz(p, uklad, i, bryla):
     if len(uklad.petle) == 2 and uklad.miesci_sie and i == 0 and not p.na_rurze:
         bryla.rotate(App.Vector(), Z, p.obrot)
     if not p.prawoskretna:
-        bryla = bryla.mirror(App.Vector(), App.Vector(1, 0, 0))
+        bryla = odbij_x(bryla)
     bryla.translate(_miejsce(uklad, i))
     return bryla
 

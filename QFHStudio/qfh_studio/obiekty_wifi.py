@@ -6,6 +6,7 @@ import FreeCAD as App
 
 from . import geometria_wifi as gw, mechanika as mech, obiekty, wifi
 from .geometria_krzywych import BLACHA
+from .konstrukcje.zlacza import GNIAZDA
 from .montaz import definicja
 
 ANTENA = obiekty._tabela(wifi.AntenaWifi, "W", "Antena Wi-Fi")
@@ -52,6 +53,9 @@ def przygotuj(a, m):
     if m.mocowanie == mech.ZLACZE and a.topologia == wifi.DIPOL and not m.zlacze:
         # Dipol prowadzi goły przewód, więc wtyczkę i tak zakłada się na końcu.
         m = replace(m, zlacze=definicja.do_json(definicja.Zlacze(kabel=a.kabel)))
+    if gw.ma_gniazdo(a):
+        # Gniazdo jest już w głowicy, więc drugie w puszce niczego by nie dało.
+        m = replace(m, komora=False, gniazdo_sma=False)
     m, uwagi_mechaniki = mech.normalizuj(replace(m, stopka=False), gw.obrys(a))
     return a, m, uwagi + uwagi_mechaniki
 
@@ -66,6 +70,8 @@ def _ksztalt(a, m, rodzaj):
         return wlasne[rodzaj](a)
     if rodzaj == "reflektor":
         return gw.reflektor(a, m)
+    if rodzaj == "zlacze" and gw.ma_gniazdo(a):
+        return gw.gniazdo(a)
     o = gw.obrys(a)
     if rodzaj in obiekty.CZESCI_MECHANIKI:
         bryla = obiekty.czesc_mechaniki(m, o, rodzaj)
@@ -77,8 +83,8 @@ def _ksztalt(a, m, rodzaj):
 
 def potrzebne_czesci(a, m):
     a, m, _ = przygotuj(a, m)
-    lista = {wifi.BIQUAD: ["dystans", "druty", "reflektor"], wifi.DIPOL: ["druty"],
-             wifi.MONOPOL: ["docisk", "druty"], wifi.KOLINEARNA: ["docisk", "listwa", "druty"]}[a.topologia]
+    lista = {wifi.BIQUAD: ["dystans", "druty", "reflektor", "zlacze"], wifi.DIPOL: ["druty"],
+             wifi.MONOPOL: ["docisk", "druty", "zlacze"], wifi.KOLINEARNA: ["docisk", "listwa", "druty", "zlacze"]}[a.topologia]
     wyposazenie = obiekty._czesci_wyposazenia(m)
     if ("podstawa", 0, 0) not in wyposazenie:
         # Głowica jest częścią podstawy, więc podstawa powstaje także bez mocowania.
@@ -87,6 +93,11 @@ def potrzebne_czesci(a, m):
 
 
 def etykieta(projekt, rodzaj, numer, segment):
+    a = odczytaj(projekt)
+    if rodzaj == "zlacze" and gw.ma_gniazdo(a):
+        return f"Złącze {GNIAZDA[gw.klucz_gniazda(a)].nazwa}"
+    if rodzaj in ("zlacze", "komora"):
+        return obiekty._etykieta_puszki(projekt, rodzaj)
     return "Metal anteny Wi-Fi" if rodzaj == "druty" else NAZWY.get(rodzaj) or obiekty.NAZWY[rodzaj]
 
 

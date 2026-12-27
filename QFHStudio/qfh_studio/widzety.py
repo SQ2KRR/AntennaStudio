@@ -39,9 +39,15 @@ STYL = """
 #QFHStudio QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {field}; border-radius: 2px; background: {base}; }}
 #QFHStudio QCheckBox::indicator:checked {{ background: {accent}; border-color: {accent}; }}
 #QFHStudio QScrollArea {{ border: none; }}
+#QFHStudio QTabWidget::pane {{ border: none; border-top: 1px solid {line}; }}
+#QFHStudio QTabBar {{ background: {panel}; }}
+#QFHStudio QTabBar::tab {{ background: {panel}; color: {muted}; border: none; border-bottom: 3px solid transparent; padding: 7px 13px; }}
+#QFHStudio QTabBar::tab:hover {{ color: {ink}; }}
+#QFHStudio QTabBar::tab:selected {{ color: {ink}; border-bottom-color: {accent}; font-weight: 600; }}
 #QFHStudio QScrollBar:vertical {{ background: transparent; width: 10px; }}
 #QFHStudio QScrollBar::handle:vertical {{ background: {line}; border-radius: 4px; min-height: 32px; margin: 2px; }}
-#QFHStudio QScrollBar::add-line:vertical, #QFHStudio QScrollBar::sub-line:vertical {{ height: 0; }}
+#QFHStudio QScrollBar::add-line:vertical, #QFHStudio QScrollBar::sub-line:vertical {{ height: 0; background: transparent; border: none; }}
+#QFHStudio QScrollBar::add-page:vertical, #QFHStudio QScrollBar::sub-page:vertical {{ background: transparent; }}
 """.format(**BARWY)
 
 
@@ -152,7 +158,8 @@ class Suwak(QtWidgets.QWidget):
         siatka.addWidget(etykieta(opis, "opis"), 0, 0, 1, 2)
         siatka.addWidget(self.noniusz, 1, 0)
         siatka.addWidget(self.pole, 1, 1)
-        self.setToolTip(podpowiedz)
+        from .pomoc import OPISY
+        self.setToolTip(podpowiedz or OPISY.get(opis, f"{opis}. Zakres od {od:g} do {do:g} {jednostka}. Wpisz dokładną wartość w polu liczbowym."))
         self.noniusz.valueChanged.connect(self._z_noniusza)
         self.pole.valueChanged.connect(self._z_pola)
 
@@ -203,6 +210,7 @@ class Sekcja(QtWidgets.QWidget):
         self.naglowek = QtWidgets.QPushButton()
         self.naglowek.setProperty("rola", "sekcja")
         self.naglowek.setCheckable(True)
+        self.naglowek.setToolTip("Rozwija albo zwija tę grupę ustawień. Zwinięte ustawienia nadal działają.")
         self.srodek = QtWidgets.QWidget()
         self.uklad = QtWidgets.QVBoxLayout(self.srodek)
         self.uklad.setContentsMargins(0, 2, 0, 8)

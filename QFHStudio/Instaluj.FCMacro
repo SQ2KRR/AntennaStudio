@@ -1,4 +1,4 @@
-"""Instalator Antenna Studio. W FreeCAD-zie: Makro > Makra... > wskaż folder z tym plikiem > Wykonaj.
+"""Instalator Generatora Anten. W FreeCAD-zie: Makro > Makra... > wskaż folder z tym plikiem > Wykonaj.
 
 Zmienia tylko folder Mod/QFHStudio. Poprzednia wersja trafia do kopii obok folderu Mod i można do niej wrócić.
 """
@@ -16,7 +16,7 @@ NAJWIECEJ_BAJTOW = 60_000_000
 
 
 def sprawdz_zip(plik):
-    """Rzuca ValueError, gdy to nie jest pakiet Antenna Studio albo gdy coś w nim wychodzi poza własny folder."""
+    """Rzuca ValueError, gdy to nie jest pakiet Generatora Anten albo gdy coś w nim wychodzi poza własny folder."""
     with zipfile.ZipFile(plik) as z:
         uszkodzony = z.testzip()
         if uszkodzony:
@@ -32,7 +32,7 @@ def sprawdz_zip(plik):
         nazwy = z.namelist()
         for potrzebny in ("InitGui.py", "package.xml", "qfh_studio/panel.py"):
             if f"{FOLDER}/{potrzebny}" not in nazwy:
-                raise ValueError(f"To nie jest pakiet Antenna Studio: brakuje {potrzebny}.")
+                raise ValueError(f"To nie jest pakiet Generatora Anten: brakuje {potrzebny}.")
 
 
 def zainstaluj(plik, mod):
@@ -87,7 +87,7 @@ def okno():
         from PySide2 import QtWidgets
     mod = Path(App.getUserAppDataDir()) / "Mod"
     pytanie = QtWidgets.QMessageBox(Gui.getMainWindow())
-    pytanie.setWindowTitle("Antenna Studio")
+    pytanie.setWindowTitle("Generator Anten")
     pytanie.setText(f"Dodatek trafi do folderu:\n{mod / FOLDER}\n\nInne dodatki zostają nietknięte.")
     instaluj = pytanie.addButton("Wybierz ZIP i zainstaluj…", QtWidgets.QMessageBox.AcceptRole)
     cofnij = pytanie.addButton("Przywróć poprzednią wersję", QtWidgets.QMessageBox.ActionRole)
@@ -96,7 +96,7 @@ def okno():
     (getattr(pytanie, "exec", None) or pytanie.exec_)()
     try:
         if pytanie.clickedButton() is instaluj:
-            plik, _ = QtWidgets.QFileDialog.getOpenFileName(Gui.getMainWindow(), "Pakiet Antenna Studio", str(Path.home()), "ZIP (*.zip)")
+            plik, _ = QtWidgets.QFileDialog.getOpenFileName(Gui.getMainWindow(), "Pakiet Generatora Anten", str(Path.home()), "ZIP (*.zip)")
             if not plik:
                 return
             kopia = zainstaluj(plik, mod)
@@ -106,9 +106,9 @@ def okno():
         else:
             return
     except Exception as blad:
-        QtWidgets.QMessageBox.critical(Gui.getMainWindow(), "Antenna Studio", f"Nic nie zmieniono.\n\n{blad}")
+        QtWidgets.QMessageBox.critical(Gui.getMainWindow(), "Generator Anten", f"Nic nie zmieniono.\n\n{blad}")
         return
-    QtWidgets.QMessageBox.information(Gui.getMainWindow(), "Antenna Studio", tekst + "\n\nUruchom FreeCAD ponownie.")
+    QtWidgets.QMessageBox.information(Gui.getMainWindow(), "Generator Anten", tekst + "\n\nUruchom FreeCAD ponownie.")
 
 
 if __name__ == "__main__":

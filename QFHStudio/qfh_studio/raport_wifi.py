@@ -5,7 +5,8 @@ import json
 from dataclasses import asdict
 
 from . import druty, rejestr, wifi
-from .raport import SPELNIONO, WERSJA, ZNAKI, NIE_SPELNIONO, POZA_ZAKRESEM, _z_przecinkiem, po_polsku, sekcja_drutow
+from .program import PODPIS
+from .raport import SPELNIONO, ZNAKI, NIE_SPELNIONO, POZA_ZAKRESEM, _z_przecinkiem, po_polsku, sekcja_drutow, sekcja_zlozenia
 
 def ocena(a, wyniki):
     if any(w.status != "ok" for w in wyniki.w_pasmie) or not wyniki.zbiezny:
@@ -47,10 +48,11 @@ def _po_jednym(lista):
     return widziane.values()
 
 
+OD_KOLNIERZA = "Długość promiennika „w osi” liczy się od kołnierza, razem ze stykiem gniazda. Po przylutowaniu zmierz całość i dotnij koniec."
 ZASILANIE = {
-    wifi.MONOPOL: ["Promiennik przylutuj do styku środkowego gniazda, a przeciwwagi do otworów w kołnierzu.",
+    wifi.MONOPOL: ["Promiennik przylutuj do styku środkowego gniazda, a przeciwwagi do otworów w kołnierzu.", OD_KOLNIERZA,
                    "Od strony podstawy dokręć wtyk SMA przed włożeniem gniazda w słupek; potem nie będzie do niego dostępu."],
-    wifi.KOLINEARNA: ["Promiennik z pętlą fazującą to jeden drut. Pętla jest zwarta tylko na końcu; przy osi jej przewody nie mogą się stykać.",
+    wifi.KOLINEARNA: ["Promiennik z pętlą fazującą to jeden drut. Pętla jest zwarta tylko na końcu; przy osi jej przewody nie mogą się stykać.", OD_KOLNIERZA,
                       "Drut przyklej w rowku listwy kroplą kleju; nie używaj kleju z wypełniaczem metalicznym."],
     wifi.DIPOL: ["Zdejmij ekran z końca kabla, żyłę zlutuj z promiennikiem, a ekran z górną krawędzią rurki na całym obwodzie.",
                  "Dolny koniec rurki nie może dotykać ekranu: pierścień z izolacji ustala odstęp."],
@@ -66,7 +68,7 @@ KROKI[wifi.KOLINEARNA] = KROKI[wifi.MONOPOL] + ["Listwę wsuń w ramkę docisku 
 
 def instrukcja(a, m, wyniki, czesci, rysunki=()):
     gniazdo = "RP-SMA" if a.rp_sma else "SMA"
-    wiersze = sekcja_drutow(druty.wykaz_wifi(a), rysunki)
+    wiersze = sekcja_zlozenia(rysunki) + sekcja_drutow(druty.wykaz_wifi(a), rysunki)
     wiersze += ["", "## Części do wydrukowania", "", "| Część | Objętość |", "|---|---|"]
     wiersze += [f"| {nazwa} | {cm3:.1f} cm³ |" for nazwa, cm3 in czesci]
     if a.topologia != wifi.DIPOL:
@@ -94,7 +96,7 @@ def instrukcja(a, m, wyniki, czesci, rysunki=()):
     modele = ["## Użyte modele", "", "| Model | Źródło | Zakres | Dowód |", "|---|---|---|---|"]
     modele += [f"| {x.nazwa} | {x.zrodlo} | {x.zakres} | {x.dowod} |" for x in rejestr.uzyte_wifi(a, m)]
     naglowek = [f"# {wifi.NAZWY[a.topologia]} na {a.dol:.0f}-{a.gora:.1f} MHz, instrukcja montażu".replace(".", ","), "",
-                f"Antenna Studio {WERSJA}. Wyniki pochodzą z symulacji samego metalu w powietrzu, nie z pomiaru.", ""]
+                f"{PODPIS}. Wyniki pochodzą z symulacji samego metalu w powietrzu, nie z pomiaru.", ""]
     return "\n".join(naglowek + [po_polsku(w) for w in wiersze] + modele) + "\n"
 
 
@@ -118,7 +120,7 @@ def zapisz_csv(plik, wyniki):
 
 
 def zapisz_json(plik, a, m, wyniki):
-    dane = {"program": f"Antenna Studio {WERSJA}", "zrodlo": "symulacja metalu w powietrzu, nie pomiar", "antena": asdict(a),
+    dane = {"program": PODPIS, "zrodlo": "symulacja metalu w powietrzu, nie pomiar", "antena": asdict(a),
             "mechanika": asdict(m), "ocena_SWR": ocena(a, wyniki), "najwieksze_SWR": wyniki.swr, "zmiana_odbicia": wyniki.zmiana_odbicia,
             "wplyw_kabla": [{"dlugosc_fal": x, "SWR": s} for x, s in wyniki.kable],
             "druty": [{"znak": d.znak, "nazwa": d.nazwa, "w_osi_mm": round(d.dlugosc, 2), "ciecie_mm": round(d.ciecie, 2)} for d in druty.wykaz_wifi(a)]}
