@@ -94,6 +94,8 @@ def montaz(q):
                   "Skręć całość nakrętkami, celując wzrokiem wzdłuż elementów: mają leżeć w jednej płaszczyźnie."]
     elif n:
         kroki += ["Zaznacz na nośniku położenia elementów z rysunku złożeniowego. Wsuń uchwyty w kolejności i dociśnij wkrętami 2 × 10 od spodu."]
+    if n in ("pret_izol", "rurka_izol"):
+        kroki += ["Nie używaj włókna węglowego ani metalowych tulei w pobliżu elementów. Dociśnij uchwyty lekko; cienką rurkę łatwo zgnieść. Sprawdź obrót każdego uchwytu i wykonaj pomiar RF po montażu."]
     kroki += ["Połącz zasilanie według rysunku „Zasilanie”, załóż pokrywę.",
               "Zmierz SWR NanoVNA z dala od metalu. Jeżeli rezonans wypadł gdzie indziej, wpisz w „Skala wykonania” wynik dzielenia: zmierzony / projektowany.",
               "Po strojeniu zabezpiecz połączenia lakierem albo silikonem bezkwasowym (kwaśny koroduje miedź)."]

@@ -65,7 +65,8 @@ class Projekt(nosnik.Plan):
     def nosnik_gotowy(self, n, x1, x2, osie):
         """Dodaje nośnik: gotowy, drukowany z odcinków albo szpilki."""
         opisy = {"rurka": f"rurka Ø {n.szer:g} mm", "profil": f"profil {n.szer:g} × {n.wys:g} mm"}
-        material = "metal" if n.metalowy else "laminat, PVC albo drewno, nie metal"
+        opisy.update({"pret_izol": f"pręt gładki Ø {n.szer:g} mm", "rurka_izol": f"rurka Ø {n.szer:g}/{n.szer - 2*n.scianka:g} mm"})
+        material = n.tworzywo if n.rodzaj in nosnik.OKRAGLE_IZOLACYJNE else "metal" if n.metalowy else "laminat, PVC albo drewno, nie metal"
         if nosnik.za_gruby(n, self.p["f"]):
             self.uwagi.append("Metalowy nośnik ma ponad λ/10 grubości, więc jego wpływ jest policzony tylko w przybliżeniu. Cieńszy będzie pewniejszy.")
         dlugosc = x2 - x1
@@ -251,7 +252,7 @@ def _tulejki_i_nakretki(q, n, granice):
 
 def buduj_krzyzowa(q):
     """Obie Yagi na jednym nośniku. Pionowa to ta sama mechanika obrócona o 90° wokół osi nośnika."""
-    if q.p["nosnik"] == "szpilka" or (q.p["nosnik"] != "rurka" and q.p["boom"] != q.p["wys"]):
+    if q.p["nosnik"] == "szpilka" or (q.p["nosnik"] not in ("rurka", *nosnik.OKRAGLE_IZOLACYJNE) and q.p["boom"] != q.p["wys"]):
         raise ValueError("Yagi krzyżowa potrzebuje rurki okrągłej albo profilu kwadratowego. Ustaw jednakową szerokość i wysokość.")
     s = q.skrzynka(q.w["a_R"])
     if s.gniazdo and s.tyl - q.d / 2 - 6 < s.gniazdo.wtyk[1] + 8:

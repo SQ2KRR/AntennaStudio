@@ -1,0 +1,91 @@
+{
+  "api": 1,
+  "id": "uchwyt_elementu",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Uchwyt elementu anteny",
+  "zrodlo": "Własna konstrukcja parametryczna; pasowanie i wytrzymałość wymagają próby wydruku.",
+  "zasilanie": "Część mechaniczna; nie zmienia automatycznie wymiarów RF.",
+  "pola": {
+    "boom": [
+      "Ø nośnika",
+      "mm",
+      4,
+      30,
+      8,
+      "Średnica zewnętrzna gładkiego pręta lub rurki."
+    ],
+    "drut": [
+      "Ø elementu",
+      "mm",
+      0.5,
+      12,
+      2,
+      "Średnica przewodnika z uwzględnieniem izolacji."
+    ],
+    "ile": [
+      "Liczba nośników",
+      "szt.",
+      1,
+      2,
+      1,
+      "Dwa równoległe pręty zapobiegają obrotowi."
+    ],
+    "rozstaw": [
+      "Rozstaw osi dwóch nośników",
+      "mm",
+      6,
+      60,
+      16,
+      "Używany tylko przy dwóch nośnikach."
+    ],
+    "odstep": [
+      "Odstęp powierzchni",
+      "mm",
+      2,
+      30,
+      4,
+      "Odległość między powierzchniami nośnika i elementu."
+    ],
+    "dlugosc": [
+      "Długość uchwytu",
+      "mm",
+      10,
+      50,
+      16,
+      "Może zostać zwiększona dla śrub."
+    ],
+    "scianka": [
+      "Grubość ścianki",
+      "mm",
+      2,
+      5,
+      2.5,
+      "Minimalna grubość konstrukcyjna."
+    ],
+    "sruba": [
+      "Średnica śruby / wkrętu",
+      "mm",
+      2,
+      4,
+      3,
+      "Użyj śrub i nakrętek o dopasowanych wymiarach."
+    ],
+    "luz": [
+      "Luz na średnicy",
+      "mm",
+      0.1,
+      1,
+      0.3,
+      "Próba pasowania na docelowym materiale."
+    ],
+    "zatrzask": [
+      "Zatrzask zamiast obejmy",
+      "szt.",
+      0,
+      1,
+      0,
+      "Tylko pojedynczy nośnik. Wytrzymałość zatrzasku wymaga próby."
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-# Generator Anten 2.1
+# Generator Anten 3.0
 
 Dodatek do FreeCAD-a. Wybierasz pasmo i antenę, a program liczy wymiary, dobiera je symulacją i buduje kompletny projekt:
 metal, uchwyty do druku 3D, nośnik, obejmę na maszt, złącze i rysunki. Dawniej nazywał się Antenna Studio, a wcześniej QFH Studio.
@@ -37,7 +37,7 @@ Lista w panelu pokazuje tylko anteny, które mają sens w wybranym paśmie. Pow�
 3. Wskaż ZIP i uruchom FreeCAD ponownie. Poprzednia wersja zostaje w kopii.
 
 Folder dodatku nadal nazywa się `QFHStudio`, bo do pakietu `qfh_studio` odwołują się zapisane projekty.
-Projekty z wersji 0.1-1.3 otwierają się bez zmiany wymiarów. Zrób kopię plików FCStd: wersje 1.x nie odczytają nowych projektów. Między 2.0 i 2.1 pliki działają w obie strony.
+Projekty z wersji 0.1-1.3 otwierają się bez zmiany wymiarów. Zrób kopię plików FCStd: wersje 1.x nie odczytają nowych projektów. Między 2.0 i 2.1 pliki działają w obie strony. W 3.0 dodano nowe rodzaje nośników i moduły; starsza wersja nie zna tych ustawień. Zachowaj kopię projektu przed przebudową.
 
 ## Czego program nie wie
 Symulacja liczy goły metal w powietrzu, razem z metalowym nośnikiem, ale bez plastiku, śrub, strat, masztu i kabla. Nie wykonano pomiarów radiowych ani wydruków próbnych tej wersji.
@@ -53,5 +53,12 @@ Zostaw zapas na elementach zasilanych, zmierz antenę i wpisz poprawkę w polu *
 | [SDK/ZRODLA.md](SDK/ZRODLA.md) | źródła wzorów i granice stosowania |
 | [RAPORT_TESTOW.md](RAPORT_TESTOW.md) | co sprawdzono, a czego nie |
 | [CHANGELOG.md](CHANGELOG.md) | historia zmian |
+
+## Nowości 3.0
+
+- W grupie Nośnik i uchwyty: gładki pręt oraz rurka izolacyjna z rzeczywistym otworem, od Ø4 mm; materiał i grubość ścianki są w wykazie części.
+- W grupie Części i moduły: Uchwyt elementu anteny (obejma skręcana na 1–2 pręty, docisk elementu lub zatrzask na pojedynczy nośnik) i Puszka zasilania wibratora (wkręty, zatrzask lub pokrywa z uszczelką TPU; przepust kabla lub własnego gniazda).
+- W Biquadach opcjonalne końcowe strojenie z rzeczywistą płaską blachą; w teorii zysk realizowany z uwzględnieniem niedopasowania.
+- [Materiały nośników, sposób montażu i ograniczenia](docs/NOSNIKI_I_UCHWYTY.md).
 
 Licencja: LGPL-2.1-or-later.

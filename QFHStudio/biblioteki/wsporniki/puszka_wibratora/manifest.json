@@ -1,0 +1,123 @@
+{
+  "api": 1,
+  "id": "puszka_wibratora",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Puszka zasilania wibratora",
+  "zrodlo": "Własna konstrukcja parametryczna; pasowanie i wytrzymałość wymagają próby wydruku.",
+  "zasilanie": "Część mechaniczna; nie zmienia automatycznie wymiarów RF.",
+  "pola": {
+    "dlugosc": [
+      "Długość",
+      "mm",
+      30,
+      150,
+      45,
+      "Wzdłuż nośnika."
+    ],
+    "szerokosc": [
+      "Szerokość",
+      "mm",
+      24,
+      100,
+      36,
+      "Wzdłuż ramion wibratora."
+    ],
+    "wysokosc": [
+      "Wysokość korpusu",
+      "mm",
+      15,
+      70,
+      23,
+      "Bez pokrywy."
+    ],
+    "scianka": [
+      "Ścianka",
+      "mm",
+      2,
+      5,
+      3.2,
+      "Z uszczelką minimum 3,2 mm."
+    ],
+    "pokrywa": [
+      "Grubość pokrywy",
+      "mm",
+      2,
+      5,
+      3,
+      "Płaska pokrywa."
+    ],
+    "drut": [
+      "Ø ramion wibratora",
+      "mm",
+      0.5,
+      12,
+      2,
+      "Dwa przeciwległe przepusty."
+    ],
+    "kabel": [
+      "Ø przewodu koncentrycznego",
+      "mm",
+      1,
+      12,
+      5,
+      "Przepust kabla; odciążenie na zewnątrz."
+    ],
+    "sruba": [
+      "Średnica wkrętu",
+      "mm",
+      2,
+      4,
+      3,
+      "Pokrywa i uszy montażowe."
+    ],
+    "luz": [
+      "Luz",
+      "mm",
+      0.1,
+      1,
+      0.3,
+      "Na średnicy otworów i w zatrzasku."
+    ],
+    "zatrzask": [
+      "Pokrywa zatrzaskowa",
+      "szt.",
+      0,
+      1,
+      0,
+      "Nie łącz z uszczelką; próbny wydruk konieczny."
+    ],
+    "uszczelka": [
+      "Rowek i uszczelka TPU",
+      "szt.",
+      0,
+      1,
+      0,
+      "Nie gwarantuje szczelności przepustów."
+    ],
+    "przepust_gniazda": [
+      "Ø przepustu gniazda (0 = kabel)",
+      "mm",
+      0,
+      22,
+      0,
+      "Zmierz gwint SMA/BNC/N lub innego złącza; sprawdź nakrętkę i grubość ścianki."
+    ],
+    "rozstaw_gniazda": [
+      "Rozstaw 2 otworów kołnierza",
+      "mm",
+      0,
+      60,
+      0,
+      "0 = gniazdo na nakrętkę; dwa otwory w poziomie."
+    ],
+    "sruba_gniazda": [
+      "Ø śrub kołnierza",
+      "mm",
+      1,
+      5,
+      2,
+      "Śruby montażowe gniazda."
+    ]
+  }
+}

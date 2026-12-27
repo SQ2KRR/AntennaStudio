@@ -1,3 +1,9 @@
+# Stan projektu, 3.0
+
+Nowe moduły API 1 w biblioteki/wsporniki/uchwyt_elementu i puszka_wibratora; w qfh_studio/konstrukcje/nosnik.py nowe opcje izolacyjne. Zachowane klasy i czytnik danych 2.x; nie usuwać dawnych ustawień. Wersja 2.x nie zna nowych wartości pól.
+
+Testy: test_nosnikow_30.py, sprawdz_nosniki_izolacyjne.py, sprawdz_modele.py. Najpierw wydrukować próbkę uchwytu i pokrywy, potem pomiar VNA. Dalsza praca: włączenie wariantów obejm i pokryw do automatycznego złożenia anten, pełna geometria metalowa dla wszystkich rodzin, model dielektryków i niezależna weryfikacja openEMS. Nie przedstawiać tych zadań jako wykonanych.
+
 # Stan projektu, 2.1
 
 ## Układ

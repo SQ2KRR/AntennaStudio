@@ -72,8 +72,8 @@ ZERO_POLA = {
 GRUBOSC = ("Zostaje grubość metalu: pole magnetyczne nie wchodzi do środka, więc indukcyjność elementów maleje, a nie rośnie. Stal zachowuje się tu jak każdy metal, "
            "bo prąd płynie przy samej powierzchni. Ten wpływ jest policzony i wymiary są do niego dobrane.")
 TOLERANCJA = " Kilka milimetrów wyżej lub niżej to pole już jest: trzymaj pręty na wysokości środka z dokładnością do {:.1f} mm (λ/60)."
-IZOLUJE = "Nośnik nie przewodzi, więc symulacja go pomija. Nie zastępuj go metalem bez ponownego liczenia."
-POD_OSEMKAMI = "Nośnik biegnie pod środkiem ósemek, gdzie pole wzdłuż niego jest silne. Metal dałby tam SWR ok. 3 i 3 dB mniej zysku, dlatego użyj laminatu, PVC albo drewna."
+IZOLUJE = "Nośnik nie przewodzi, ale jest dielektrykiem. Symulacja nie uwzględnia jego przenikalności ani strat; zmierz gotową antenę. Nie zastępuj go metalem bez ponownego liczenia."
+POD_OSEMKAMI = "Nośnik biegnie pod środkiem ósemek, gdzie pole wzdłuż niego jest silne. Metal dałby tam SWR ok. 3 i 3 dB mniej zysku, dlatego użyj laminatu, PVC albo drewna. Wpływ dielektryka nie jest liczony."
 BEZ_NOSNIKA = "Ten projekt policzyła starsza wersja programu, która nie widziała metalowego nośnika. Kliknij „Zbuduj antenę”, żeby policzyć go na nowo."
 
 
@@ -156,7 +156,7 @@ ZASTRZEZENIA = ("Model nie widzi też plastiku uchwytów, śrub, strat w metalu,
 
 def _wyniki(o):
     s = o.srodek
-    wiersze = [("SWR w paśmie", f"do {o.swr:.2f}" if o.swr < 99 else "ponad 99"), ("Zysk w środku pasma", f"{s.zysk:.1f} dBi ({s.zysk - 2.15:.1f} dBd)")]
+    wiersze = [("SWR w paśmie", f"do {o.swr:.2f}" if o.swr < 99 else "ponad 99"), ("Zysk w środku pasma", f"{s.zysk:.1f} dBi ({s.zysk - 2.15:.1f} dBd)"), ("Zysk realizowany (niedopasowanie 50 Ω, bez strat materiałowych)", f"{s.zysk_realizowany:.2f} dBi")]
     if s.tyl == s.tyl and s.przod_tyl > 0.5:
         wiersze.append(("Przód do tyłu", f"{s.przod_tyl:.0f} dB"))
     if s.ar == s.ar:

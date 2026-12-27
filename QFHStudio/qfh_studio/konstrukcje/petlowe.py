@@ -133,7 +133,8 @@ class Biquad(Rodzina):
 
     def pola(self):
         return (Pole("szcz", "Szczelina zasilania", 2.0, "Odstęp punktów P1 i P2 w środku ósemki. Tu dochodzi kabel.", "mm", 1.0, 15.0, zaawansowane=True),
-                Pole("blacha", "Reflektor, krotność λ", 1.0, "1,0 to blacha o boku jednej fali. Mniejsza pogarsza tłumienie tyłu.", "λ", 0.8, 2.0, zaawansowane=True))
+                Pole("blacha", "Reflektor, krotność λ", 1.0, "1,0 to blacha o boku jednej fali. Mniejsza pogarsza tłumienie tyłu.", "λ", 0.8, 2.0, zaawansowane=True),
+                Pole("dokladny_reflektor", "Dostrój z rzeczywistą blachą", False, "Dodatkowy lokalny krok po strojeniu na nieskończonej płaszczyźnie. Zajmuje więcej czasu.", "tak", zaawansowane=True))
 
     def wzory(self, p):
         lam = fala(p["f"])
@@ -199,7 +200,7 @@ class BiquadYagi(Biquad):
                                     "więc poprawiane są bok i odstęp ósemki zasilanej oraz pierwszy odstęp direktora.")
 
     def pola(self):
-        return (Pole("ile", "Liczba ósemek", 5, "Pierwsza jest zasilana, następne to direktory. Każda dodaje ok. 0,3-0,5 dB.",
+        return (Pole("ile", "Liczba ósemek", 5, "Pierwsza jest zasilana, następne to direktory. Przyrost zysku zależy od strojenia i geometrii.",
                      opcje=tuple((n, f"{n} ósemek: 1 zasilana + {n - 1} direktorów" if n > 4 else f"{n} ósemki: 1 zasilana + {n - 1} direktory")
                                  for n in range(3, 10))), *super().pola())
 

@@ -1,3 +1,18 @@
+# Raport uzupełniający 3.0 — 27 grudnia 2026
+
+Próby tej wersji w Linux, FreeCAD 1.0, Python 3, bez pomiarów sprzętowych:
+- 17 wybranych testów jednostkowych (katalog, metalowy nośnik, nowe pola i RF) zakończonych poprawnie.
+- 21 kompletnych złożeń w jądrze FreeCAD: Yagi, Moxon, QQ, Delta, dipol, Biquad Yagi i Yagi krzyżowa, każde z prętem Ø4 oraz rurką Ø8/12. Poprawne bryły, rzeczywiste wydrążenie rurek i wyłączenie nośnika z listy części drukowanych.
+- Sześć konfiguracji nowych modułów — kontrola przecięć brył (bez celowo ściskanej uszczelki); dodatkowo poprawne bryły pozostałych wariantów katalogowych, w tym otworów gniazda 2-śrubowego.
+- Ponowna próba samodzielnego uruchomienia skryptu 21 złożeń w innym trybie uruchomienia FreeCAD zakończyła się kodem 1 bez diagnostyki; nie zastępuje udanej wcześniejszej próby. Nie zaliczono całego zestawu regresji ani testu na FreeCAD Flatpak 26.3.
+- Opcjonalne strojenie na skończonym reflektorze: w przykładowym projekcie modelowe SWR 1,320 → 1,255, zysk 10,454 → 10,450 dBi. To wynik obliczeń, nie pomiar.
+- Odtworzono PDF instrukcji; zrzuty ekranów pochodzą z wcześniejszego wydania.
+- Brak prób wytrzymałości, szczelności, wydruku i pomiarów VNA; dielektryki pozostają poza modelem RF.
+
+Poniższy raport historyczny dotyczy 2.1, nie jest powtórzeniem całej regresji w 3.0.
+
+---
+
 # Raport testów 2.1
 
 27 grudnia 2026. Linux, FreeCAD 26.3.0, Python 3.12, PySide6, okno na wirtualnym ekranie.

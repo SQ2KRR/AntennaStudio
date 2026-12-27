@@ -1,3 +1,14 @@
+# Historia zmian • 3.0
+
+27 grudnia 2026. Nowe niezależne moduły konstrukcyjne i nowe wartości pól nośnika; poprzednia wersja nie zna tych nowych nastaw. Dlatego nowy numer główny.
+
+- Gładkie pręty i rurki izolacyjne od Ø4 mm; GFRP, PVC, PA, POM i inne; rzeczywista ścianka rurki w bryle i wykazie.
+- Niezależny moduł uchwytu elementu na jeden lub dwa nośniki, skręcany lub zatrzaskowy.
+- Niezależny moduł puszki zasilania wibratora z pokrywą na wkręty lub zatrzaski, opcjonalnym rowkiem i uszczelką TPU, otworami na ramiona i przewód lub gniazdo.
+- Biquad: dokładniejsza długość przedniej części metalowego pręta w modelu RF i opcjonalne końcowe strojenie na skończonej blasze.
+- Wynik teorii pokazuje również zysk realizowany po niedopasowaniu do 50 Ω.
+- Opisuje ograniczenia: brak modelu dielektryka, wciąż uproszczony model nośnika metalowego, brak pomiarów i prób wydruku.
+
 # Historia zmian • 2.1
 
 27 grudnia 2026. Zmienia się tylko druga cyfra, bo pliki działają w obie strony między 2.0 i 2.1.

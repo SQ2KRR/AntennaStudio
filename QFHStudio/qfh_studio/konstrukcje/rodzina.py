@@ -79,28 +79,32 @@ class Rodzina:
         zakresy = self.strojone(p)
         nazwy, policzone = tuple(zakresy), 0
 
-        def koszt(krotnosci, gestosc):
+        def koszt(krotnosci, gestosc, skonczony=False):
             nonlocal policzone
             policzone += 1
             postep(1 - 0.985 ** policzone)
             if any(not zakresy[n][1] <= k <= zakresy[n][2] for n, k in zip(nazwy, krotnosci)):
                 return rf.ODRZUCONE
             kara = self.WAGA_TEORII * sum((k - 1) ** 2 for k in krotnosci)
-            return kara + self._ocena(p, _pomnoz(teoria, nazwy, krotnosci), d, gestosc)
+            w = _pomnoz(teoria, nazwy, krotnosci)
+            return kara + (self._ocena(p, w, d, gestosc, True) if skonczony else self._ocena(p, w, d, gestosc))
 
         zgrubna, gesta = self.SIATKI
         kroki = [zakresy[n][0] for n in nazwy]
         krotnosci, _ = rf.szukaj(lambda k: koszt(k, zgrubna), self.poczatek(p, nazwy), kroki)
         # Rzadka siatka przesuwa rezonans grubych prętów o kilka omów, więc ostatni krok robi gęsta.
         krotnosci, wartosc = rf.szukaj(lambda k: koszt(k, gesta), krotnosci, [k / 8 for k in kroki], 1)
+        if p.get("dokladny_reflektor") and self.reflektor(p, teoria):
+            krotnosci, wartosc = rf.szukaj(lambda k: koszt(k, gesta, True), krotnosci, [k / 8 for k in kroki], 1)
         return _pomnoz(teoria, nazwy, krotnosci), d, wartosc
 
     def poczatek(self, p, nazwy):
         return [1.0] * len(nazwy)
 
-    def _ocena(self, p, w, d, gestosc=rf.GESTOSC):
+    def _ocena(self, p, w, d, gestosc=rf.GESTOSC, skonczony=False):
         """Mniej znaczy lepiej: najgorszy SWR pasma minus premia za zysk i tłumienie tyłu."""
-        uklad = self.uklad(p, w, rf.NIESKONCZONY if self.reflektor(p, w) else None, gestosc, self.walce(p, w, d))
+        blacha = self.reflektor(p, w)
+        uklad = self.uklad(p, w, blacha if skonczony else rf.NIESKONCZONY if blacha else None, gestosc, self.walce(p, w, d))
         punkty = [self.punkt(uklad, f, p, d) for f in rf.czestotliwosci(p["dol"], p["gora"], self.ile_probek(p))]
         if any(x.z.real <= 0 for x in punkty):
             return rf.ODRZUCONE

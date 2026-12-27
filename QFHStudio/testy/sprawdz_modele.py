@@ -22,7 +22,9 @@ with TemporaryDirectory() as roboczy:
     moduly, bledy = katalog(Path(roboczy))
 assert not bledy, bledy
 WARIANTY = {"obejma": ({}, {"fi": 60, "sruba": 6, "klucz": 10}, {"nakretki": False}), "krzyzak": ({}, {"wys": 0}, {"rurka": 12, "boom": 25, "wys": 25}),
-            "izolator": ({}, {"drut": 6})}
+            "izolator": ({}, {"drut": 6}),
+            "uchwyt_elementu": ({}, {"boom":4,"drut":1,"sruba":2}, {"ile":2,"boom":6,"rozstaw":16}, {"zatrzask":True,"boom":6}, {"boom":12,"drut":6,"odstep":8}),
+            "puszka_wibratora": ({}, {"zatrzask":True}, {"uszczelka":True}, {"przepust_gniazda":6.5,"rozstaw_gniazda":12}, {"dlugosc":65,"szerokosc":55,"wysokosc":35,"drut":8,"kabel":10})}
 for klucz, m in moduly.items():
     for zmiany in WARIANTY[klucz]:
         sprawdz(m, zmiany)

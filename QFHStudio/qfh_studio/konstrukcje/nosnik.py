@@ -15,6 +15,8 @@ TYL_SKRZYNKI = 6.0      # w nią wchodzą wkręty kołnierza gniazda
 NAKRETKI = {3: (5.5, 2.4), 4: (7.0, 3.2), 5: (8.0, 4.7), 6: (10.0, 5.2), 8: (13.0, 6.8)}    # na płasko, wysokość
 PODKLADKA = 0.62        # promień podkładki w częściach rozmiaru nakrętki na płasko
 METAL, IZOLATOR = "metal", "izolator"
+OKRAGLE_IZOLACYJNE = ("pret_izol", "rurka_izol")
+TWORZYWA = {"gfrp": "laminat szklany GFRP", "pvc": "PVC", "pa": "poliamid", "pom": "POM", "inne": "inne nieprzewodzące tworzywo"}
 # Kwadrat o boku a zaburza pole tak jak walec o promieniu ok. 0,58 a (średnia z dipola elektrycznego i magnetycznego).
 WALEC_ZA_KWADRAT = 0.58
 WYSTAJE = 20.0          # mm nośnika przed ostatnim elementem; dalej pole nośnika już nie dotyczy
@@ -22,7 +24,7 @@ WYSTAJE = 20.0          # mm nośnika przed ostatnim elementem; dalej pole nośn
 
 def material(rodzina, p):
     """METAL albo IZOLATOR. Pod środkiem ósemek pole wzdłuż nośnika jest silne, więc metal zepsułby tam antenę."""
-    if p.get("nosnik") == "druk" or rodzina.UKLAD_NOSNIKA == "osemki" and p.get("nosnik") != "szpilka":
+    if p.get("nosnik") in ("druk", *OKRAGLE_IZOLACYJNE) or rodzina.UKLAD_NOSNIKA == "osemki" and p.get("nosnik") != "szpilka":
         return IZOLATOR
     return p.get("material_n", METAL)
 
@@ -41,8 +43,11 @@ class Nosnik:
             self._rozstaw_szpilki(p, rozstaw_szpilek)
         else:
             self.szer, self.osie = p["boom"], ((0.0, z),)
-            self.wys = p["boom"] if self.rodzaj == "rurka" else p["wys"]
-        self.scianka = p["scianka_n"] if self.rodzaj == "druk" else 0.0
+            self.wys = p["boom"] if self.rodzaj in ("rurka", *OKRAGLE_IZOLACYJNE) else p["wys"]
+        self.scianka = p["scianka_n"] if self.rodzaj == "druk" else p.get("scianka_rurki", 1.0) if self.rodzaj == "rurka_izol" else 0.0
+        self.tworzywo = TWORZYWA.get(p.get("tworzywo_n"), TWORZYWA["gfrp"])
+        if self.rodzaj == "rurka_izol" and not 0 < 2 * self.scianka < self.szer:
+            raise ValueError("Ścianka rurki musi być cieńsza niż połowa średnicy.")
 
     def _rozstaw_szpilki(self, p, rozstaw):
         self.szer = self.wys = float(self.sruba)
@@ -65,7 +70,7 @@ class Nosnik:
 
     @property
     def okragly(self):
-        return self.rodzaj in ("rurka", "szpilka")
+        return self.rodzaj in ("rurka", "szpilka", *OKRAGLE_IZOLACYJNE)
 
     @property
     def polowa(self):
@@ -240,7 +245,11 @@ def walce(q):
     od, do = q.zakres_x
     # Za ostatnim elementem pole szybko gaśnie, a przed blachą nośnik zaczyna się od niej.
     tyl = 0.0 if q.rodzina.reflektor(q.p, q.w) else od - max(60.0, 0.1 * fala(q.p["f"]))
-    return tuple(Walec(y, z, tyl, do + WYSTAJE, n.promien_zastepczy) for y, z in n.osie)
+    # W ósemkach nakrętka kończy rzeczywisty pręt tuż za ostatnim uchwytem.
+    przod = do + WYSTAJE
+    if q.rodzina.UKLAD_NOSNIKA == "osemki" and n.szpilka:
+        przod = do + q.d / 2 + NAKRETKI[n.sruba][1] + 3
+    return tuple(Walec(y, z, tyl, przod, n.promien_zastepczy) for y, z in n.osie)
 
 
 def za_gruby(n, f):

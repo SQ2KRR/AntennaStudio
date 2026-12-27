@@ -27,7 +27,7 @@ class Biblioteka(unittest.TestCase):
     def test_biblioteka(self):
         moduly,bledy = katalog.katalog(self.dom)
         self.assertFalse(bledy)
-        self.assertEqual(sorted(moduly),['izolator','krzyzak','obejma'])
+        self.assertEqual(sorted(moduly),['izolator','krzyzak','obejma','puszka_wibratora','uchwyt_elementu'])
         self.assertEqual(katalog.PASMA['Wi-Fi']['2,4 GHz'],(2400,2483.5))
 
     def test_izolacja(self):

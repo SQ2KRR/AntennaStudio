@@ -1,4 +1,4 @@
-# Generator Anten 2.1
+# Generator Anten 3.0
 
 ## 1. Instalacja i aktualizacja
 
@@ -77,6 +77,8 @@ SMA i RP-SMA mają ten sam gwint, ale inny styk. Skręcą się ze sobą i nie za
 |---|---|
 | Gotowy profil, własna szerokość i wysokość | uchwyty nasuwane na profil kwadratowy albo prostokątny, dociskane wkrętami 2 × 10 od spodu |
 | Gotowa rurka okrągła | te same uchwyty z okrągłym otworem o wpisanej średnicy |
+| Gładki pręt izolacyjny | pełny pręt z GFRP, PVC, PA, POM lub innego izolatora, od Ø4 mm |
+| Rurka izolacyjna | kupna rurka o podanej średnicy i grubości ścianki, od Ø4 mm |
 | Nośnik drukowany | odcinki mieszczące się na drukarce i łączniki |
 | Pręty gwintowane i drukowane tulejki | dwa pręty M3-M8 jeden nad drugim albo jeden, tulejki o długości równej odstępom, nakrętki na końcach |
 
@@ -206,6 +208,12 @@ Gdy obudowa ma już inne złącze, użyj sekcji **Przejściówka do innego złą
 - Zacznij od monopolu. Długości drutów dobiera symulacja tej anteny, a nie wzór dla QFH.
 - Linia „Z kablem” pokazuje, jak bardzo SWR zależy od długości przewodu. Duża różnica oznacza prąd na ekranie.
 - Nadajnik Wi-Fi może pogorszyć odbiór GNSS. Bezpiecznej odległości nie da się podać bez próby: porównaj C/N0 z Wi-Fi wyłączonym i włączonym.
+
+## 12a. Osobne uchwyty antenowe i puszki
+
+Wybierz pasmo Części i moduły, następnie Uchwyt elementu anteny albo Puszka zasilania wibratora. Włącz moduł w Bibliotece, jeśli jest ukryty. Uchwyt ma wersję skręcaną na jeden lub dwa gładkie nośniki oraz zatrzaskową na jeden. W puszce ustaw ramiona, kabel lub przepust gniazda, uszy montażowe i pokrywę. Uszczelka TPU dotyczy tylko pokrywy; przepusty wymagają osobnego uszczelnienia. Próbki zatrzasków i pasowania są konieczne.
+
+W Biquadach opcja zaawansowana „Dostrój z rzeczywistą blachą” dodaje lokalny krok optymalizacji na skończonym reflektorze. Symulacja wciąż nie obejmuje dielektryków, strat kabla ani wszystkich metalowych części mocujących.
 
 ## 13. Uchwyty SMA
 

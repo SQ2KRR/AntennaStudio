@@ -10,18 +10,18 @@ MATERIAL, NOSNIK, ZASILANIE, MASZT = "Drut i dopasowanie", "Nośnik i uchwyty", 
 SREDNICE = (0.8, 1.0, 1.38, 1.78, 2.26, 2.76, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0)
 
 NOSNIKI = (("szpilka", "Pręty gwintowane i drukowane tulejki"), ("profil", "Gotowy profil, własna szerokość i wysokość"),
-           ("rurka", "Gotowa rurka okrągła"), ("druk", "Nośnik drukowany, składany z odcinków"))
+           ("rurka", "Gotowa rurka okrągła (metal lub izolator)"), ("pret_izol", "Gładki pręt izolacyjny Ø4–12 mm"), ("rurka_izol", "Rurka izolacyjna z laminatu lub tworzywa"), ("druk", "Nośnik drukowany, składany z odcinków"))
 MIEJSCA = {
     "wibrator": "W skrzynce przy wibratorze", "koniec": "Na końcu nośnika, za anteną", "blacha": "W środku reflektora, od tyłu",
     "podstawa": "Pod promiennikiem, w osi rury", "tyl_linii": "Z tyłu, przy zwarciu linii"}
 
 
 # Ustawienia, które nie zmieniają prądów w drutach. Po ich zmianie wystarczy złożyć model od nowa.
-MECHANICZNE = ("gniazdo", "miejsce", "kabel", "luz", "skala", "nosnik", "material_n", "boom", "wys", "scianka_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi", "x", "y", "z")
+MECHANICZNE = ("gniazdo", "miejsce", "kabel", "luz", "skala", "nosnik", "material_n", "boom", "wys", "scianka_n", "scianka_rurki", "tworzywo_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi", "x", "y", "z")
 # Metalowy nośnik zmienia prądy, a od gniazda i kabla zależy, jak nisko pod elementami leży.
 PRZY_METALU = ("nosnik", "boom", "wys", "szpilka_m", "ile_szpilek", "gniazdo", "miejsce", "kabel")
 # To, co leży w warsztacie i powtarza się z projektu na projekt.
-MATERIALY = ("drut", "luz", "gniazdo", "kabel", "linia", "nosnik", "material_n", "boom", "wys", "scianka_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi")
+MATERIALY = ("drut", "luz", "gniazdo", "kabel", "linia", "nosnik", "material_n", "boom", "wys", "scianka_n", "scianka_rurki", "tworzywo_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi")
 
 
 def domyslna_srednica(f, cel=0.006):
@@ -80,12 +80,17 @@ def pola_nosnika(f, rodzaj="profil", rozporki=False):
         Pole("material_n", "Materiał nośnika", "metal", "Metal zmienia pracę anteny, więc symulacja liczy go razem z drutami i poprawia wymiary.", grupa=NOSNIK,
              opcje=(("metal", "Metal: stal, aluminium, mosiądz"), ("izolator", "Nie przewodzi: laminat, PVC, poliamid, drewno")),
              gdy=("nosnik", ("profil", "rurka", "szpilka"))),
-        Pole("boom", "Szerokość profilu albo średnica rurki", bok, "Wymiar zewnętrzny. Dla rurki to jej średnica.", "mm", 5.0, 60.0, NOSNIK,
-             gdy=("nosnik", ("profil", "rurka", "druk"))),
+        Pole("boom", "Szerokość profilu albo średnica rurki", bok, "Wymiar zewnętrzny. Dla rurki to jej średnica.", "mm", 4.0, 60.0, NOSNIK,
+             gdy=("nosnik", ("profil", "rurka", "pret_izol", "rurka_izol", "druk"))),
         Pole("wys", "Wysokość profilu", bok, "Wymiar pionowy profilu, niezależny od szerokości.", "mm", 5.0, 60.0, NOSNIK,
              gdy=("nosnik", ("profil", "druk"))),
         Pole("scianka_n", "Ścianka nośnika drukowanego", 2.0, "Grubość ścianek pustego w środku profilu.", "mm", 1.2, 6.0, NOSNIK, True,
              gdy=("nosnik", ("druk",))),
+        Pole("scianka_rurki", "Ścianka rurki izolacyjnej", 1.0, "Grubość ścianki kupnej rurki, nie może osiągnąć połowy średnicy.", "mm", 0.3, 10.0, NOSNIK,
+             gdy=("nosnik", ("rurka_izol",))),
+        Pole("tworzywo_n", "Materiał izolacyjny", "gfrp", "Wybierz materiał rzeczywisty. Wpływ dielektryka na RF nie jest jeszcze liczony.", grupa=NOSNIK,
+             opcje=(("gfrp", "Laminat szklany GFRP"), ("pvc", "PVC"), ("pa", "Poliamid"), ("pom", "POM"), ("inne", "Inne nieprzewodzące")),
+             gdy=("nosnik", ("pret_izol", "rurka_izol"))),
         Pole("szpilka_m", "Gwint pręta", 3 if f > 4000 else 4 if f > 1000 else 6, "Pręt M3-M8 z marketu. Drukowane tulejki mają otwór większy o luz.", grupa=NOSNIK, gdy=szpilka,
              opcje=tuple((m, f"M{m}") for m in (3, 4, 5, 6, 8))),
         Pole("ile_szpilek", "Liczba prętów", 2, "Dwa pręty stoją jeden nad drugim i nie pozwalają elementom się obracać. Obok siebie wpadałyby w rezonans.", grupa=NOSNIK, gdy=szpilka,

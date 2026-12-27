@@ -132,6 +132,8 @@ class Nosnik(nosnik.Nosnik):
         ksztalty = self.ksztalty(x1, x2)
         if not self.scianka:
             return ksztalty
+        if self.rodzaj == "rurka_izol":
+            return [ksztalty[0].cut(wzdluz_x(self.szer / 2 - self.scianka, x1 - 1, x2 + 1, 0, self.z))]
         return [ksztalty[0].cut(srodkowy((x1 - 1, x2 + 1), 0, self.z, self.szer - 2 * self.scianka, self.wys - 2 * self.scianka))]
 
 

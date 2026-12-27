@@ -171,6 +171,12 @@ class Punkt:
         return swr(self.z_gniazda)
 
     @property
+    def zysk_realizowany(self):
+        """Zysk kierunkowy po uwzględnieniu niedopasowania do 50 Ω; bez strat materiału i kabla."""
+        gamma = (self.z_gniazda - KABEL) / (self.z_gniazda + KABEL) if self.z_gniazda.real > 0 else 1
+        return self.zysk + 10 * log10(max(1e-12, 1 - abs(gamma)**2))
+
+    @property
     def przod_tyl(self):
         return self.zysk - self.tyl
 
