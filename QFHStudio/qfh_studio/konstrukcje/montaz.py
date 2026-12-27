@@ -3,73 +3,33 @@
 Każda funkcja `buduj_*` zwraca [Czesc] w położeniu montażowym. X biegnie wzdłuż nośnika, do przodu.
 """
 
-from dataclasses import replace
 from math import atan2, cos, degrees, hypot, radians, sin
 
 import Part
 
-from . import bryly as b, rf
+from . import bryly as b, nosnik, rf
 from .bryly import Czesc
 from .wykaz import JEDEN_DRUT
-from .zlacza import GNIAZDA, KABLE, LINIE_75
 
 BLACHA = 1.0
 KONIEC_NOSNIKA = 12.0       # tyle nośnika wystaje poza ostatni uchwyt
 ZAPAS_DRUKU = 0.5
-WISZACE = 1200.0            # mm; dłuższe ramię z drutu wiesza się na linkach, zamiast stawiać na uchwytach
 
 
-class Projekt:
-    """Wszystko, czego potrzebuje mechanika: parametry, wymiary wykonania i wybrane złącze."""
+class Projekt(nosnik.Plan):
+    """Plan anteny zamieniony w części."""
+    SKRZYNKA = b.Skrzynka
 
     def __init__(self, rodzina, p, w, dopasowanie):
-        self.rodzina, self.p, self.w, self.dopasowanie = rodzina, p, w, dopasowanie
-        self.przewody = rodzina.przewody(p, w)
-        self.d = p["drut"]
-        self.r = (p["drut"] + p["luz"]) / 2
-        self.gniazdo = _dla_miejsca(GNIAZDA.get(p["gniazdo"]), rodzina)
-        self.kabel = KABLE[p["kabel"]]
-        self.linia = LINIE_75[p["linia"]] if dopasowanie.zt else None
-        self.miejsce = p.get("miejsce", rodzina.MIEJSCA[0])
-        self.uwagi, self.czesci = [], []
-        if self.linia and self.miejsce == "wibrator":
-            self.miejsce = "koniec"
-            if self.gniazdo:
-                self.uwagi.append("Między anteną a gniazdem jest linia λ/4, więc gniazdo przeniesiono na koniec nośnika.")
-
-    @property
-    def zasilany(self):
-        return next(x for x in self.przewody if x.port)
-
-    @property
-    def przewod_w_skrzynce(self):
-        """Średnica tego, co wchodzi do skrzynki: jeden kabel albo wiązka linii ćwierćfalowej."""
-        if not self.linia:
-            return self.kabel.srednica
-        return self.linia.srednica * self.dopasowanie.kable
-
-    @property
-    def gniazdo_w_skrzynce(self):
-        return self.gniazdo if self.miejsce == "wibrator" else None
+        super().__init__(rodzina, p, w, dopasowanie)
+        self.czesci = []
+        nosnik.ustal_zlacze(self)
 
     def dodaj(self, nazwa, ksztalt, rodzaj, opis=""):
         self.czesci.append(Czesc(nazwa, ksztalt, rodzaj, opis))
 
     def druk(self, nazwa, ksztalt, opis="PETG albo ASA"):
         self.dodaj(nazwa, ksztalt, "druk", opis)
-
-    def skrzynka(self, x, z=0.0):
-        ramie = max((abs(q[1]) for os in self.zasilany.osie for q in os), default=20.0)
-        chwyt = min(max(3 * self.d, 7.0), 14.0, max(0.3 * ramie, 5.0))
-        return b.Skrzynka(x, z, self.d, self.r, self.p["szcz"], chwyt, self.gniazdo_w_skrzynce, self.przewod_w_skrzynce)
-
-    def miejsce_na_wtyk(self, wolne):
-        """Gdy za skrzynką nie ma miejsca na wtyk, gniazdo idzie na koniec nośnika."""
-        if not self.gniazdo_w_skrzynce or wolne >= self.gniazdo.wtyk[1] + 8:
-            return
-        self.miejsce = "koniec"
-        self.uwagi.append(f"Za skrzynką zostaje {max(wolne, 0):.0f} mm, a wtyk potrzebuje {self.gniazdo.wtyk[1] + 8:.0f} mm. "
-                          "Gniazdo przeniesiono na koniec nośnika.")
 
     # --- Rzeczy wspólne ---
 
@@ -83,7 +43,7 @@ class Projekt:
         for w in s.wkrety():
             self.dodaj("Wkręt 2 × 10", w, "sruba", "samogwintujący")
         if s.gniazdo:
-            self.dodaj_gniazdo(s.tyl, 0.0, s.z, b.TYL_SKRZYNKI)
+            self.dodaj_gniazdo(s.tyl, 0.0, s.z, nosnik.TYL_SKRZYNKI)
 
     def dodaj_gniazdo(self, x, y, z, plyta):
         self.dodaj(f"Złącze {self.gniazdo.nazwa}", b.bryla_gniazda(self.gniazdo, x, y, z, plyta), "zlacze", self.gniazdo.zrodlo)
@@ -105,14 +65,17 @@ class Projekt:
     def nosnik_gotowy(self, n, x1, x2, osie):
         """Dodaje nośnik: gotowy, drukowany z odcinków albo szpilki."""
         opisy = {"rurka": f"rurka Ø {n.szer:g} mm", "profil": f"profil {n.szer:g} × {n.wys:g} mm"}
+        material = "metal" if n.metalowy else "laminat, PVC albo drewno, nie metal"
+        if nosnik.za_gruby(n, self.p["f"]):
+            self.uwagi.append("Metalowy nośnik ma ponad λ/10 grubości, więc jego wpływ jest policzony tylko w przybliżeniu. Cieńszy będzie pewniejszy.")
         dlugosc = x2 - x1
         if n.rodzaj == "druk":
             self._nosnik_drukowany(n, x1, x2, osie)
         elif n.szpilka:
             for s in n.bryla(x1, x2):
-                self.dodaj(f"Pręt gwintowany M{n.sruba}", s, "nosnik", f"M{n.sruba} × {dlugosc:.0f} mm")
+                self.dodaj(f"Pręt gwintowany M{n.sruba}", s, "nosnik", f"M{n.sruba} × {dlugosc:.0f} mm, " + ("stal" if n.metalowy else "poliamid albo laminat, nie metal"))
         else:
-            self.dodaj("Nośnik", n.bryla(x1, x2)[0], "nosnik", f"{opisy[n.rodzaj]}, {dlugosc:.0f} mm")
+            self.dodaj("Nośnik", n.bryla(x1, x2)[0], "nosnik", f"{opisy[n.rodzaj]}, {dlugosc:.0f} mm, {material}")
 
     def _nosnik_drukowany(self, n, x1, x2, osie):
         limit = max(self.p["x"], self.p["y"]) - ZAPAS_DRUKU
@@ -144,13 +107,6 @@ class Projekt:
 LACZNIK = 36.0
 
 
-def _dla_miejsca(gniazdo, rodzina):
-    """W blasze gniazdo na dwa wkręty stoi pionowo: w poziomie jego śruby trafiałyby w nogi dystansu ósemki."""
-    if not gniazdo or rodzina.MIEJSCA != ("blacha",) or gniazdo.rozstaw[1] or not gniazdo.rozstaw[0]:
-        return gniazdo
-    return replace(gniazdo, kolnierz=gniazdo.kolnierz[::-1], rozstaw=gniazdo.rozstaw[::-1])
-
-
 def _opis_drutu(q, x):
     dwa_kawalki = x.port and len(x.osie) == 2 and q.rodzina.KLUCZ not in JEDEN_DRUT
     return f"Ø {x.srednica:g} mm, " + (f"2 × {x.dlugosc / 2:.1f} mm" if dwa_kawalki else f"{x.dlugosc:.1f} mm")
@@ -180,15 +136,6 @@ def _podzial(x1, x2, limit, zajete):
 
 # --- Pręty nad nośnikiem: Yagi, Moxon, dipol ------------------------------
 
-def _nosnik_pod_pretami(q, skrzynka):
-    """Oś nośnika leży tak nisko, żeby zmieściła się skrzynka, a kabel przeszedł obok elementów."""
-    n = b.Nosnik(q.p)
-    # Tulejki i nakrętki na prętach są od nich grubsze i nie mogą trafić w pokrywę skrzynki.
-    zapas = max(3.0, b.NAKRETKI[n.sruba][0] * 0.62 - n.wys / 2 + 0.5) if n.szpilka else 0.0
-    odstep = max(skrzynka.pol_z, q.d / 2 + b.SCIANKA + 1) + zapas
-    return b.Nosnik(q.p, z=-(odstep + n.wys / 2))
-
-
 def _uchwyt_preta(q, n, x):
     """Klocek z poprzecznym otworem na pręt; wkręt od góry trzyma pręt, od dołu nośnik."""
     pol, pol_y = max(q.d / 2 + 3.5, 5.5), max(n.polowa, 10.0)
@@ -212,9 +159,8 @@ def _korpus_skrzynki(s, n, x1=None):
 
 def buduj_yagi(q):
     x_w = q.w["a_R"]
-    q.miejsce_na_wtyk(q.skrzynka(x_w).tyl - q.d / 2 - 6)
     s = q.skrzynka(x_w)
-    n = _nosnik_pod_pretami(q, s)
+    n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
     osie = [(z, x) for z, x, _ in q.rodzina.polozenia(q.p, q.w)]
     _uchwyty_yagi(q, n, s, osie)
@@ -268,9 +214,9 @@ def _gniazdo_na_koncu(q, n, s, tyl, granice):
     x = tyl - 16 - 12
     z = n.gora + q.gniazdo.obrys / 2 + 4.0
     q.druk("Płytka złącza", b.wspornik_gniazda(n, q.gniazdo, x, z))
-    q.dodaj_gniazdo(x, 0.0, z, b.TYL_SKRZYNKI)
+    q.dodaj_gniazdo(x, 0.0, z, nosnik.TYL_SKRZYNKI)
     granice.insert(0, (x, x + 12))
-    _kabel_wzdluz_nosnika(q, n, s, x + b.TYL_SKRZYNKI + q.gniazdo.koncowka[1], z)
+    _kabel_wzdluz_nosnika(q, n, s, x + nosnik.TYL_SKRZYNKI + q.gniazdo.koncowka[1], z)
     return x
 
 
@@ -279,7 +225,7 @@ def _kabel_wzdluz_nosnika(q, n, s, x_od, z_od):
     r = max(q.kabel.srednica, q.przewod_w_skrzynce) / 2
     bok = -(max(n.polowa, 10.0) + 2 + r)
     przed = s.tyl - r - 1
-    punkty = [(x_od, 0.0, z_od), (x_od + r + 4, 0.0, z_od), (x_od + r + 4, bok, n.z), (przed, bok, n.z), (przed, 0.0, s.z), (s.tyl + b.TYL_SKRZYNKI + 1, 0.0, s.z)]
+    punkty = [(x_od, 0.0, z_od), (x_od + r + 4, 0.0, z_od), (x_od + r + 4, bok, n.z), (przed, bok, n.z), (przed, 0.0, s.z), (s.tyl + nosnik.TYL_SKRZYNKI + 1, 0.0, s.z)]
     if not q.gniazdo:
         punkty = [(x_od, bok, n.z)] + punkty[3:]
     q.dodaj_kabel(punkty)
@@ -299,7 +245,7 @@ def _tulejki_i_nakretki(q, n, granice):
     for strona, x in ((-1, x1), (1, x2)):
         for s in _pary(b.nakretki(n, x, strona)):
             q.dodaj(f"Nakrętka M{n.sruba} z podkładką", s, "sruba", "")
-    zapas = b.NAKRETKI[n.sruba][1] + 4
+    zapas = nosnik.NAKRETKI[n.sruba][1] + 4
     return x1 - zapas, x2 + zapas
 
 
@@ -310,7 +256,7 @@ def buduj_krzyzowa(q):
     s = q.skrzynka(q.w["a_R"])
     if s.gniazdo and s.tyl - q.d / 2 - 6 < s.gniazdo.wtyk[1] + 8:
         raise ValueError("Za skrzynką nie ma miejsca na wtyk. Wybierz mniejsze złącze albo „Bez gniazda”.")
-    n = _nosnik_pod_pretami(q, s)
+    n = nosnik.nosnik(q, b.Nosnik)
     # Oś obrotu musi leżeć w środku nośnika, więc elementy obu płaszczyzn są od niej tak samo odsunięte.
     def pion(k):
         k = k.copy()
@@ -341,9 +287,8 @@ def buduj_krzyzowa(q):
 
 def buduj_moxon(q):
     x_w = q.w["B"] + q.w["C"] + q.w["D"]
-    q.miejsce_na_wtyk(q.skrzynka(x_w).tyl - q.d / 2 - 6)
     s = q.skrzynka(x_w)
-    n = _nosnik_pod_pretami(q, s)
+    n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
     _uchwyty_yagi(q, n, s, [("R", 0.0), ("W", x_w)])
     # Końcówki obu elementów wchodzą w jeden klocek, więc krytyczna przerwa C nie zależy od ręki.
@@ -360,10 +305,10 @@ def buduj_moxon(q):
 def buduj_dipol(q):
     ramie = q.w["l_W"] / 2
     s = q.skrzynka(0.0)
-    if ramie > WISZACE:
+    if q.rodzina.wisi(q.p, q.w):
         _dipol_na_linkach(q, s, ramie)
         return
-    n = _nosnik_pod_pretami(q, s)
+    n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
     korpus = _korpus_skrzynki(s, n)
     opadanie = radians((180 - q.p["kat"]) / 2)
@@ -541,13 +486,14 @@ def _wkret_piasty(n, x, r_piasty):
     return [b.walec(b.PILOT_2 / 2, (x, n.szer / 2 - 1, 0), (x, n.szer / 2 + 12, 0)), b.walec(2.6, (x, n.szer / 2 + 7.5, 0), (x, r_piasty + 30, 0))]
 
 
-def _petle_na_nosniku(q, petle, n=None):
+def _petle_na_nosniku(q, petle):
     """`petle`: [(znak, x, naroża)]. Dodaje uchwyty i wszystko, co wspólne dla nośnika."""
-    n = n or b.Nosnik(q.p)
+    n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
     granice, skrzynka = [], None
-    if len(petle) > 1:
-        q.miejsce_na_wtyk(q.skrzynka(petle[1][1]).tyl - q.d / 2 - 2)
+    gora = min(max(z for _, z in naroza) for _, _, naroza in petle)
+    if n.szpilka and n.osie[0][1] + n.promien_podkladki > gora - q.d - 1:
+        raise ValueError(f"Pręty M{n.sruba} nie mieszczą się w tej pętli nad skrzynką zasilania. Wybierz cieńszy gwint albo jeden pręt.")
     for znak, x, naroza in petle:
         # Zasilanie jest w środku dolnego boku, czyli na wysokości najniższego naroża.
         s = q.skrzynka(x, min(z for _, z in naroza)) if znak == "W" else None
@@ -574,10 +520,10 @@ def buduj_quad(q):
 
 def buduj_delta(q):
     naroza = q.rodzina.naroza(q.w)
-    if max(hypot(*x) for x in naroza) <= WISZACE:
-        _petle_na_nosniku(q, [("W", 0.0, naroza)])
+    if q.rodzina.wisi(q.p, q.w):
+        _delta_na_linkach(q, naroza)
         return
-    _delta_na_linkach(q, naroza)
+    _petle_na_nosniku(q, [("W", 0.0, naroza)])
 
 
 def _delta_na_linkach(q, naroza):
@@ -763,13 +709,7 @@ def buduj_podwojny(q):
 
 def buduj_biquad_yagi(q):
     osemki = q.rodzina.osemki(q.p, q.w)
-    boki = [bok for _, _, bok in osemki]
-    q_min, q_max = min(boki) / 2 ** 0.5, max(boki) / 2 ** 0.5
-    if q.p["nosnik"] == "szpilka":
-        # Pręty idą przez środki rombów: tam nie ma drutu, a środek ósemki zostaje wolny na kabel.
-        n = b.Nosnik({**q.p, "ile_szpilek": 2}, rozstaw_szpilek=q_min + q_max)
-    else:
-        n = _nosnik_we_wcieciu(q)
+    n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
     granice = []
     for znak, x, bok in osemki:
@@ -800,22 +740,18 @@ def buduj_biquad_yagi(q):
     _blacha(q, otwory, wyciecie)
 
 
-def _nosnik_we_wcieciu(q):
-    """Profil biegnie pod środkiem ósemek, we wcięciu między rombami, z zapasem od drutu."""
-    n = b.Nosnik(q.p)
-    odstep = n.polowa + n.wys / 2 + b.SCIANKA + 1.5 * q.d + 2.0
-    return b.Nosnik(q.p, z=-odstep)
-
-
 def _szpilki_przez_blache(q, n, granice):
     """Blacha jest jednym z ogniw: tulejka, uchwyt, tulejka, a za blachą nakrętka i wspornik masztu."""
+    promien = n.szer / 2 + 2.5
+    if q.gniazdo and any(hypot(n.osie[0][0] - a, c) < promien + 2.0 for a, c in q.gniazdo.miejsca):
+        raise ValueError(f"Tulejki prętów M{n.sruba} zachodzą na śruby gniazda. Wybierz cieńszy gwint.")
     for (_, a), (c, _) in zip([(0.0, 0.0)] + granice, granice):
         _dodaj_tulejki(q, n, a, c)
     x1, x2 = -BLACHA, granice[-1][1]
     for strona, x in ((-1, x1), (1, x2)):
         for s in _pary(b.nakretki(n, x, strona)):
             q.dodaj(f"Nakrętka M{n.sruba} z podkładką", s, "sruba", "")
-    zapas = b.NAKRETKI[n.sruba][1] + 3
+    zapas = nosnik.NAKRETKI[n.sruba][1] + 3
     q.nosnik_gotowy(n, x1 - zapas, x2 + zapas, [])
     y = n.osie[0][0]
     otwory = _wspornik_masztu_przy_szpilkach(q, y, zapas)
@@ -826,11 +762,11 @@ def _wspornik_masztu_przy_szpilkach(q, y, wystaje):
     """Ten sam wspornik co w biquadzie, tylko z miejscem na nakrętki szpilek."""
     przed = len(q.czesci)
     otwory = _wspornik_masztu(q, [y])
-    na_plasko = b.NAKRETKI[int(q.p["szpilka_m"])][0]
+    promien = nosnik.PODKLADKA * nosnik.NAKRETKI[int(q.p["szpilka_m"])][0]
     for i in range(przed, len(q.czesci)):
         c = q.czesci[i]
         if c.nazwa == "Wspornik masztu":
-            wneki = [b.wzdluz_x(na_plasko * 0.62 + 0.8, -BLACHA - wystaje - 1.5, 1, zn * y) for zn in (1, -1)]
+            wneki = [b.wzdluz_x(promien + 0.8, -BLACHA - wystaje - 1.5, 1, zn * y) for zn in (1, -1)]
             q.czesci[i] = Czesc(c.nazwa, b.scal([c.ksztalt], wneki), c.rodzaj, c.opis)
     return otwory
 
@@ -840,7 +776,7 @@ def _profil_przez_blache(q, n, granice, osie):
     kolnierz_x = (-BLACHA - 10.0, -BLACHA)
     pol = n.polowa + 9
     wkrety = [(zn * (pol - 4), n.z) for zn in (1, -1)]
-    tuleja = b.scal([*n.tuleja(*kolnierz_x), b.srodkowy((-BLACHA - 5, -BLACHA), 0, n.z, 2 * pol, n.wys + 2 * b.SCIANKA), *n.blokada(-BLACHA - 5)[0]],
+    tuleja = b.scal([*n.tuleja(*kolnierz_x), b.srodkowy((-BLACHA - 5, -BLACHA), 0, n.z, 2 * pol, n.wys + 2 * nosnik.SCIANKA), *n.blokada(-BLACHA - 5)[0]],
                     [*n.otwor(*kolnierz_x), *n.blokada(-BLACHA - 5)[1], *[b.wzdluz_x(b.PILOT_3 / 2, -BLACHA - 11, 1, y, z) for y, z in wkrety]])
     q.druk("Kołnierz nośnika za blachą", tuleja)
     for y, z in wkrety:
@@ -948,7 +884,7 @@ class _DwieRurki(b.Nosnik):
         self.osie, self.wys, self.odstep = ((0.0, odstep / 2), (0.0, -odstep / 2)), odstep + self.szer, odstep
 
     def tuleja(self, x1, x2):
-        return [b.srodkowy((x1, x2), 0, 0, 2 * self.polowa, self.wys + 2 * b.SCIANKA)]
+        return [b.srodkowy((x1, x2), 0, 0, 2 * self.polowa, self.wys + 2 * nosnik.SCIANKA)]
 
 
 def buduj_lpda(q):
@@ -1010,7 +946,7 @@ def _dystanse(q, n, osie, x_zwarcia):
 def _nosek(q, n, nos):
     x1, x2 = nos
     wneka = b.srodkowy((x1 + 8, x2 - 2.5), 0, 0, n.szer, n.wys - 1)
-    return b.scal([b.srodkowy(nos, 0, 0, 2 * n.polowa, n.wys + 2 * b.SCIANKA)],
+    return b.scal([b.srodkowy(nos, 0, 0, 2 * n.polowa, n.wys + 2 * nosnik.SCIANKA)],
                   [wneka, *[b.wzdluz_x((n.szer + n.luz) / 2, x1 - 1, x1 + 8.1, y, z) for y, z in n.osie]])
 
 
@@ -1026,8 +962,8 @@ def _kabel_lpda(q, n, koniec, nos):
     x1 = koniec - 26
     spod, gora = min(z - g.obrys / 2 - 2, -n.wys / 2 - 3), n.wys / 2 + 3
     dodaj = [b.blok((x1, koniec + 12), (-pol, pol), (spod, max(gora, z + g.obrys / 2 + 2)))]
-    odejmij = [*n.otwor(koniec, koniec + 12), b.blok((x1 + b.TYL_SKRZYNKI, koniec + 0.5), (-pol + 3, pol + 1), (spod + 3, gora - 3)),
-               *b.otwory_gniazda(g, x1, 0, z, b.TYL_SKRZYNKI)]
+    odejmij = [*n.otwor(koniec, koniec + 12), b.blok((x1 + nosnik.TYL_SKRZYNKI, koniec + 0.5), (-pol + 3, pol + 1), (spod + 3, gora - 3)),
+               *b.otwory_gniazda(g, x1, 0, z, nosnik.TYL_SKRZYNKI)]
     q.druk("Kubek złącza", b.scal(dodaj, odejmij), "drukuj gniazdem do stołu")
-    q.dodaj_gniazdo(x1, 0, z, b.TYL_SKRZYNKI)
-    q.dodaj_kabel([(x1 + b.TYL_SKRZYNKI + g.koncowka[1], 0, z), (przod, 0, z)], "50 Ω, w dolnej rurce aż do noska")
+    q.dodaj_gniazdo(x1, 0, z, nosnik.TYL_SKRZYNKI)
+    q.dodaj_kabel([(x1 + nosnik.TYL_SKRZYNKI + g.koncowka[1], 0, z), (przod, 0, z)], "50 Ω, w dolnej rurce aż do noska")

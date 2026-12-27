@@ -1,10 +1,11 @@
-# Stan projektu, 2.0
+# Stan projektu, 2.1
 
 ## Układ
 | Miejsce | Rola | Zależności |
 |---|---|---|
 | `package.xml`, `program.py` | jedyne źródło nazwy i wersji | brak |
 | `konstrukcje/` | anteny: wzory (`pretowe`, `petlowe`), symulacja (`rf`), dobór (`rodzina`), złącza, pola formularza, teoria, opisy, wykaz | numpy |
+| `konstrukcje/nosnik.py`, `walce.py` | położenie nośnika wspólne dla symulacji i brył, wpływ metalu na antenę | numpy |
 | `konstrukcje/bryly.py`, `montaz.py`, `widok.py`, `rysunki.py` | części, złożenie, rzuty, arkusze SVG | Part |
 | `studio.py` | panel główny | PySide, FreeCAD |
 | `formularz.py`, `karty_projektu.py`, `okno_teorii.py`, `karta_biblioteki.py`, `pomoc.py` | elementy panelu i dymki | PySide |
@@ -21,13 +22,14 @@ Droga danych: formularz → `konstrukcje.uzupelnij` → `Rodzina.dostroj` → `k
 ## Zasady, których trzeba pilnować
 - Antena trafia na listę tylko wtedy, gdy ma teorię ze źródłem, zasilanie, złącze, uchwyty i rysunki. Inaczej jej nie dodajemy.
 - `montaz/` nie importuje niczego spoza siebie.
+- Metalowy nośnik stoi tylko w płaszczyźnie symetrii, w której nie ma pola wzdłuż niego. Jego położenie liczy wyłącznie `nosnik.py`. Pilnuje tego test `MetalowyNosnik`.
 - Metal i części kupne to `App::FeaturePython` z kształtem w polu `Podglad`. Dzięki temu nie trafią do druku. Nie zmieniaj tego pola na `Shape`.
 - Nazwy klas, poleceń i pól zapisanych w FCStd zostają. Zmiana wymaga migracji w `konstrukcje/zapis.py` albo `obiekty.py`.
 - Rysunki i symulacja biorą geometrię z tych samych przewodów. Nie rysuj wymiaru, którego nie ma w modelu.
 - Gwint dławika wycina się po scaleniu ścian. W odwrotnej kolejności FreeCAD nie umie dalej ciąć bryły.
 
 ## Czego brakuje
-- Pomiarów. Żadna antena z 2.0 nie została zmierzona ani wydrukowana.
+- Pomiarów. Żadna antena z 2.x nie została zmierzona ani wydrukowana.
 - Wpływu plastiku na rezonans. Jest tylko ręczna **Skala wykonania**.
 - Skończonego reflektora helisy.
 - Próby z prawdziwym Enclosure Studio: złącze sprawdzono na obudowach testowych.

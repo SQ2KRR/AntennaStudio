@@ -3,7 +3,7 @@
 from dataclasses import replace
 from math import cos, nan, pi, sin
 
-from . import rf
+from . import nosnik, rf
 from .podstawy import Wzor, fala
 
 ZAPAS_SKANU = 0.05      # tyle pasma pokazujemy na wykresie z każdej strony
@@ -24,6 +24,7 @@ class Rodzina:
     MIEJSCA = ("wibrator", "koniec")    # gdzie można zamontować gniazdo; pierwsze jest domyślne
     SREDNICA = 0.006            # zalecana średnica przewodnika w długościach fali
     NOSNIK = "profil"           # domyślny nośnik albo "", gdy konstrukcja go nie ma
+    UKLAD_NOSNIKA = "pod"       # klucz z `nosnik.UKLADY`: pod elementami, w osi pętli albo przy ósemkach
     ROZPORKI = False
     NIESKALOWANE = ()           # wymiary, które są stosunkami, a nie długościami
 
@@ -42,6 +43,10 @@ class Rodzina:
     def reflektor(self, p, w):
         """Boki blachy (y, z) w mm albo None."""
         return None
+
+    def wisi(self, p, w):
+        """Czy antena wisi na linkach, czyli nie ma nośnika."""
+        return False
 
     def wykonanie(self, p, w):
         """Wymiary do warsztatu, po poprawce z pomiaru."""
@@ -95,7 +100,7 @@ class Rodzina:
 
     def _ocena(self, p, w, d, gestosc=rf.GESTOSC):
         """Mniej znaczy lepiej: najgorszy SWR pasma minus premia za zysk i tłumienie tyłu."""
-        uklad = self.uklad(p, w, rf.NIESKONCZONY if self.reflektor(p, w) else None, gestosc)
+        uklad = self.uklad(p, w, rf.NIESKONCZONY if self.reflektor(p, w) else None, gestosc, self.walce(p, w, d))
         punkty = [self.punkt(uklad, f, p, d) for f in rf.czestotliwosci(p["dol"], p["gora"], self.ile_probek(p))]
         if any(x.z.real <= 0 for x in punkty):
             return rf.ODRZUCONE
@@ -108,8 +113,15 @@ class Rodzina:
         """Nieparzysta liczba częstotliwości strojenia, żeby środek pasma zawsze był wśród nich."""
         return 3 + 2 * round((p["gora"] - p["dol"]) / p["f"] / 0.12)
 
-    def uklad(self, p, w, reflektor=None, gestosc=rf.GESTOSC):
-        return rf.Uklad(self.przewody(p, w), p["f"], reflektor, gestosc)
+    def walce(self, p, w, d):
+        """Metalowy nośnik w położeniu, w którym potem stanie w modelu."""
+        return nosnik.walce(nosnik.Plan(self, p, w, d))
+
+    def uklad(self, p, w, reflektor=None, gestosc=rf.GESTOSC, walce=()):
+        return rf.Uklad(self.przewody_przy_nosniku(p, w, walce), p["f"], reflektor, gestosc, walce)
+
+    def przewody_przy_nosniku(self, p, w, walce):
+        return self.przewody(p, w)
 
     KIERUNEK = (1.0, 0.0, 0.0)
 
@@ -125,9 +137,9 @@ class Rodzina:
 
     def oblicz(self, p, w, d, postep=lambda u: None):
         """Pełny wynik: szerszy skan, charakterystyka i kontrola gęstszą siatką, z prawdziwym rozmiarem reflektora."""
-        blacha = self.reflektor(p, w)
+        blacha, walce = self.reflektor(p, w), self.walce(p, w, d)
         gestosc = self.SIATKI[1]
-        uklad = self.uklad(p, w, blacha, gestosc)
+        uklad = self.uklad(p, w, blacha, gestosc, walce)
         zapas = ZAPAS_SKANU * p["f"]
         ile = max(13, round((p["gora"] - p["dol"] + 2 * zapas) / p["f"] / KROK_SKANU))
         siatka = sorted({*rf.czestotliwosci(p["dol"] - zapas, p["gora"] + zapas, ile), *rf.czestotliwosci(p["dol"], p["gora"], 5)})
@@ -135,11 +147,12 @@ class Rodzina:
         for n, f in enumerate(siatka):
             postep(n / len(siatka))
             skan.append(self.punkt(uklad, f, p, d))
-        gesty = self.uklad(p, w, rf.NIESKONCZONY if blacha else None, 2 * gestosc)
-        zwykly = self.uklad(p, w, rf.NIESKONCZONY, gestosc) if blacha else uklad
+        gesty = self.uklad(p, w, rf.NIESKONCZONY if blacha else None, 2 * gestosc, walce)
+        zwykly = self.uklad(p, w, rf.NIESKONCZONY, gestosc, walce) if blacha else uklad
         zmiana = abs(_odbicie(self.punkt(gesty, p["f"], p, d)) - _odbicie(self.punkt(zwykly, p["f"], p, d)))
         pasmo = tuple(x for x in skan if p["dol"] - 1e-6 <= x.f <= p["gora"] + 1e-6)
-        return rf.Wynik(tuple(skan), pasmo, d, p["f"], self._charakterystyka(uklad, p), float(zmiana))
+        bez = self.punkt(self.uklad(p, w, blacha, gestosc), p["f"], p, d) if walce else None
+        return rf.Wynik(tuple(skan), pasmo, d, p["f"], self._charakterystyka(uklad, p), float(zmiana), bez)
 
     def _charakterystyka(self, uklad, p):
         f = p["f"]

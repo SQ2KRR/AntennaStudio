@@ -9,6 +9,7 @@ from math import hypot
 
 C = 299792.458          # km/s, czyli zarazem MHz·mm
 STOPA = 304.8
+WISZACE = 1200.0        # mm; dłuższe ramię z drutu wiesza się na linkach, zamiast stawiać na uchwytach
 
 
 def fala(f):
@@ -105,6 +106,11 @@ ZRODLA = {
                        "https://hamwaves.com/lpda/en/"),
     "cross": Zrodlo("ARRL, Satellite project (krzyżowa Yagi)", "druga Yagi przesunięta o λ/4, linie 75 Ω",
                     "https://www.arrl.org/shop/files/pdfs/Satellite%20project.pdf"),
+    "walec": Zrodlo("Walec przewodzący w polu quasi-statycznym", "P = 2π·ε0·r²·E⊥, M∥ = -π·r²·H∥, M⊥ = -2π·r²·H⊥; sprawdzone pełną siatką powierzchni i NEC2"),
+    "vk2ku": Zrodlo("G. Fletcher (VK2KU), Effects of Boom and Element Diameters on Yagi Element Lengths (2000)",
+                    "metalowy nośnik zmniejsza indukcyjność elementu, czyli dodaje ujemną reaktancję", "https://qsl.net/py4zbz/antenas/EffectsBoomVK2KU.pdf"),
+    "plaszczyzna_h": Zrodlo("US 6333717, Diagonal supporting conductors for loop antennas", "przewodnik w głównej płaszczyźnie H pętli nie zmienia jej pracy",
+                            "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6333717"),
     "fala": Zrodlo("Definicja długości fali", "λ = c / f, a c = 299 792 458 m/s z definicji metra", "https://www.bipm.org/en/si-base-units/metre"),
     "linia": Zrodlo("Równanie linii bezstratnej", "transformator ćwierćfalowy: Zt = √(Z0 · R)"),
     "monopol": Zrodlo("Teoria obrazu: monopol λ/4 nad masą to połowa dipola", "Rm = 73 / 2 Ω; opuszczenie przeciwwag podnosi R"),

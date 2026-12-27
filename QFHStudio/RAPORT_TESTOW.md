@@ -1,3 +1,45 @@
+# Raport testów 2.1
+
+27 grudnia 2026. Linux, FreeCAD 26.3.0, Python 3.12, PySide6, okno na wirtualnym ekranie.
+**Wszystkie wyniki radiowe to symulacje. Nie wykonano żadnego pomiaru ani wydruku.**
+
+## Pytanie: czy pręty w pętlach Biquad Yagi psują antenę
+
+Wersja 2.0 nie liczyła metalowych prętów. Sprawdzono je na trzy sposoby przy 2400-2483,5 MHz, dla tych samych drutów:
+
+| Układ | Silnik dodatku | NEC2 |
+|---|---|---|
+| bez prętów | SWR 1,62 | SWR 1,65 |
+| 2 × M4 w środku pętli, prąd wzdłuż pręta | 1,62 | 1,65 |
+| 2 × M4 w środku pętli, pełna powierzchnia z prądami wirowymi | +0,08 | +0,07 |
+| te same pręty 6,3 mm wyżej | 2,46 | 2,32 |
+| jeden pręt 10 mm nad środkiem ósemki | 3,67 | 3,23 |
+| jeden pręt 25 mm nad środkiem ósemki | 2,29 | 2,20 |
+
+- W środku pętli pole elektryczne wzdłuż pręta wynosi zero z dokładnością obliczeń. Zostaje mały wpływ grubości, który 2.1 liczy i wyrównuje wymiarami.
+- Straty w stali: 0,007 dB przy 2,4 GHz i 0,018 dB przy 5,2 GHz.
+- Ten sam test dla każdej anteny z nośnikiem wykazał dwa błędy opisane w CHANGELOG.md: metalowy profil pod ósemkami i pary prętów obok siebie.
+- Kabel prowadzony wzdłuż nośnika zmienia SWR o najwyżej 0,03, a w QQ na 2,4 GHz do 0,3.
+
+## Co sprawdzono
+
+| Zakres | Test | Wynik |
+|---|---|---|
+| Teoria, metalowy nośnik wobec pełnej siatki, zapis, instalator, start środowiska, QFH, Wi-Fi | `python -m unittest discover -s testy` | 150 z 150 |
+| Każda antena w każdym proponowanym paśmie, z nośnikiem w symulacji | `sprawdz_katalog.py` | 109 projektów, 0 błędów, w tych samych 6 co w 2.0 SWR przekracza cel |
+| Każde złącze, miejsce, nośnik, materiał i gwint, zgodność nośnika w symulacji i w modelu | `sprawdz_konstrukcje.py` | 804 warianty, 0 błędów, 11 odmów z wyjaśnieniem |
+| Projekty zapisane prawdziwą wersją 1.3 i 2.0 | `sprawdz_zapis.py`, `sprawdz_okno.py` | otwierają się i przebudowują |
+| Projekt z 2.1 otwarty kodem 2.0 | ręcznie | czyta się i składa |
+| Prawdziwe okno, sześć paneli, dokumentacja | `sprawdz_okno.py` | bez błędów |
+| Paczka zainstalowana makrem, start środowiska | ręcznie | bez błędów |
+
+Brył QFH, helis, gwintów i stacji w rurze nie sprawdzano ponownie, bo ich kod się nie zmienił. Ich wyniki są w raporcie 2.0.
+
+## Czego nie sprawdzono
+
+- Pomiarów, wydruków, wpływu plastiku, śrub i masztu.
+- FreeCAD-a 1.0 i 1.1 z PySide2, Windowsa oraz twojego Flatpaka.
+
 # Raport testów 2.0
 
 27 grudnia 2026. Linux, FreeCAD 26.3.0, Python 3.12, PySide6, okno na wirtualnym ekranie.

@@ -2,10 +2,12 @@
 
 import json
 import unittest
-from math import sqrt
+from math import cos, pi, sin, sqrt
+
+import numpy as np
 
 from qfh_studio import katalog, konstrukcje as k
-from qfh_studio.konstrukcje import rf, teoria, zapis
+from qfh_studio.konstrukcje import nosnik, pola, rf, teoria, zapis
 from qfh_studio.konstrukcje.podstawy import ZRODLA, Przewod, fala
 from qfh_studio.konstrukcje.pretowe import NBS
 
@@ -127,6 +129,85 @@ class Kompletnosc(unittest.TestCase):
         self.assertEqual(w, r.start(p))
         tekst = teoria.strona(r, p, *k.policz(r, p))
         self.assertIn("bez zmian", tekst)
+
+
+def powierzchnia(walec, ile=6, krok=6.0):
+    """Ten sam nośnik jako siatka drutów na jego powierzchni: wzorzec dla szybkiego wzoru z `walce.py`."""
+    xs = np.linspace(walec.x1, walec.x2, round((walec.x2 - walec.x1) / krok) + 1)
+    obwod = [(walec.y + walec.r * cos(2 * pi * n / ile), walec.z + walec.r * sin(2 * pi * n / ile)) for n in range(ile)]
+    osie = [tuple((x, *q) for x in xs) for q in obwod]
+    osie += [((x, *obwod[n]), (x, *obwod[(n + 1) % ile])) for x in xs[1:] for n in range(ile)]
+    # Druty siatki mają razem taki sam obwód jak walec.
+    return Przewod("S", "nośnik", tuple(osie), 2 * walec.r / ile)
+
+
+class MetalowyNosnik(unittest.TestCase):
+    """Nośnik nie może prowadzić prądu wzdłuż osi, a jego grubość musi być policzona."""
+
+    def wymiary(self, klucz, dol, gora, **zmiany):
+        r = k.RODZINY[klucz]
+        p = k.uzupelnij(r, {"dol": dol, "gora": gora, **zmiany})
+        w, d = r.start(p), rf.DOPASOWANIA[r.DOPASOWANIA[0]]
+        return r, p, w, d, r.walce(p, w, d)
+
+    def test_wzor_zgadza_sie_z_siatka_powierzchni(self):
+        for klucz, dol, gora, zmiany in (("biquad_yagi", 2400, 2483.5, {"ile": 3}), ("moxon", 1240, 1300, {"nosnik": "rurka"}), ("qq", 2400, 2483.5, {"nosnik": "rurka", "boom": 6.0})):
+            r, p, w, d, walce = self.wymiary(klucz, dol, gora, **zmiany)
+            reflektor = rf.NIESKONCZONY if r.reflektor(p, w) else None
+            wzorzec = rf.Uklad([*r.przewody(p, w), *map(powierzchnia, walce)], p["f"], reflektor, 14)
+            szybki, bez = r.uklad(p, w, reflektor, 14, walce), r.uklad(p, w, reflektor, 14)
+            a, b, c = (r.punkt(u, p["f"], p, d) for u in (wzorzec, szybki, bez))
+            self.assertLess(abs(a.z - b.z), 0.35 * abs(a.z - c.z) + 0.3, klucz)
+            self.assertAlmostEqual(a.zysk, b.zysk, delta=0.05, msg=klucz)
+
+    def test_nie_ma_pola_wzdluz_nosnika(self):
+        """Najważniejszy warunek: w płaszczyźnie symetrii pole podłużne znika, więc pręt nie działa jak kolejny element."""
+        for klucz, dol, gora in (("biquad_yagi", 2400, 2483.5), ("yagi", 430, 440), ("moxon", 430, 440), ("qq", 430, 440), ("delta", 430, 440), ("dipol", 430, 440)):
+            for rodzaj in ("szpilka",) if klucz == "biquad_yagi" else ("szpilka", "profil"):
+                r, p, w, d, walce = self.wymiary(klucz, dol, gora, nosnik=rodzaj)
+                self.assertTrue(walce, (klucz, rodzaj))
+                u = r.uklad(p, w, rf.NIESKONCZONY if r.reflektor(p, w) else None, 22, walce)
+                podluzne, poprzeczne = self.pola_na_osi(u, p["f"])
+                self.assertLess(podluzne, 1e-6 * poprzeczne, (klucz, rodzaj))
+
+    @staticmethod
+    def pola_na_osi(u, f):
+        e = u.walce._pola(2 * pi * f / rf.C, u.walce.zrodla[0])[0]
+        if u.model.masa:
+            e = e - u.walce._pola(2 * pi * f / rf.C, u.walce.zrodla[1])[0]
+        wspolczynniki = np.linalg.lstsq(u.model.prad, u.prady(f)[:len(u.model.dl)], rcond=None)[0]
+        e = np.abs((e @ wspolczynniki).reshape(-1, 3))
+        return e[:, 2].max(), e[:, :2].max()
+
+    def test_pod_osemkami_nie_ma_metalu(self):
+        for rodzaj in ("profil", "rurka", "druk"):
+            r, p, w, d, walce = self.wymiary("biquad_yagi", 1240, 1300, nosnik=rodzaj, material_n="metal")
+            self.assertEqual(walce, ())
+            self.assertFalse(nosnik.nosnik(nosnik.Plan(r, p, w, d)).metalowy)
+
+    def test_strojenie_uwzglednia_nosnik(self):
+        r, p, w, d, o = policz("yagi", 863, 870)
+        self.assertLess(o.swr, 1.5)
+        self.assertGreater(o.bez_nosnika.z.imag, o.srodek.z.imag + 3)
+        self.assertIsNone(policz("yagi", 863, 870, material_n="izolator")[-1].bez_nosnika)
+        self.assertIn("Wpływ nośnika", teoria.strona(r, p, w, d, o))
+
+    def test_kiedy_liczyc_od_nowa(self):
+        r = k.RODZINY["yagi"]
+        p = k.uzupelnij(r, {"dol": 863, "gora": 870})
+        klucz = k.klucz_obliczen(r, p)
+        self.assertNotEqual(klucz, k.klucz_obliczen(r, {**p, "boom": 20.0}))
+        self.assertEqual(klucz, k.klucz_obliczen(r, {**p, "maszt_fi": 40.0}))
+        plastik = {**p, "material_n": "izolator"}
+        self.assertNotEqual(klucz, k.klucz_obliczen(r, plastik))
+        self.assertEqual(k.klucz_obliczen(r, plastik), k.klucz_obliczen(r, {**plastik, "boom": 20.0}))
+        self.assertLessEqual(set(pola.PRZY_METALU), set(pola.MECHANICZNE))
+
+    def test_projekt_z_wersji_2_0(self):
+        r, p, w, d, o = policz("yagi", 863, 870)
+        dane = json.loads(json.dumps(zapis.do_slownika(r, p, w, d, o)))
+        del dane["p"]["material_n"], dane["wynik"]["bez_nosnika"]
+        self.assertIn("starsza wersja programu", teoria.strona(*zapis.ze_slownika(dane)))
 
 
 class Zapis(unittest.TestCase):

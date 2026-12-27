@@ -117,6 +117,30 @@ def proba_zlacza(s):
     napisz("ZŁĄCZE OK")
 
 
+def proba_nosnika(s):
+    """Metal nie może trafić pod środek ósemek, a projekt z 2.0 po przebudowaniu dostaje nośnik policzony z anteną."""
+    stary = App.openDocument(str(DOM / "testy" / "dane" / "projekty_2_0.FCStd"))
+    for g in [o for o in stary.Objects if hasattr(o, "ProjektAnteny")]:
+        s.otworz(g)
+        zdarzenia()
+        assert "Nie udało" not in s.stan.text(), s.stan.text()
+        osemki = s.rodzina.KLUCZ == "biquad_yagi"
+        assert s.formularz.wiersze["material_n"].isHidden() == osemki
+        assert ("laminatu" if osemki else "starsza wersja") in s.tresc_teorii()
+        zbuduj(s)
+        assert (s.wynik[-1].bez_nosnika is None) == osemki
+        napisz("  ", g.Label, "->", s.stan.text()[:80])
+        if osemki:
+            s.formularz.ustaw({"nosnik": "szpilka"})
+            s.formularz.pokaz_zalezne()
+            assert not s.formularz.wiersze["material_n"].isHidden() and "ile_szpilek" not in s.formularz.wiersze
+            zbuduj(s)
+            assert s.wynik[-1].bez_nosnika and "środkiem ósemki" in s.tresc_teorii()
+    s._nowy()
+    App.closeDocument(stary.Name)
+    napisz("NOŚNIK OK")
+
+
 def proba_dokumentacji(s):
     from qfh_studio import dokumentacja
     for i in range(4):
@@ -185,7 +209,7 @@ def calosc():
         # Okienka powitalne zatrzymałyby próbę bez człowieka przed ekranem.
         App.ParamGet(panel_bazowy.PREFERENCJE).SetBool("Podpowiedzi", False)
         s = studio.pokaz()
-        for proba in (proba_katalogu, proba_podpowiedzi, proba_zlacza, proba_dokumentacji, proba_plikow, proba_dokowania):
+        for proba in (proba_katalogu, proba_podpowiedzi, proba_zlacza, proba_dokumentacji, proba_plikow, proba_nosnika, proba_dokowania):
             proba(s)
         napisz("OKNO OK")
     except Exception:

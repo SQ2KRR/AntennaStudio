@@ -3,7 +3,9 @@
 import re
 from html import escape
 
-from .podstawy import ZRODLA, Wzor
+from . import nosnik
+from .podstawy import ZRODLA, Wzor, fala
+from .rf import swr
 from .rodzina import linia_cwiercfalowa
 
 STYL = """<style>
@@ -62,19 +64,53 @@ def wzory_zasilania(p, d, wynik):
     return [*linia_cwiercfalowa(p, d, r), uzyta]
 
 
+# Dlaczego metal w tym miejscu nie prowadzi prądu wzdłuż nośnika.
+ZERO_POLA = {
+    "pod": "Elementy są poziome i symetryczne, a nośnik leży dokładnie pod ich środkami. W tej pionowej płaszczyźnie nie ma pola elektrycznego wzdłuż nośnika, więc nie płynie w nim prąd podłużny.",
+    "os": "Pętla jest zasilana w środku dolnego boku, a nośnik leży w pionowej płaszczyźnie symetrii. Nie ma tam pola elektrycznego wzdłuż nośnika, więc nie płynie w nim prąd podłużny.",
+    "osemki": "P1 i P2 leżą tak samo daleko nad i pod środkiem ósemki. Dlatego na wysokości środka, czyli tam, gdzie biegną pręty, nie ma pola elektrycznego wzdłuż pręta i nie płynie w nim prąd podłużny."}
+GRUBOSC = ("Zostaje grubość metalu: pole magnetyczne nie wchodzi do środka, więc indukcyjność elementów maleje, a nie rośnie. Stal zachowuje się tu jak każdy metal, "
+           "bo prąd płynie przy samej powierzchni. Ten wpływ jest policzony i wymiary są do niego dobrane.")
+TOLERANCJA = " Kilka milimetrów wyżej lub niżej to pole już jest: trzymaj pręty na wysokości środka z dokładnością do {:.1f} mm (λ/60)."
+IZOLUJE = "Nośnik nie przewodzi, więc symulacja go pomija. Nie zastępuj go metalem bez ponownego liczenia."
+POD_OSEMKAMI = "Nośnik biegnie pod środkiem ósemek, gdzie pole wzdłuż niego jest silne. Metal dałby tam SWR ok. 3 i 3 dB mniej zysku, dlatego użyj laminatu, PVC albo drewna."
+BEZ_NOSNIKA = "Ten projekt policzyła starsza wersja programu, która nie widziała metalowego nośnika. Kliknij „Zbuduj antenę”, żeby policzyć go na nowo."
+
+
+def _nosnik(rodzina, p, w, d, wynik):
+    """(opis, [klucz źródła], [Wzor], wiersze wyniku) albo None, gdy antena nie ma nośnika."""
+    n = nosnik.nosnik(nosnik.Plan(rodzina, p, w, d))
+    if not n:
+        return None
+    if not n.metalowy:
+        return POD_OSEMKAMI if rodzina.UKLAD_NOSNIKA == "osemki" and not n.szpilka else IZOLUJE, [], [], []
+    bez, s = wynik.bez_nosnika, wynik.srodek
+    if not bez:
+        return BEZ_NOSNIKA, [], [], []
+    opis = f"{ZERO_POLA[rodzina.UKLAD_NOSNIKA]} {GRUBOSC}"
+    if rodzina.UKLAD_NOSNIKA == "osemki":
+        opis += TOLERANCJA.format(fala(p["f"]) / 60)
+    rownanie = ("r = Ø / 2", f"{n.szer:g} / 2") if n.okragly else ("r = 0,58 · √(a · b)", f"0,58 · √({n.szer:g} · {n.wys:g})")
+    wzory = [Wzor("r", "promień walca o tym samym wpływie", *rownanie, n.promien_zastepczy, "mm", "walec")]
+    zrodla = ["vk2ku"] if rodzina.UKLAD_NOSNIKA == "pod" else ["plaszczyzna_h", "vk2ku"]
+    return opis, zrodla, wzory, [("Antena w środku pasma, te same druty bez nośnika", f"{zespolona(bez.z)} Ω, SWR {swr(bez.z_gniazda):.2f}, {bez.zysk:.1f} dBi"),
+                                 ("Z nośnikiem, tak jak w modelu", f"{zespolona(s.z)} Ω, SWR {s.swr:.2f}, {s.zysk:.1f} dBi")]
+
+
 def strona(rodzina, p, w=None, d=None, wynik=None):
     """Treść okna dla konstrukcji z tego pakietu. Przed obliczeniem pokazuje samą teorię."""
     warunki = f"Pasmo {p['dol']:g}-{p['gora']:g} MHz, środek {p['f']:g} MHz, przewodnik Ø {p['drut']:g} mm."
     if not wynik:
         return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, rodzina.wzory(p), rodzina.ZALOZENIA)
     opis = f"{d.nazwa}. Antena w środku pasma ma {zespolona(wynik.srodek.z)} Ω."
-    return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, rodzina.wzory(p), rodzina.ZALOZENIA, w, (opis, wzory_zasilania(p, d, wynik)), _wyniki(wynik))
+    return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, rodzina.wzory(p), rodzina.ZALOZENIA, w, (opis, wzory_zasilania(p, d, wynik)), _wyniki(wynik),
+                _nosnik(rodzina, p, w, d, wynik))
 
 
-def zloz(nazwa, opis, warunki, wzory, zalozenia, w=None, dopasowanie=None, wyniki=()):
+def zloz(nazwa, opis, warunki, wzory, zalozenia, w=None, dopasowanie=None, wyniki=(), nosnik_anteny=None):
     """Wspólny układ strony: wymiary, dopasowanie, wynik, zastrzeżenia, źródła.
 
-    `dopasowanie`: (zdanie, [Wzor]), `wyniki`: [(nazwa, wartość)].
+    `dopasowanie`: (zdanie, [Wzor]), `wyniki`: [(nazwa, wartość)], `nosnik_anteny`: wynik `_nosnik`.
     """
     numery = {}
     tresc = [STYL, f"<h2>{escape(nazwa)}</h2>", f"<p>{escape(opis)}</p>", f"<p>{escape(warunki)}</p>",
@@ -82,14 +118,24 @@ def zloz(nazwa, opis, warunki, wzory, zalozenia, w=None, dopasowanie=None, wynik
     if dopasowanie:
         zdanie, wzory_linii = dopasowanie
         tresc += ["<h3>Dopasowanie do 50 Ω</h3>", f"<p>{escape(zdanie)}</p>", tabela(wzory_linii, numery) if wzory_linii else ""]
+    if nosnik_anteny:
+        zdanie, zrodla, wzory_nosnika, wiersze = nosnik_anteny
+        odsylacze = " ".join(f"[{numery.setdefault(z, len(numery) + 1)}]" for z in zrodla)
+        tresc += ["<h3>Wpływ nośnika na antenę</h3>", f"<p>{escape(zdanie)} {odsylacze}</p>", tabela(wzory_nosnika, numery) if wzory_nosnika else "", _pary(wiersze)]
     if wyniki:
-        wiersze = "".join(f"<tr><td>{escape(a)}</td><td><b>{escape(c)}</b></td></tr>" for a, c in wyniki)
-        tresc.append(f"<h3>Wynik symulacji</h3><table cellspacing='0'>{wiersze}</table>")
+        tresc.append(f"<h3>Wynik symulacji</h3>{_pary(wyniki)}")
     else:
         tresc.append("<p>Kliknij „Zbuduj antenę”, a obok teorii pojawią się wymiary po symulacji.</p>")
     tresc += ["<h3>Dlaczego symulacja zmienia wzory</h3>", f"<p>{escape(DLACZEGO)}</p>", "<h3>Czego model nie obejmuje</h3>",
-              f"<p>{escape(zalozenia)} {escape(ZASTRZEZENIA)}</p>", "<h3>Źródła</h3>", _spis_zrodel(numery)]
-    return przecinki_w_tekscie("".join(tresc))
+              f"<p>{escape(zalozenia)} {escape(ZASTRZEZENIA)}</p>", "<h3>Źródła</h3>"]
+    # Źródła zostają bez zmian, bo kropka oddziela tam numery rozdziałów.
+    return przecinki_w_tekscie("".join(tresc)) + _spis_zrodel(numery)
+
+
+def _pary(wiersze):
+    if not wiersze:
+        return ""
+    return "<table cellspacing='0'>" + "".join(f"<tr><td>{escape(a)}</td><td><b>{escape(c)}</b></td></tr>" for a, c in wiersze) + "</table>"
 
 
 def przecinki_w_tekscie(html):
@@ -104,7 +150,7 @@ def zespolona(z):
 DLACZEGO = ("Wzory z literatury powstały dla konkretnej średnicy przewodu i jednej częstotliwości. Grubszy pręt rezonuje przy innej długości, "
             "a sąsiednie elementy się rozstrajają. Program liczy prądy w tych samych drutach metodą momentów (R. F. Harrington, 1968) "
             "i przesuwa tylko kilka wymiarów, tak żeby w całym paśmie zmieścić się w celu SWR.")
-ZASTRZEZENIA = ("Model nie widzi też plastiku uchwytów, strat w metalu, masztu ani kabla. Plastik zwykle obniża rezonans, "
+ZASTRZEZENIA = ("Model nie widzi też plastiku uchwytów, śrub, strat w metalu, masztu ani kabla. Plastik zwykle obniża rezonans, "
                 "dlatego ostatni krok to pomiar i „Skala wykonania”.")
 
 

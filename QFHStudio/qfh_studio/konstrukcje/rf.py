@@ -11,6 +11,7 @@ import numpy as np
 
 from ..symulacja import Model
 from .podstawy import C, fala
+from .walce import Walce
 
 GESTOSC = 22                # odcinków na długość fali
 IMPEDANCJA_PROZNI = 376.730
@@ -86,9 +87,9 @@ def _krata(boki, dlugosc_fali):
 
 
 class Uklad:
-    """Przewody z jednym lub kilkoma wejściami, z reflektorem albo bez."""
+    """Przewody z jednym lub kilkoma wejściami, z reflektorem albo bez. `walce` to metalowy nośnik."""
 
-    def __init__(self, przewody, f0, reflektor=None, gestosc=GESTOSC):
+    def __init__(self, przewody, f0, reflektor=None, gestosc=GESTOSC, walce=()):
         d = fala(f0)
         anteny, promienie = [], []
         zasilane = [p for p in przewody if p.port]
@@ -108,13 +109,20 @@ class Uklad:
             promienie += [promien] * len(krata)
         self.wejscia, self.znane = len(zasilane), {}
         self.model = Model(anteny, np.array(promienie), masa=reflektor == NIESKONCZONY)
+        self.walce = Walce(self.model, walce, d) if walce else None
 
     def _rozwiaz(self, f):
-        """Prądy odcinków przy 1 V kolejno na każdym wejściu. Macierz układu jest wspólna, więc liczymy ją raz."""
+        """Prądy odcinków przy 1 V kolejno na każdym wejściu, a za nimi momenty dipoli nośnika.
+
+        Macierz układu jest wspólna dla wszystkich wejść, więc liczymy ją raz.
+        """
         if f not in self.znane:
-            m = self.model
-            wejscia = m.prad[m.wejscia]
-            self.znane[f] = m.prad @ np.linalg.solve(m._macierz(2 * pi * f / C), wejscia.T)
+            m, k = self.model, 2 * pi * f / C
+            macierz, wynik = m._macierz(k), m.prad
+            if self.walce:
+                dodatek, momenty = self.walce.operatory(k)
+                macierz, wynik = macierz + dodatek, np.vstack([m.prad, momenty])
+            self.znane[f] = wynik @ np.linalg.solve(macierz, m.prad[m.wejscia].T)
         return self.znane[f]
 
     def admitancja(self, f):
@@ -130,9 +138,12 @@ class Uklad:
         w = _obrot(kierunek)
         w = w / np.linalg.norm(w)
         srodki = (m.a + m.b) / 2
-        e = (prady * np.exp(1j * k * (srodki @ w))) @ m.wektor
+        druty = prady[:len(srodki)]
+        e = (druty * np.exp(1j * k * (srodki @ w))) @ m.wektor
         if m.masa:
-            e = e - (prady * np.exp(1j * k * ((srodki * LUSTRO) @ w))) @ (m.wektor * LUSTRO)
+            e = e - (druty * np.exp(1j * k * ((srodki * LUSTRO) @ w))) @ (m.wektor * LUSTRO)
+        if self.walce:
+            e = e + self.walce.pole(k, prady[len(srodki):], w)
         e = e - (e @ w) * w
         return np.array([e[2], e[0], e[1]])
 
@@ -172,6 +183,7 @@ class Wynik:
     f0: float
     charakterystyka: tuple      # (kąty w stopniach, zysk) w płaszczyźnie poziomej
     zmiana_odbicia: float
+    bez_nosnika: object = None  # Punkt w środku pasma bez metalowego nośnika; None, gdy nośnika nie ma albo nie przewodzi
 
     @property
     def swr(self):

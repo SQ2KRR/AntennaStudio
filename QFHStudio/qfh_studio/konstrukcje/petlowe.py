@@ -1,8 +1,8 @@
 """Anteny z pętli jednej fali: Cubical Quad, Delta Loop i rodzina biquadów."""
 
-from math import sqrt
+from math import hypot, sqrt
 
-from .podstawy import STOPA, Pole, Przewod, Wzor, fala
+from .podstawy import STOPA, WISZACE, Pole, Przewod, Wzor, fala
 from .pretowe import SZCZELINA
 from .rodzina import Rodzina
 
@@ -27,7 +27,7 @@ def kwadrat(bok):
 
 class Quad(Rodzina):
     KLUCZ, NAZWA = "qq", "QQ (Cubical Quad)"
-    MIEJSCA, SREDNICA, ROZPORKI = ("wibrator", "koniec"), 0.004, True
+    MIEJSCA, SREDNICA, ROZPORKI, UKLAD_NOSNIKA = ("wibrator", "koniec"), 0.004, True, "os"
     NIESKALOWANE = ("k_R", "k_D", "k_a")
     OPIS = "Kwadratowe pętle o obwodzie jednej fali. Większy zysk niż Yagi o tej samej liczbie elementów."
     ZAKRES, PASMO = (28.0, 2600.0), 0.05
@@ -73,7 +73,7 @@ class Quad(Rodzina):
 
 class Delta(Rodzina):
     KLUCZ, NAZWA = "delta", "Delta Loop"
-    MIEJSCA, SREDNICA, ROZPORKI = ("wibrator", "koniec"), 0.004, True
+    MIEJSCA, SREDNICA, ROZPORKI, UKLAD_NOSNIKA = ("wibrator", "koniec"), 0.004, True, "os"
     NIESKALOWANE = ("k_R", "k_D", "k_a")
     OPIS = "Trójkątna pętla jednej fali, zasilana w środku podstawy. Dwukierunkowa, ok. 1 dB lepsza od dipola."
     ZAKRES, PASMO = (3.5, 1500.0), 0.06
@@ -99,6 +99,9 @@ class Delta(Rodzina):
         ramie = (w["obwod"] - a) / 2
         h = sqrt(ramie ** 2 - a ** 2 / 4)
         return [(a / 2, -h / 3), (0.0, 2 * h / 3), (-a / 2, -h / 3)]
+
+    def wisi(self, p, w):
+        return max(hypot(*x) for x in self.naroza(w)) > WISZACE
 
     def przewody(self, p, w):
         return [_petla("W", "pętla trójkątna", self.naroza(w), p["drut"], p["szcz"])]
@@ -187,7 +190,7 @@ class BiquadYagi(Biquad):
     KLUCZ, NAZWA = "biquad_yagi", "Biquad Yagi"
     OPIS = "Biquad z reflektorem i ósemkami-direktorami przed nim, 12-13 dBi. Wymiary z szablonu McNeila, zasilanie dostrojone."
     ZAKRES, PASMO = (1000.0, 6000.0), 0.05
-    NOSNIK, ROZPORKI, SREDNICA = "szpilka", False, 0.012
+    NOSNIK, UKLAD_NOSNIKA, ROZPORKI, SREDNICA = "szpilka", "osemki", False, 0.012
     DOPASOWANIA = ("wprost",)
     STROJONE = {"b_1": (0.02, 0.9, 1.12), "h": (0.1, 0.5, 1.9), "a_1": (0.1, 0.6, 1.8)}
     WAGA_ZYSKU, WAGA_TEORII = 0.12, 0.2

@@ -1,4 +1,4 @@
-# Generator Anten 2.0
+# Generator Anten 2.1
 
 Dodatek do FreeCAD-a. Wybierasz pasmo i antenę, a program liczy wymiary, dobiera je symulacją i buduje kompletny projekt:
 metal, uchwyty do druku 3D, nośnik, obejmę na maszt, złącze i rysunki. Dawniej nazywał się Antenna Studio, a wcześniej QFH Studio.
@@ -8,7 +8,7 @@ metal, uchwyty do druku 3D, nośnik, obejmę na maszt, złącze i rysunki. Dawni
 ## Co dostajesz dla każdej anteny
 - **Teoria i wzory…** • skąd jest każdy wymiar: wzór, podstawione liczby, źródło i wartość po symulacji.
 - **Złącze** • rodzaj, miejsce montażu, podgląd i przycisk, który pokazuje je w modelu.
-- **Nośnik i maszt** • gotowy profil o własnej szerokości i wysokości, gotowa rurka, nośnik drukowany albo pręty gwintowane z drukowanymi tulejkami.
+- **Nośnik i maszt** • gotowy profil o własnej szerokości i wysokości, gotowa rurka, nośnik drukowany albo pręty gwintowane z drukowanymi tulejkami. Metalowy nośnik jest policzony razem z anteną.
 - **Cztery rysunki** • złożenie z wykazem części, zasilanie wibratora, elementy do ucięcia, złącze z otworami.
 - **Pliki** • STL, 3MF, STEP, a w komplecie dokumentacji PDF, SVG, wykaz CSV i szablon blachy 1:1.
 
@@ -37,10 +37,10 @@ Lista w panelu pokazuje tylko anteny, które mają sens w wybranym paśmie. Pow�
 3. Wskaż ZIP i uruchom FreeCAD ponownie. Poprzednia wersja zostaje w kopii.
 
 Folder dodatku nadal nazywa się `QFHStudio`, bo do pakietu `qfh_studio` odwołują się zapisane projekty.
-Projekty z wersji 0.1-1.3 otwierają się bez zmiany wymiarów. Zrób kopię plików FCStd: starsza wersja nie odczyta projektów z 2.0.
+Projekty z wersji 0.1-1.3 otwierają się bez zmiany wymiarów. Zrób kopię plików FCStd: wersje 1.x nie odczytają nowych projektów. Między 2.0 i 2.1 pliki działają w obie strony.
 
 ## Czego program nie wie
-Symulacja liczy goły metal w powietrzu: bez plastiku, strat, masztu i kabla. Nie wykonano pomiarów radiowych ani wydruków próbnych tej wersji.
+Symulacja liczy goły metal w powietrzu, razem z metalowym nośnikiem, ale bez plastiku, śrub, strat, masztu i kabla. Nie wykonano pomiarów radiowych ani wydruków próbnych tej wersji.
 Zostaw zapas na elementach zasilanych, zmierz antenę i wpisz poprawkę w polu **Skala wykonania**.
 
 ## Dokumenty

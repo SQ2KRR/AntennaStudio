@@ -77,8 +77,10 @@ def montaz(q):
     if klucz in ("biquad", "double", "biquad_yagi"):
         kroki += ["Wywierć blachę według szablonu 1:1. Najpierw sprawdź linijką, czy wydruk szablonu ma dobrą skalę."]
         if klucz == "biquad_yagi" and n == "szpilka":
-            kroki += [f"Przełóż pręty M{q.p['szpilka_m']} przez blachę i skręć je nakrętkami od tyłu.",
+            kroki += [f"Przełóż pręty M{q.p['szpilka_m']} przez blachę i skręć je nakrętkami od tyłu. Mają iść dokładnie przez środki pętli: wyżej albo niżej stal psuje SWR.",
                       "Nakładaj na przemian tulejki i uchwyty, od blachy do przodu. Długość tulejki jest w jej nazwie.", "Na końcu nałóż podkładki i nakrętki. Dokręć tyle, żeby nic się nie obracało."]
+        elif klucz == "biquad_yagi":
+            kroki += ["Wsuń nośnik w kołnierz i blachę, potem nałóż uchwyty z ósemkami i dociśnij je wkrętami. Nośnik nie może być z metalu: pod środkiem ósemek zepsułby antenę."]
         else:
             kroki += ["Przykręć uchwyt ósemki do blachy i wciśnij drut w rowki. Zabezpiecz kroplą kleju."]
         kroki += ["Przykręć gniazdo, przylutuj kabel i dopiero wtedy przykręć wspornik masztu: zasłania dostęp do gniazda."]

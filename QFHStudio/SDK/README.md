@@ -8,9 +8,10 @@ Są dwie drogi. **Moduł API 1** dodaje część mechaniczną: wspornik, obejmę
 2. Metoda `wzory(p)` zwraca listę `Wzor`: symbol, wzór, podstawienie, wartość, klucz źródła. Źródło dopisz do `ZRODLA` w `podstawy.py`. Z tej listy powstaje okno teorii.
 3. Metoda `przewody(p, w)` zwraca listę `Przewod`. Te same osie liczy symulacja, rysują rysunki i wycina druk.
 4. `STROJONE` wymienia wymiary, które wolno poprawić, z granicami krotności. Im mniej, tym bliżej literatury.
-5. Dopisz klasę do `RODZINY` w `konstrukcje/__init__.py`, a w `montaz.py` funkcję `buduj_…`, która składa uchwyty, nośnik, gniazdo i kabel.
-6. Zdania o podłączeniu i składaniu dopisz w `opisy.py`.
-7. Uruchom `KONSTRUKCJE=klucz` z `testy/sprawdz_konstrukcje.py` i `testy/sprawdz_katalog.py`. Porównaj wynik z niezależnym programem albo publikacją i zapisz to w `ZRODLA.md`.
+5. Ustaw `UKLAD_NOSNIKA`. Metal może leżeć tylko tam, gdzie nie ma pola wzdłuż niego: sprawdza to test `test_nie_ma_pola_wzdluz_nosnika`, dopisz do niego nową antenę.
+6. Dopisz klasę do `RODZINY` w `konstrukcje/__init__.py`, a w `montaz.py` funkcję `buduj_…`, która składa uchwyty, nośnik, gniazdo i kabel.
+7. Zdania o podłączeniu i składaniu dopisz w `opisy.py`.
+8. Uruchom `KONSTRUKCJE=klucz` z `testy/sprawdz_konstrukcje.py` i `testy/sprawdz_katalog.py`. Porównaj wynik z niezależnym programem albo publikacją i zapisz to w `ZRODLA.md`.
 
 Rysunki, wykaz, eksport, dokumentacja, złącza i maszt są wspólne. Nie trzeba ich pisać.
 

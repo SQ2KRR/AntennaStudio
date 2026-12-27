@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import FreeCAD  # noqa: F401  uruchamia jądro CAD
 from qfh_studio import konstrukcje as k
-from qfh_studio.konstrukcje import rf
+from qfh_studio.konstrukcje import nosnik, rf
 
 PASMA = {"yagi": ((144, 146), (430, 440), (1290, 1300), (2400, 2483.5)), "qq": ((50, 51), (144, 146), (430, 440), (1290, 1300), (2400, 2483.5)),
          "moxon": ((50, 51), (144, 146), (430, 440), (1290, 1300)), "delta": ((14, 14.35), (144, 146), (430, 440), (1290, 1300)),
@@ -32,10 +32,12 @@ def warianty(rodzina, f):
     """Każde złącze z każdym miejscem i każdy nośnik, bez mnożenia wszystkiego przez wszystko."""
     pola = {x.klucz: x for x in k.pola_konstrukcji(rodzina, f)}
     yield {}
-    for nazwa in ("nosnik", "gniazdo", "miejsce", "ile_szpilek", "ile"):
+    for nazwa in ("nosnik", "material_n", "gniazdo", "miejsce", "ile_szpilek", "szpilka_m", "ile"):
         for wartosc, _ in pola[nazwa].opcje if nazwa in pola else ():
             zmiany = {nazwa: wartosc}
-            if nazwa == "ile_szpilek":
+            if nazwa in ("ile_szpilek", "szpilka_m"):
+                if "szpilka" not in dict(pola["nosnik"].opcje):
+                    continue
                 zmiany["nosnik"] = "szpilka"
             yield zmiany
     if "miejsce" in pola:
@@ -56,6 +58,14 @@ def kolizje(czesci):
             yield f"{a.nazwa} × {c.nazwa}: {wspolna:.3f} mm³"
 
 
+def rozjazd_nosnika(q):
+    """Metal policzony w symulacji musi stać w modelu w tym samym miejscu."""
+    osie = [c.ksztalt.BoundBox.Center for c in q.czesci if c.rodzaj == "nosnik" and ("Nośnik" in c.nazwa or "Pręt gwintowany" in c.nazwa)]
+    for x in nosnik.walce(nosnik.Plan(q.rodzina, q.p, q.w, q.dopasowanie)):
+        if not any(abs(o.y - x.y) < 0.01 and abs(o.z - x.z) < 0.01 for o in osie):
+            yield f"symulacja widzi nośnik w ({x.y:.1f}, {x.z:.1f}), a w modelu go tam nie ma"
+
+
 def sprawdz(rodzina, dol, gora, zmiany):
     p = k.uzupelnij(rodzina, {"dol": dol, "gora": gora, **zmiany})
     w = rodzina.start(p)
@@ -71,7 +81,7 @@ def sprawdz(rodzina, dol, gora, zmiany):
                 bledy.append(f"{c.nazwa} nie mieści się na stole: {r.XLength:.0f} × {r.YLength:.0f} × {r.ZLength:.0f}")
     if not any(c.rodzaj == "zlacze" for c in q.czesci) and p["gniazdo"] != "kabel" and not (rodzina.KLUCZ in ("dipol", "delta") and gora < 60):
         bledy.append("brak złącza w modelu")
-    return q, bledy + list(kolizje(q.czesci))
+    return q, bledy + list(rozjazd_nosnika(q)) + list(kolizje(q.czesci))
 
 
 if __name__ == "__main__":

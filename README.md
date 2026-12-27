@@ -1,14 +1,24 @@
-# Generator Anten 2.0
+# Generator Anten 2.1
 
-**Publiczne wydanie 2.0 • 27 grudnia 2026 r.**
+**Publiczne wydanie 2.1 • 27 grudnia 2026 r.**
 
 Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowywania części mechanicznych do druku 3D. Dawniej Antenna Studio i QFH Studio. Działa offline.
 
-![Panel Generatora Anten 2.0](QFHStudio/docs/obrazy/n1_panel.png)
+![Panel Generatora Anten 2.1](QFHStudio/docs/obrazy/n1_panel.png)
 
-[**Pobierz ZIP instalacyjny 2.0**](https://github.com/SQ2KRR/GeneratorAnten/raw/refs/heads/main/wydania/GeneratorAnten-2.0.zip) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
+[**Pobierz ZIP instalacyjny 2.1**](https://github.com/SQ2KRR/GeneratorAnten/raw/refs/heads/main/wydania/GeneratorAnten-2.1.zip) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
 
-## Co oferuje wersja 2.0
+## Nowości w 2.1
+
+- Symulacja uwzględnia metalowy nośnik i dobiera do niego wymiary w antenach z osobnym nośnikiem.
+- Dwa pręty w środkach pętli Biquad Yagi pozostają dopuszczalne w płaszczyźnie symetrii; profil pod ósemkami musi być nieprzewodzący.
+- Poprawiono układ par prętów w dipolu i Delcie, kolizje podkładek oraz grubych prętów.
+- Dodano wybór materiału nośnika i porównanie obliczeń z nośnikiem oraz bez niego.
+- Projekty 2.0 pozostają zgodne. Po otwarciu kliknij **Zbuduj antenę**, aby przeliczyć projekt.
+
+[Przykładowy raport teorii Biquad Yagi 2,4 GHz (PDF)](QFHStudio/docs/Biquad_Yagi_2400_MHz_teoria_2.1.pdf) · [Archiwalna paczka 2.0](wydania/GeneratorAnten-2.0.zip)
+
+## Co oferuje Generator Anten
 
 - Yagi-Uda, QQ, Moxon, Delta Loop, biquad, LPDA, dipol, GP, QFH, helisy i anteny Wi-Fi.
 - Wzory ze źródłami, dobór wymiarów i symulacje parametrów anteny.
@@ -29,7 +39,7 @@ Wyniki wykresów są obliczeniowe. Parametry rzeczywistej anteny wymagają pomia
 
 ## Instalacja
 
-Pobierz paczkę instalacyjną 2.0. Wypakuj z niej plik `QFHStudio/Instaluj.FCMacro`, uruchom w FreeCAD, wskaż ZIP i uruchom program ponownie. Alternatywnie rozpakuj archiwum i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
+Pobierz paczkę instalacyjną 2.1. Wypakuj z niej plik `QFHStudio/Instaluj.FCMacro`, uruchom w FreeCAD, wskaż ZIP i uruchom program ponownie. Alternatywnie rozpakuj archiwum i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
 
 Zachowano techniczną nazwę katalogu `QFHStudio` ze względu na zgodność zapisanych projektów. Po ponownym uruchomieniu FreeCAD wybierz **Generator Anten**.
 
@@ -62,7 +72,7 @@ A second real-world print from Antenna Studio: GNSS antenna former (GLONASS/RTK 
 
 ## Stan wydania
 
-Użytkownik potwierdził uruchomienie wersji 2.0 w FreeCAD 26.3. Wyniki RF są wynikami modelu obliczeniowego. Wpływ materiałów, kabli, otoczenia i montażu wymaga pomiarów fizycznych. Szczegóły w [raporcie testów](QFHStudio/RAPORT_TESTOW.md).
+Użytkownik potwierdził uruchomienie wersji 2.0 w FreeCAD 26.3. Raport dostarczonej wersji 2.1 opisuje 150 testów jednostkowych, 109 projektów anten oraz 804 warianty konstrukcyjne. Wersja 2.1 nie została jeszcze potwierdzona na komputerze użytkownika. Wyniki RF są wynikami modelu obliczeniowego. Wpływ materiałów, kabli, otoczenia i montażu wymaga pomiarów fizycznych. Szczegóły w [raporcie testów](QFHStudio/RAPORT_TESTOW.md).
 
 [Dokumentacja i lista anten](QFHStudio/README.md) · [Stacja w rurze](QFHStudio/docs/STACJA_BS.pdf) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek)
 

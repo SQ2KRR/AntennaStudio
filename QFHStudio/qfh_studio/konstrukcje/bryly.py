@@ -10,16 +10,15 @@ import FreeCAD as App
 import Part
 
 from ..montaz.bryly import zloz
+from . import nosnik
+from .nosnik import NAKRETKI, SCIANKA, TYL_SKRZYNKI
 
 V = App.Vector
 X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
 
 # Wkręt 2 × 10 w otworze 1,8 mm trzyma w wydruku najlepiej; M3 × 10 sam nacina otwór 2,6 mm.
 PILOT_2, PRZELOT_2, PILOT_3, PRZELOT_3 = 1.8, 2.3, 2.6, 3.4
-SCIANKA = 3.0
-TYL_SKRZYNKI = 6.0      # w nią wchodzą wkręty kołnierza gniazda
 POKRYWA = 2.5
-NAKRETKI = {3: (5.5, 2.4), 4: (7.0, 3.2), 5: (8.0, 4.7), 6: (10.0, 5.2), 8: (13.0, 6.8)}    # na płasko, wysokość
 
 
 @dataclass(frozen=True)
@@ -97,39 +96,8 @@ def rowek(osie, r, x_przod):
 
 # --- Nośnik --------------------------------------------------------------
 
-class Nosnik:
-    """Rurka, profil albo szpilki. (y, z) to położenie osi względem środka elementów."""
-
-    def __init__(self, p, z=0.0, rozstaw_szpilek=None):
-        self.rodzaj, self.luz, self.z = p["nosnik"], p["luz"], z
-        self.szpilka = self.rodzaj == "szpilka"
-        self.sruba = int(p["szpilka_m"])
-        if self.szpilka:
-            self.szer = self.wys = float(self.sruba)
-            pol = (self.sruba + 7.0) / 2 if rozstaw_szpilek is None else rozstaw_szpilek / 2
-            self.osie = ((pol, z), (-pol, z)) if int(p["ile_szpilek"]) == 2 or rozstaw_szpilek else ((0.0, z),)
-        else:
-            self.szer = p["boom"]
-            self.wys = p["boom"] if self.rodzaj == "rurka" else p["wys"]
-            self.osie = ((0.0, z),)
-        self.scianka = p["scianka_n"] if self.rodzaj == "druk" else 0.0
-
-    @property
-    def okragly(self):
-        return self.rodzaj in ("rurka", "szpilka")
-
-    @property
-    def polowa(self):
-        """Pół szerokości razem ze ścianką uchwytu."""
-        return max(abs(y) for y, _ in self.osie) + self.szer / 2 + SCIANKA
-
-    @property
-    def gora(self):
-        return self.z + self.wys / 2
-
-    @property
-    def dol(self):
-        return self.z - self.wys / 2
+class Nosnik(nosnik.Nosnik):
+    """Wymiary z `nosnik.py` zamienione w bryły."""
 
     def ksztalty(self, x1, x2, powieksz=0.0):
         """Przekrój wyciągnięty wzdłuż X, powiększony z każdej strony."""
@@ -139,8 +107,8 @@ class Nosnik:
 
     def tuleja(self, x1, x2):
         """Obejmujący materiał uchwytu."""
-        if self.szpilka and len(self.osie) == 2 and abs(self.osie[0][0]) < self.szer + 2 * SCIANKA:
-            return [srodkowy((x1, x2), 0, self.z, 2 * self.polowa, self.szer + 2 * SCIANKA)]
+        if self.w_pionie:
+            return [srodkowy((x1, x2), 0, self.z, 2 * self.polowa, self.wys + 2 * SCIANKA)]
         return self.ksztalty(x1, x2, SCIANKA)
 
     def otwor(self, x1, x2):
@@ -218,35 +186,8 @@ def wkrety_gniazda(g, x, y=0.0, z=0.0):
 
 # --- Skrzynka zasilania --------------------------------------------------
 
-@dataclass(frozen=True)
-class Skrzynka:
-    """Puszka przy przerwie P1-P2 w poziomym odcinku drutu. Przód ma w płaszczyźnie `przod`."""
-    x: float                # oś drutu
-    z: float
-    d: float
-    r: float                # promień rowka
-    szcz: float
-    chwyt: float
-    gniazdo: object         # Gniazdo albo None
-    kabel: float            # średnica przewodu, gdy gniazdo jest gdzie indziej
-
-    @property
-    def przod(self):
-        return self.x + self.d / 2
-
-    @property
-    def tyl(self):
-        return self.przod - max(self.d / 2 + self.r + 7, 10.0) - TYL_SKRZYNKI
-
-    @property
-    def pol_nakretki(self):
-        """Tyle wolnego miejsca od osi potrzebuje nakrętka gniazda, żeby dało się ją obrócić."""
-        return self.gniazdo.klucz_nakretki / sqrt(3) + 0.6 if self.gniazdo and self.gniazdo.na_nakretke else 0.0
-
-    @property
-    def pol_z(self):
-        nakretka = self.pol_nakretki + 6.4 if self.pol_nakretki else 0.0
-        return max((self.gniazdo.obrys if self.gniazdo else self.kabel + 6) / 2 + 1.5, self.r + 7.0, nakretka)
+class Skrzynka(nosnik.Skrzynka):
+    """Puszka z `nosnik.py` zamieniona w bryły."""
 
     @property
     def pol_wneki(self):
@@ -324,7 +265,7 @@ def nakretki(n, x, strona):
     for y, z in n.osie:
         a, b = sorted((x, x + strona * 1.0))
         c, d = sorted((x + strona * 1.0, x + strona * (1.0 + wysokosc)))
-        lista.append(wzdluz_x(na_plasko * 0.62, a, b, y, z).cut(wzdluz_x(n.szer / 2 + 0.2, a - 1, b + 1, y, z)))
+        lista.append(wzdluz_x(n.promien_podkladki, a, b, y, z).cut(wzdluz_x(n.szer / 2 + 0.2, a - 1, b + 1, y, z)))
         lista.append(szesciokat(na_plasko, c, d, y, z).cut(wzdluz_x(n.szer / 2, c - 1, d + 1, y, z)))
     return lista
 

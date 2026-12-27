@@ -1,3 +1,20 @@
+# Historia zmian • 2.1
+
+27 grudnia 2026. Zmienia się tylko druga cyfra, bo pliki działają w obie strony między 2.0 i 2.1.
+
+## Poprawione błędy
+- **Metalowy profil lub rurka pod środkiem Biquad Yagi.** Wersja 2.0 na to pozwalała, a SWR rósł wtedy do ok. 3 i zysk spadał o ok. 3 dB. Teraz ten nośnik ma opis „laminat, PVC albo drewno, nie metal”.
+- **Dwa metalowe pręty obok siebie** działały jak linia dwuprzewodowa. W Delcie na 23 cm podnosiły SWR z 1,31 do 2,84, a w dipolu na 2,4 GHz z 1,51 do 2,33. Teraz stoją jeden nad drugim, w płaszczyźnie symetrii.
+- **Symulacja nie widziała metalowego nośnika.** Teraz liczy go razem z drutami i dobiera do niego wymiary, we wszystkich antenach z nośnikiem.
+- Podkładki dwóch prętów M8 zachodziły na siebie.
+- Za grube pręty przy 5 GHz i w małej Delcie wchodziły w śruby gniazda albo pokrywę skrzynki. Teraz program odmawia i mówi, co zmienić.
+
+## Nowe
+- Pole **Materiał nośnika**: metal albo materiał, który nie przewodzi.
+- W oknie **Teoria i wzory** część „Wpływ nośnika na antenę”: dlaczego metal może tam być, wzór, źródła i porównanie z nośnikiem i bez.
+
+Projekt z 2.0 po otwarciu wygląda jak dawniej. Kliknij **Zbuduj antenę**, żeby policzyć go z nośnikiem.
+
 # Historia zmian • 2.0
 
 27 grudnia 2026. Numer główny rośnie, bo zmienia się obsługa, a projektów z 2.0 nie odczyta starsza wersja. Projekty z 0.1-1.3 nadal się otwierają, bez zmiany wymiarów.

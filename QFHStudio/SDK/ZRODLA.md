@@ -14,7 +14,7 @@ Pełne wzory z podstawionymi liczbami pokazuje w programie okno **Teoria i wzory
 
 | Antena | Skąd wymiary | Co poprawia symulacja i czego trzeba pilnować |
 |---|---|---|
-| Yagi-Uda | P. P. Viezbicke, NBS TN 688 (1976), tabela 1. Średnica przeliczona przez reaktancję elementu | Długość wibratora, odstęp reflektora i direktorów, pierwszy direktor. Program nie kompensuje wpływu metalowego nośnika: uchwyty izolują pręty i trzymają je nad nim |
+| Yagi-Uda | P. P. Viezbicke, NBS TN 688 (1976), tabela 1. Średnica przeliczona przez reaktancję elementu | Długość wibratora, odstęp reflektora i direktorów, pierwszy direktor. Metalowy nośnik pod prętami jest policzony razem z anteną |
 | QQ | ARRL Antenna Book, rozdz. 12: 1005/f, 1030/f, 975/f stopy | Obwody ramek i rozstaw. Powyżej VHF to przeniesienie w skali |
 | Moxon | L. B. Cebik (W4RNL), równania regresji A-D z programu MoxGen | Długość ramy i szczelina końców |
 | Delta Loop | NVARC Signal, marzec 2026, s. 16: obwód 1005/f stopy | Obwód i kształt trójkąta. Na KF antena wisi na linkach, a wysokość nad ziemią nie jest liczona |
@@ -34,6 +34,22 @@ Pełne wzory z podstawionymi liczbami pokazuje w programie okno **Teoria i wzory
 Linia λ/4 zamienia opór R na Zt² / R, więc Zt = √(50 · R). Jeden kabel 75 Ω pasuje do ok. 112 Ω, dwa równolegle (37,5 Ω) do ok. 28 Ω według metody DK7ZB.
 Długość to VF · λ / 4. Współczynnik VF różni się między kablami tego samego typu: wpisz wartość z karty swojego kabla.
 
+## Metalowy nośnik
+
+Prąd wzdłuż nośnika nie płynie, gdy nośnik leży w płaszczyźnie symetrii, w której znika podłużne pole elektryczne (przewodniki w płaszczyźnie H pętli: US 6333717).
+Zostaje grubość. Walec o promieniu r zastępują dipole na jednostkę długości: elektryczny 2π·ε0·r²·E⊥ oraz magnetyczne -π·r²·H∥ i -2π·r²·H⊥.
+Profil a × b ma r = 0,58·√(a·b). Znak zgadza się z pomiarami G. Fletchera (VK2KU): metal zmniejsza indukcyjność elementu.
+
+| Antena, nośnik | Bez nośnika | Wzór z programu | Pełna siatka powierzchni |
+|---|---|---|---|
+| Biquad Yagi 2,4 GHz, 2 × Ø4 | 41,6 - j3,1 Ω | 39,8 - j5,0 Ω | 39,9 - j4,8 Ω |
+| Biquad Yagi 2,4 GHz, 2 × Ø10 | 41,6 - j3,1 Ω | 31,7 - j14,2 Ω | 32,8 - j10,8 Ω |
+| Yagi 23 cm, rurka Ø10 pod prętami | 40,5 - j8,0 Ω | 40,1 - j13,1 Ω | 40,1 - j12,9 Ω |
+| Moxon 23 cm, rurka Ø10 | 51,0 + j1,6 Ω | 47,7 - j2,1 Ω | 47,6 - j2,1 Ω |
+
+NEC2 z tą samą siatką daje taki sam kierunek i wielkość zmian: przy 2 × Ø4 z 38,8 + j4,9 na 37,0 + j3,0 Ω.
+Wzór przestaje być dokładny, gdy nośnik ma ponad λ/10 grubości. Straty w stalowych prętach Biquad Yagi wynoszą ok. 0,01-0,02 dB.
+
 ## Liczby kontrolne w testach
 
 | Sprawdzenie | Oczekiwane | Źródło |
@@ -47,5 +63,5 @@ Długość to VF · λ / 4. Współczynnik VF różni się między kablami tego 
 
 ## Czego program nie liczy
 
-Plastiku, strat w metalu, masztu, ziemi, kabla ani wytrzymałości. Uchwyty, obejmy i tulejki to własne konstrukcje bez analizy MES.
+Plastiku, śrub, strat w metalu, masztu, ziemi, kabla ani wytrzymałości. Uchwyty, obejmy i tulejki to własne konstrukcje bez analizy MES.
 Wymiary gniazd pochodzą z rysunków producentów, a przed wierceniem trzeba je sprawdzić suwmiarką. Nie użyto cudzych plików STL.

@@ -258,9 +258,9 @@ class Studio(PanelBazowy):
 
     def _zbuduj_konstrukcje(self):
         rodzina, p = self.rodzina, self.ustawienia_anteny()
-        klucz = (rodzina.KLUCZ, tuple(sorted((k, v) for k, v in p.items() if k not in pola.MECHANICZNE)))
+        klucz = konstrukcje.klucz_obliczen(rodzina, p)
         if klucz == self.klucz_rf and self.wynik:
-            # Zmiana złącza, uchwytów albo masztu nie rusza drutów, więc nie ma czego liczyć od nowa.
+            # Zmieniły się tylko części, które nie wpływają na prądy, więc nie ma czego liczyć od nowa.
             gotowe = self.wynik[2:]
             self.uruchom(lambda postep: gotowe, "Składam model…", lambda wynik: self._zapisz_konstrukcje(rodzina, p, wynik, klucz))
             return

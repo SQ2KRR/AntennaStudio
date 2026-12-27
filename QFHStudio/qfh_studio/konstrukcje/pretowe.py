@@ -1,12 +1,13 @@
 """Anteny z prostych prętów i drutów: dipol, ground plane, Yagi, Yagi krzyżowa, Moxon i LPDA."""
 
+from dataclasses import replace
 from functools import lru_cache
 from math import cos, cosh, inf, log, log10, nan, pi, radians, sin, sqrt, tan
 
 import numpy as np
 
 from . import rf
-from .podstawy import STOPA, Pole, Przewod, Wzor, fala
+from .podstawy import STOPA, WISZACE, Pole, Przewod, Wzor, fala
 from .rodzina import Rodzina
 
 SZCZELINA = Pole("szcz", "Szczelina zasilania", 5.0, "Odstęp między końcami P1 i P2 w osi przewodu. Tu lutujesz kabel.", "mm", 1.0, 40.0,
@@ -44,6 +45,9 @@ class Dipol(Rodzina):
         return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {f:g}", d, "mm", "fala"),
                 Wzor("L", "dipol od końca do końca", "L = 468 · 304,8 / f", f"468 · 304,8 / {f:g}", 468 * STOPA / f, "mm", "arrl_dipol", "l_W"),
                 Wzor("R", "rezystancja prostego dipola w rezonansie", "R ≈ 73", "wartość teoretyczna cienkiego drutu", 73.0, "Ω", "monopol")]
+
+    def wisi(self, p, w):
+        return w["l_W"] / 2 > WISZACE
 
     def przewody(self, p, w):
         return [ramiona("W", "dipol", 0.0, w["l_W"], p["szcz"], p["drut"], radians((180 - p["kat"]) / 2))]
@@ -123,8 +127,8 @@ class Yagi(Rodzina):
     DOPASOWANIA = ("l2x75", "wprost")
     STROJONE = {"l_W": (0.02, 0.85, 1.12), "a_R": (0.08, 0.7, 1.5), "a_D": (0.08, 0.5, 1.4), "l_D1": (0.01, 0.94, 1.02)}
     WAGA_ZYSKU, WAGA_TYLU = 0.25, 0.015
-    ZALOZENIA = ("Pręty leżą na izolatorach ponad nośnikiem. Metalowy nośnik skraca elektrycznie elementy: NBS podaje poprawkę ok. 0,005 λ "
-                 "dla przekroju 0,0085 λ przechodzącego przez element; przy izolatorach jest mniejsza i trzeba ją sprawdzić pomiarem.")
+    ZALOZENIA = ("Pręty leżą na izolatorach ponad nośnikiem i nie dotykają go. Poprawki NBS dla elementów przechodzących przez nośnik tu nie dotyczą, "
+                 "bo wpływ metalu pod prętami jest policzony razem z anteną.")
 
     def pola(self):
         return (Pole("ile", "Liczba elementów", 3, "Gotowe układy z tabeli NBS TN 688. Więcej elementów to dłuższy nośnik i węższe pasmo.", opcje=tuple(
@@ -198,6 +202,14 @@ class YagiKrzyzowa(Yagi):
         wibratory = [x for x in poziome + pionowe if x.port]
         return wibratory + [x for x in poziome + pionowe if not x.port]
 
+    def przewody_przy_nosniku(self, p, w, walce):
+        """Pionowe elementy stoją z boku nośnika, tak samo daleko od jego osi jak poziome nad nim."""
+        przewody = self.przewody(p, w)
+        if not walce:
+            return przewody
+        z = walce[0].z
+        return [_obok(x, z) if x.znak.endswith("v") else x for x in przewody]
+
     def napiecia(self, p):
         # Przód pionowej Yagi widzi falę poziomej opóźnioną o 90°. O skrętności decyduje znak napięcia.
         return (1.0, -1.0 if p["skretnosc"] == "RHCP" else 1.0)
@@ -227,6 +239,12 @@ def _pionowo(x):
     def w(q):
         return q[0], -q[2], q[1]
     return Przewod(x.znak + "v", x.nazwa + " (pion)", tuple(tuple(w(q) for q in os) for os in x.osie), x.srednica, tuple(w(q) for q in x.port))
+
+
+def _obok(x, z):
+    def w(q):
+        return q[0], q[1] + z, q[2] + z
+    return replace(x, osie=tuple(tuple(w(q) for q in os) for os in x.osie), port=tuple(w(q) for q in x.port))
 
 
 # --- Moxon ---------------------------------------------------------------
@@ -363,7 +381,7 @@ class Lpda(Rodzina):
         u = np.linalg.solve(y, prad)
         return complex(u[0]), u * [(-1) ** n for n in range(len(x))]
 
-    def uklad(self, p, w, reflektor=None, gestosc=rf.GESTOSC):
+    def uklad(self, p, w, reflektor=None, gestosc=rf.GESTOSC, walce=()):
         # Strojenie zmienia tylko linię, a dipole zostają te same, więc ich macierze można zachować.
         klucz = tuple(p[k] for k in ("f", "tau", "sigma", "drut")) + (w["L1"], w["N"], gestosc)
         if getattr(self, "_klucz", None) != klucz:

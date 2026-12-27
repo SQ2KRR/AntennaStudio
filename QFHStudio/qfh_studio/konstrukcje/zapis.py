@@ -13,7 +13,7 @@ DAWNE_POLA = {"drut": "drut", "luz": "luz", "szcz": "szcz", "boom": "boom", "wys
 def do_slownika(rodzina, p, w, d, o):
     return {"id": rodzina.KLUCZ, "silnik": SILNIK, "p": p, "w": w, "dopasowanie": d.klucz,
             "wynik": {"skan": [_z_punktu(x) for x in o.skan], "charakterystyka": [list(x) for x in o.charakterystyka],
-                      "zmiana_odbicia": o.zmiana_odbicia}}
+                      "zmiana_odbicia": o.zmiana_odbicia, "bez_nosnika": o.bez_nosnika and _z_punktu(o.bez_nosnika)}}
 
 
 def ze_slownika(dane):
@@ -21,7 +21,8 @@ def ze_slownika(dane):
     p, d, zapis = dane["p"], rf.DOPASOWANIA[dane["dopasowanie"]], dane["wynik"]
     skan = tuple(_na_punkt(x) for x in zapis["skan"])
     pasmo = tuple(x for x in skan if p["dol"] - 1e-6 <= x.f <= p["gora"] + 1e-6)
-    wynik = rf.Wynik(skan, pasmo, d, p["f"], tuple(tuple(x) for x in zapis["charakterystyka"]), zapis["zmiana_odbicia"])
+    wynik = rf.Wynik(skan, pasmo, d, p["f"], tuple(tuple(x) for x in zapis["charakterystyka"]), zapis["zmiana_odbicia"],
+                     _na_punkt(zapis["bez_nosnika"]) if zapis.get("bez_nosnika") else None)
     return RODZINY[dane["id"]], p, dane["w"], d, wynik
 
 

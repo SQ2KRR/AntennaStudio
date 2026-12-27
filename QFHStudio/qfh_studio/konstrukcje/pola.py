@@ -17,9 +17,11 @@ MIEJSCA = {
 
 
 # Ustawienia, które nie zmieniają prądów w drutach. Po ich zmianie wystarczy złożyć model od nowa.
-MECHANICZNE = ("gniazdo", "miejsce", "kabel", "luz", "skala", "nosnik", "boom", "wys", "scianka_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi", "x", "y", "z")
+MECHANICZNE = ("gniazdo", "miejsce", "kabel", "luz", "skala", "nosnik", "material_n", "boom", "wys", "scianka_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi", "x", "y", "z")
+# Metalowy nośnik zmienia prądy, a od gniazda i kabla zależy, jak nisko pod elementami leży.
+PRZY_METALU = ("nosnik", "boom", "wys", "szpilka_m", "ile_szpilek", "gniazdo", "miejsce", "kabel")
 # To, co leży w warsztacie i powtarza się z projektu na projekt.
-MATERIALY = ("drut", "luz", "gniazdo", "kabel", "linia", "nosnik", "boom", "wys", "scianka_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi")
+MATERIALY = ("drut", "luz", "gniazdo", "kabel", "linia", "nosnik", "material_n", "boom", "wys", "scianka_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi")
 
 
 def domyslna_srednica(f, cel=0.006):
@@ -75,6 +77,9 @@ def pola_nosnika(f, rodzaj="profil", rozporki=False):
     szpilka = ("nosnik", ("szpilka",))
     lista = [
         Pole("nosnik", "Nośnik (boom)", rodzaj, "Na czym siedzą elementy. Uchwyty dopasują się do wybranego przekroju.", grupa=NOSNIK, opcje=NOSNIKI),
+        Pole("material_n", "Materiał nośnika", "metal", "Metal zmienia pracę anteny, więc symulacja liczy go razem z drutami i poprawia wymiary.", grupa=NOSNIK,
+             opcje=(("metal", "Metal: stal, aluminium, mosiądz"), ("izolator", "Nie przewodzi: laminat, PVC, poliamid, drewno")),
+             gdy=("nosnik", ("profil", "rurka", "szpilka"))),
         Pole("boom", "Szerokość profilu albo średnica rurki", bok, "Wymiar zewnętrzny. Dla rurki to jej średnica.", "mm", 5.0, 60.0, NOSNIK,
              gdy=("nosnik", ("profil", "rurka", "druk"))),
         Pole("wys", "Wysokość profilu", bok, "Wymiar pionowy profilu, niezależny od szerokości.", "mm", 5.0, 60.0, NOSNIK,
@@ -83,7 +88,7 @@ def pola_nosnika(f, rodzaj="profil", rozporki=False):
              gdy=("nosnik", ("druk",))),
         Pole("szpilka_m", "Gwint pręta", 3 if f > 4000 else 4 if f > 1000 else 6, "Pręt M3-M8 z marketu. Drukowane tulejki mają otwór większy o luz.", grupa=NOSNIK, gdy=szpilka,
              opcje=tuple((m, f"M{m}") for m in (3, 4, 5, 6, 8))),
-        Pole("ile_szpilek", "Liczba prętów", 2, "Dwa pręty nie pozwalają elementom się obracać.", grupa=NOSNIK, gdy=szpilka,
+        Pole("ile_szpilek", "Liczba prętów", 2, "Dwa pręty stoją jeden nad drugim i nie pozwalają elementom się obracać. Obok siebie wpadałyby w rezonans.", grupa=NOSNIK, gdy=szpilka,
              opcje=((2, "Dwa pręty"), (1, "Jeden pręt"))),
     ]
     if rozporki:

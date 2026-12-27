@@ -1,4 +1,4 @@
-# Generator Anten 2.0
+# Generator Anten 2.1
 
 ## 1. Instalacja i aktualizacja
 
@@ -32,7 +32,7 @@ Przed aktualizacją zrób kopię plików FCStd: starsza wersja nie przeczyta now
 
 QFH, helisa i anteny Wi-Fi mają osobny edytor. Otwiera go przycisk **Ustawienia anteny…**.
 
-- Zmiana złącza, nośnika albo masztu nie zmienia prądów w antenie, więc model składa się od nowa bez liczenia.
+- Zmiana masztu albo luzu nie zmienia prądów w antenie, więc model składa się od nowa bez liczenia. Zmiana metalowego nośnika uruchamia symulację.
 - **Skala wykonania** to poprawka po pomiarze: zmierzony rezonans podzielony przez projektowany.
 - **Zachowaj moje materiały…** zapamiętuje drut, nośnik, złącze i maszt, które masz w warsztacie.
 - Zapisany projekt otwiera dwuklik na grupie w drzewie. Projekty z wersji 1.x też, bez zmiany wymiarów.
@@ -78,7 +78,30 @@ SMA i RP-SMA mają ten sam gwint, ale inny styk. Skręcą się ze sobą i nie za
 | Gotowy profil, własna szerokość i wysokość | uchwyty nasuwane na profil kwadratowy albo prostokątny, dociskane wkrętami 2 × 10 od spodu |
 | Gotowa rurka okrągła | te same uchwyty z okrągłym otworem o wpisanej średnicy |
 | Nośnik drukowany | odcinki mieszczące się na drukarce i łączniki |
-| Pręty gwintowane i drukowane tulejki | dwa pręty M3-M8 albo jeden, tulejki o długości równej odstępom, nakrętki na końcach |
+| Pręty gwintowane i drukowane tulejki | dwa pręty M3-M8 jeden nad drugim albo jeden, tulejki o długości równej odstępom, nakrętki na końcach |
+
+### Czy metalowy nośnik psuje antenę
+To zależy od miejsca. Program stawia metal tylko w płaszczyźnie symetrii anteny, bo nie ma tam pola elektrycznego wzdłuż nośnika i pręt nie działa jak kolejny element.
+Zostaje wpływ grubości: metal wypiera pole magnetyczne, więc indukcyjność elementów trochę maleje. Symulacja to liczy i poprawia wymiary.
+
+Biquad Yagi na 2,4 GHz, te same druty, pręty M4:
+
+| Gdzie jest pręt | SWR w paśmie | Zysk |
+|---|---|---|
+| bez prętów | 1,62 | 13,0 dBi |
+| dwa pręty w środku pętli, tak jak w programie | 1,68 | 13,0 dBi |
+| te same pręty 2 mm wyżej | 1,70 | 13,0 dBi |
+| te same pręty 6 mm wyżej | 2,46 | 13,0 dBi |
+| jeden pręt 4 mm nad środkiem ósemek | 2,20 | 12,6 dBi |
+| jeden pręt 6-10 mm nad środkiem ósemek | 3,7 | 10,5-11,4 dBi |
+| metalowy profil 10 × 10 mm pod środkiem ósemek | 2,73 | 9,5 dBi |
+
+Wiersze z przesuniętym prętem nie zawierają małego wpływu grubości, który dolicza się dodatkowo.
+
+- W Biquad Yagi pręty przechodzą przez środki pętli i mogą być stalowe. Trzymaj je na wysokości środka z dokładnością do ok. λ/60, czyli 2 mm przy 2,4 GHz.
+- Profil albo rurka pod środkiem ósemek musi być z laminatu, PVC albo drewna.
+- Dokładnie między pętlami, w środku ósemki, metal też by nie przeszkadzał, ale jest tam szczelina P1-P2 i kabel.
+- W polu **Materiał nośnika** wybierz, co masz. Dla materiału, który nie przewodzi, symulacja pomija nośnik.
 
 **Obejma na maszt** to dwuczęściowy zacisk na pionową rurę. Przy antenach z reflektorem wspornik przykręca się do blachy.
 **Luz pasowania** dotyczy całej średnicy otworu. Wydrukuj najpierw jeden uchwyt i sprawdź go.

@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from . import petlowe, pola, pretowe
+from . import nosnik, petlowe, pola, pretowe
 from .podstawy import Pole, fala
 from .zlacza import GNIAZDA, LINIE_75, domyslna_linia
 
@@ -37,18 +37,31 @@ def pola_konstrukcji(rodzina, f):
         lista = [replace(x, domyslna=max(d for d in pola.SREDNICE if d <= min(najgrubszy, x.domyslna))) if x.klucz == "drut" else x for x in lista]
     lista += zlacza
     if rodzina.NOSNIK:
-        lista += _bez_szpilek(rodzina, pola.pola_nosnika(f, rodzina.NOSNIK, rodzina.ROZPORKI))
+        lista += _nosnik_rodziny(rodzina, pola.pola_nosnika(f, rodzina.NOSNIK, rodzina.ROZPORKI))
     elif rodzina.ROZPORKI:
         lista.append(pola.pola_nosnika(f, rozporki=True)[-1])
     maszt = pola.pola_masztu(f)
     return tuple(lista + list(maszt[1:] if rodzina.KLUCZ == "gp" else maszt))
 
 
-def _bez_szpilek(rodzina, nosnik):
-    """Dwie płaszczyzny Yagi krzyżowej potrzebują nośnika, który po obrocie o 90° wygląda tak samo."""
-    if rodzina.KLUCZ != "krzyzowa":
-        return nosnik
-    return [replace(x, opcje=tuple(o for o in x.opcje if o[0] != "szpilka")) if x.klucz == "nosnik" else x for x in nosnik]
+def _nosnik_rodziny(rodzina, lista):
+    """Dwie anteny ograniczają wybór nośnika."""
+    zmiany = {"krzyzowa": _dla_krzyzowej, "biquad_yagi": _dla_osemek}.get(rodzina.KLUCZ)
+    return [zmiany(x) for x in lista if not (rodzina.KLUCZ == "biquad_yagi" and x.klucz == "ile_szpilek")] if zmiany else lista
+
+
+def _dla_krzyzowej(x):
+    """Dwie płaszczyzny potrzebują nośnika, który po obrocie o 90° wygląda tak samo."""
+    return replace(x, opcje=tuple(o for o in x.opcje if o[0] != "szpilka")) if x.klucz == "nosnik" else x
+
+
+def _dla_osemek(x):
+    """Pręty idą przez środki pętli i mogą być stalowe. Nośnik pod środkiem ósemek nie może przewodzić."""
+    if x.klucz == "nosnik":
+        nazwy = {"szpilka": "Dwa pręty przez środki pętli", "profil": "Profil pod środkiem, laminat albo drewno", "rurka": "Rurka pod środkiem, laminat albo PVC"}
+        return replace(x, opcje=tuple((k, nazwy.get(k, n)) for k, n in x.opcje),
+                       podpowiedz="W środku pętli pręt może być stalowy, bo nie ma tam pola wzdłuż niego. Wyżej i niżej metal psuje SWR, dlatego tam tylko materiał, który nie przewodzi.")
+    return replace(x, gdy=("nosnik", ("szpilka",))) if x.klucz == "material_n" else x
 
 
 def _dla_czestotliwosci(x, f):
@@ -69,6 +82,13 @@ def uzupelnij(rodzina, p):
             "r_kolnierza": gniazdo.promien_otworow if gniazdo else 6.1, "vf": p.get("vf_wlasne") or LINIE_75[linia].vf}
 
 
+def klucz_obliczen(rodzina, p):
+    """Dwa projekty o tym samym kluczu mają te same prądy, więc wystarczy złożyć model od nowa."""
+    metal = bool(rodzina.NOSNIK) and nosnik.material(rodzina, p) == nosnik.METAL
+    pomijane = set(pola.MECHANICZNE) - set(pola.PRZY_METALU if metal else ())
+    return rodzina.KLUCZ, metal, tuple(sorted((k, v) for k, v in p.items() if k not in pomijane))
+
+
 def policz(rodzina, p, postep=lambda u: None):
     """(wymiary z symulacji, dopasowanie, wynik)."""
     w, d = rodzina.dostroj(p, lambda u: postep(0.75 * u))
@@ -86,4 +106,4 @@ def zloz(rodzina, p, w, d):
     return q
 
 
-__all__ = ["RODZINY", "Pole", "pasuje", "pola_konstrukcji", "policz", "uzupelnij", "zloz"]
+__all__ = ["RODZINY", "Pole", "klucz_obliczen", "pasuje", "pola_konstrukcji", "policz", "uzupelnij", "zloz"]
