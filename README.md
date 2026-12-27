@@ -17,6 +17,16 @@ Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowy
 
 ![Rysunek złożeniowy](QFHStudio/docs/obrazy/n5_zlozenie.png)
 
+## Przykład z działania wersji 2.0 — helisa osiowa 2,4 GHz
+
+Zrzuty z FreeCAD 26.3 wykonane przez autora 27.12.2026. Program wygenerował model z osłoną i uchwytami, rysunek złożeniowy z wykazem części oraz wykresy obliczeniowe.
+
+![Helisa osiowa — rysunek złożeniowy z wykazem części](grafiki/program/helisa-osiowa-rysunek-zlozeniowy.webp)
+
+![Helisa osiowa — model 3D i wyniki obliczeń RF](grafiki/program/helisa-osiowa-wyniki.webp)
+
+Wyniki wykresów są obliczeniowe. Parametry rzeczywistej anteny wymagają pomiarów.
+
 ## Instalacja
 
 Pobierz paczkę instalacyjną 2.0. Wypakuj z niej plik `QFHStudio/Instaluj.FCMacro`, uruchom w FreeCAD, wskaż ZIP i uruchom program ponownie. Alternatywnie rozpakuj archiwum i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
