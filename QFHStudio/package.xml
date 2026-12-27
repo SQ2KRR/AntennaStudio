@@ -2,7 +2,7 @@
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>Generator Anten</name>
   <description>Projektuje kompletne anteny do druku 3D: Yagi, Quad, Moxon, Delta, biquad, LPDA, dipol, GP, QFH, helisa i Wi-Fi. Wzory ze źródłami, dobór wymiarów symulacją, uchwyty na nośnik i maszt, wybór złącza, rysunki złożeniowe. Dawniej Antenna Studio i QFH Studio.</description>
-  <version>3.0</version>
+  <version>4.0</version>
   <date>2026-12-27</date>
   <license file="LICENSE">LGPL-2.1-or-later</license>
   <icon>ikony/qfh.svg</icon>

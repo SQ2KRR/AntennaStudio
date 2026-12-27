@@ -1,9 +1,16 @@
-# Generator Anten 3.0
+# Generator Anten 4.0
 
 Dodatek do FreeCAD-a. Wybierasz pasmo i antenę, a program liczy wymiary, dobiera je symulacją i buduje kompletny projekt:
 metal, uchwyty do druku 3D, nośnik, obejmę na maszt, złącze i rysunki. Dawniej nazywał się Antenna Studio, a wcześniej QFH Studio.
 
 ![Panel z gotową anteną](docs/obrazy/n1_panel.png)
+
+## Nowości 4.0
+
+- Dzielone obejmy na pojedynczy nośnik izolacyjny w pięciu rodzinach, bez punktowego docisku do rurki.
+- Pokrywy puszek wibratora na wkręty, z uszczelką TPU albo zatrzaskowe w sześciu rodzinach.
+- Osobny plik 3MF dla uszczelki TPU.
+- Poprzednie sposoby mocowania pozostają domyślne. Więcej w [opisie nośników i uchwytów](docs/NOSNIKI_I_UCHWYTY.md).
 
 ## Co dostajesz dla każdej anteny
 - **Teoria i wzory…** • skąd jest każdy wymiar: wzór, podstawione liczby, źródło i wartość po symulacji.

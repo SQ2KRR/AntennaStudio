@@ -1,3 +1,9 @@
+# Stan projektu, 4.0
+
+Nowe pola mechaniczne: obejmy_n (wsuwane/dzielone) i pokrycie_w (wkrety/tpu/zatrzask). Brak wpływu na klucz RF. Nosnik.Plan utrzymuje położenie przewodów, bryly.Skrzynka tworzy alternatywne pokrywy, montaz._obejma_elementu rozdziela korpus wybranych rodzin. W projekcie starszym brak pól oznacza dotychczasowe mocowania. Eksport 3MF rozdziela TPU według nazwy części. Nie zmieniono formatu SILNIK=2.
+
+Następne kroki: dzielone piasty QQ i Delta, dwa gładkie nośniki w automatycznych złożeniach, obejmy masztu i kołnierze bez punktowego docisku, pomiary wytrzymałości i VNA, model dielektryków oraz niezależna weryfikacja RF. Samodzielne moduły API 1 zachowano. Nie deklarować szczelności ani wytrzymałości bez prób.
+
 # Stan projektu, 3.0
 
 Nowe moduły API 1 w biblioteki/wsporniki/uchwyt_elementu i puszka_wibratora; w qfh_studio/konstrukcje/nosnik.py nowe opcje izolacyjne. Zachowane klasy i czytnik danych 2.x; nie usuwać dawnych ustawień. Wersja 2.x nie zna nowych wartości pól.

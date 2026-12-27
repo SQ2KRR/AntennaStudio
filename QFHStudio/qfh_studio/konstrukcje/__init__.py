@@ -40,6 +40,15 @@ def pola_konstrukcji(rodzina, f):
         lista += _nosnik_rodziny(rodzina, pola.pola_nosnika(f, rodzina.NOSNIK, rodzina.ROZPORKI))
     elif rodzina.ROZPORKI:
         lista.append(pola.pola_nosnika(f, rozporki=True)[-1])
+    if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "krzyzowa", "biquad_yagi"):
+        lista.append(Pole("obejmy_n", "Uchwyty na gładkim nośniku", "wsuwane",
+                          "Obejma dzielona na śruby nylonowe M3, bez punktowego docisku do rurki. Nie zmienia położenia elementu.",
+                          grupa=pola.NOSNIK, opcje=(("wsuwane", "Wsuwane z blokadą"), ("dzielone", "Dzielone na śruby M3")),
+                          gdy=("nosnik", ("pret_izol", "rurka_izol"))))
+    if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "krzyzowa", "qq", "delta"):
+        lista.append(Pole("pokrycie_w", "Pokrywa puszki wibratora", "wkrety",
+                          "Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno.",
+                          grupa=pola.ZASILANIE, opcje=(("wkrety", "Na wkręty"), ("tpu", "Na wkręty z uszczelką TPU"), ("zatrzask", "Zatrzaskowa"))))
     maszt = pola.pola_masztu(f)
     return tuple(lista + list(maszt[1:] if rodzina.KLUCZ == "gp" else maszt))
 

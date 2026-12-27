@@ -17,11 +17,11 @@ MIEJSCA = {
 
 
 # Ustawienia, które nie zmieniają prądów w drutach. Po ich zmianie wystarczy złożyć model od nowa.
-MECHANICZNE = ("gniazdo", "miejsce", "kabel", "luz", "skala", "nosnik", "material_n", "boom", "wys", "scianka_n", "scianka_rurki", "tworzywo_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi", "x", "y", "z")
+MECHANICZNE = ("obejmy_n", "pokrycie_w", "gniazdo", "miejsce", "kabel", "luz", "skala", "nosnik", "material_n", "boom", "wys", "scianka_n", "scianka_rurki", "tworzywo_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi", "x", "y", "z")
 # Metalowy nośnik zmienia prądy, a od gniazda i kabla zależy, jak nisko pod elementami leży.
 PRZY_METALU = ("nosnik", "boom", "wys", "szpilka_m", "ile_szpilek", "gniazdo", "miejsce", "kabel")
 # To, co leży w warsztacie i powtarza się z projektu na projekt.
-MATERIALY = ("drut", "luz", "gniazdo", "kabel", "linia", "nosnik", "material_n", "boom", "wys", "scianka_n", "scianka_rurki", "tworzywo_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi")
+MATERIALY = ("obejmy_n", "pokrycie_w", "drut", "luz", "gniazdo", "kabel", "linia", "nosnik", "material_n", "boom", "wys", "scianka_n", "scianka_rurki", "tworzywo_n", "szpilka_m", "ile_szpilek", "rurka", "maszt", "maszt_fi")
 
 
 def domyslna_srednica(f, cel=0.006):

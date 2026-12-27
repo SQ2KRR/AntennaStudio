@@ -1,4 +1,4 @@
-# Nośniki izolacyjne i części anten — 3.0
+# Nośniki izolacyjne i części anten — 4.0
 
 ## Materiały
 
@@ -28,3 +28,13 @@ Puszka ma uszy montażowe, nie automatyczną obejmę na boom. Odciąż przewód 
 Izolator nie jest powietrzem: materiał wpływa na pole, a obecna metoda obliczeniowa nie modeluje dielektryków. Przy metalowym nośniku obowiązuje symetria zasilania; model walca nie liczy asymetrycznych prądów podłużnych. Zmierz SWR po złożeniu, także z kablem i osłoną. Zysk realizowany uwzględnia wyłącznie niedopasowanie, nie straty kabla i tworzywa.
 
 Dodatkowe strojenie skończonego reflektora jest opcjonalne; nie jest globalną optymalizacją wszystkich direktorów. Podstawy i dane praktyczne: https://martybugs.net/wireless/biquad/, https://www.mathworks.com/help/antenna/ug/analysis-of-biquad-yagi-for-wifi-applications.html oraz https://www.dg7ybn.de/Building/Building.htm.
+
+## Montaż z obejmami i pokrywą do wyboru (4.0)
+
+W Yagi-Uda, Yagi krzyżowej, Moxonie, dipolu sztywnym i Biquad Yagi wybierz nośnik **Gładki pręt izolacyjny** lub **Rurka izolacyjna**, a poniżej **Uchwyty na gładkim nośniku → Dzielone na śruby M3**. Program zachowuje osie przewodników i dodaje dolne obejmy oraz śruby nylonowe M3 × 12 z nakrętkami. Obejmy zakładasz promieniowo; nie trzeba zdejmować sąsiednich elementów. Nie ściskaj cienkiej rurki aż do deformacji. Obejma masztu, kołnierz reflektora i osobna płytka złącza zachowują poprzednią konstrukcję.
+
+Dla Yagi-Uda, Yagi krzyżowej, Moxona, dipola, QQ i Delty wybierz **Złącze i zasilanie → Pokrywa puszki wibratora**: na wkręty, na wkręty z płaską uszczelką TPU 1 mm albo zatrzaskowa. Pokrywa jest dopasowana do właściwej lokalizacji zasilania; otwory, przejścia ramion i dopasowanie RF nie zmieniają położenia. Zatrzaski są po bokach, mają płytkie kieszenie i wymagają próbki. Uszczelka płaska nie zapewnia szczelności całej puszki — osobno zabezpiecz przepusty.
+
+Eksport 3MF z uszczelką tworzy dwa pliki, odpowiednio na tworzywo sztywne i TPU. W STL uszczelka jest osobną częścią. Wczytaj plik uszczelki oddzielnie i wybierz właściwy profil TPU. Domyślne opcje montażu zachowują zachowanie wersji 3.0.
+
+Nie ma jeszcze automatycznych dzielonych piast QQ/Delty ani dwóch gładkich nośników w złożeniu anteny; samodzielny moduł uchwytu obsługuje dwa pręty. Biquad z reflektorem, GP, LPDA, QFH, helisa i Wi-Fi mają inne rozwiązania zasilania. Brak fizycznej próby śrub, zatrzasków, uszczelki, obciążeń wiatrem i pomiarów RF.

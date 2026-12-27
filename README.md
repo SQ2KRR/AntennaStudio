@@ -1,14 +1,23 @@
-# Generator Anten 3.0
+# Generator Anten 4.0
 
-**Publiczne wydanie 3.0 • 27 grudnia 2026 r.**
+**Publiczne wydanie 4.0 • 27 grudnia 2026 r.**
 
 Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowywania części mechanicznych do druku 3D. Dawniej Antenna Studio i QFH Studio. Działa offline.
 
 ![Panel Generatora Anten — zrzut wcześniejszej wersji](QFHStudio/docs/obrazy/n1_panel.png)
 
-[**Pobierz ZIP instalacyjny 3.0**](https://github.com/SQ2KRR/GeneratorAnten/raw/refs/heads/main/wydania/GeneratorAnten-3.0.zip) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
+[**Pobierz ZIP instalacyjny 4.0**](https://github.com/SQ2KRR/GeneratorAnten/raw/refs/heads/main/wydania/GeneratorAnten-4.0.zip) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
 
-## Nowości w 3.0
+## Nowości w 4.0
+
+- Dzielone obejmy na pojedynczy nośnik izolacyjny Ø4–12 mm: Yagi-Uda, Moxon, dipol sztywny, Yagi krzyżowa oraz Biquad Yagi. Śruby nylonowe M3, bez punktowego docisku.
+- Pokrywy puszek wibratora: wkręty, wkręty z płaską uszczelką TPU lub zatrzaski. Dostępne w Yagi-Uda, Moxon, dipolu, Yagi krzyżowej, QQ i Delcie.
+- Eksport osobnych 3MF dla części sztywnych i uszczelek TPU. Zachowano dotychczasowe sposoby montażu jako domyślne.
+- 31 wariantów nowych złożeń w CAD, 17 testów jednostkowych oraz zapis/ponowne otwarcie FCStd i eksport STL/3MF/STEP. Szczelność, wytrzymałość i RF wymagają prób fizycznych.
+
+[Archiwalna paczka 3.0](wydania/GeneratorAnten-3.0.zip) · [Instrukcja nośników i uchwytów](QFHStudio/docs/NOSNIKI_I_UCHWYTY.md)
+
+## Nowości w 3.0 (historia)
 
 - Gładkie pręty i rurki izolacyjne od Ø4 mm, w tym GFRP, PVC, PA i POM; rzeczywista grubość ścianki i wykaz zakupionych części.
 - Niezależny generator uchwytów na jeden lub dwa nośniki oraz puszek zasilania wibratora: wkręty, zatrzaski i opcjonalna uszczelka TPU (pokrywa skręcana).
@@ -48,7 +57,7 @@ Wyniki wykresów są obliczeniowe. Parametry rzeczywistej anteny wymagają pomia
 
 ## Instalacja
 
-Pobierz paczkę instalacyjną 3.0. Wypakuj z niej plik `QFHStudio/Instaluj.FCMacro`, uruchom w FreeCAD, wskaż ZIP i uruchom program ponownie. Alternatywnie rozpakuj archiwum i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
+Pobierz paczkę instalacyjną 4.0. Wypakuj z niej plik `QFHStudio/Instaluj.FCMacro`, uruchom w FreeCAD, wskaż ZIP i uruchom program ponownie. Alternatywnie rozpakuj archiwum i skopiuj katalog `QFHStudio` do katalogu `Mod` wskazanego przez `App.getUserAppDataDir()` w konsoli Pythona FreeCAD. Przy zamkniętym FreeCAD przenieś poprzednią wersję poza `Mod`. Dla FreeCAD 26.3 z Flatpaka w Linux Mint typowa ścieżka to `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v26-3/Mod`.
 
 Zachowano techniczną nazwę katalogu `QFHStudio` ze względu na zgodność zapisanych projektów. Po ponownym uruchomieniu FreeCAD wybierz **Generator Anten**.
 
@@ -80,6 +89,8 @@ A second real-world print from Antenna Studio: GNSS antenna former (GLONASS/RTK 
 
 
 ## Stan wydania
+
+4.0: próby CAD i eksportu zakończone poprawnie w FreeCAD 1.0; brak pełnego testu GUI Flatpak 26.3 oraz prób fizycznych. Dwa gładkie nośniki pozostają dostępne jako samodzielny moduł, nie automatyczne złożenie. Szczegóły w raporcie testów.
 
 Wersja 3.0: sprawdzono 17 wybranych testów jednostkowych, 21 złożeń anten z nośnikami izolacyjnymi i nowe moduły w FreeCAD 1.0. Nie powtórzono pełnej regresji 2.1 ani nie wykonano prób fizycznych. Zrzuty przedstawiają poprzednie wersje. Szczegóły w raporcie testów.
 

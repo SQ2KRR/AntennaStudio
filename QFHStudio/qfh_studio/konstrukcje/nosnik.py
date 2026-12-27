@@ -101,6 +101,7 @@ class Skrzynka:
     chwyt: float
     gniazdo: object         # Gniazdo albo None
     kabel: float            # średnica przewodu, gdy gniazdo jest gdzie indziej
+    pokrycie: str = "wkrety"  # stare projekty zachowują dawną pokrywę
 
     @property
     def przod(self):
@@ -161,7 +162,7 @@ class Plan:
     def skrzynka(self, x, z=0.0):
         ramie = max((abs(q[1]) for os in self.zasilany.osie for q in os), default=20.0)
         chwyt = min(max(3 * self.d, 7.0), 14.0, max(0.3 * ramie, 5.0))
-        return self.SKRZYNKA(x, z, self.d, self.r, self.p["szcz"], chwyt, self.gniazdo_w_skrzynce, self.przewod_w_skrzynce)
+        return self.SKRZYNKA(x, z, self.d, self.r, self.p["szcz"], chwyt, self.gniazdo_w_skrzynce, self.przewod_w_skrzynce, self.p.get("pokrycie_w", "wkrety"))
 
     def miejsce_na_wtyk(self, wolne):
         """Gdy za skrzynką nie ma miejsca na wtyk, gniazdo idzie na koniec nośnika."""

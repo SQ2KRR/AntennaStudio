@@ -207,21 +207,55 @@ class Skrzynka(nosnik.Skrzynka):
     def dodaj(self):
         return [blok((self.tyl, self.przod), (-self.pol_y, self.pol_y), (self.z - self.pol_z, self.z + self.pol_z))]
 
+    def _zatrzaski(self):
+        """Boczne języki ponad przewodnikiem. Kieszeń nie przebija ściany."""
+        z = self.z + self.pol_z - 4.0
+        for znak in (-1, 1):
+            y = znak * self.pol_y
+            yield (znak, y, z)
+
     def odejmij(self):
         scianka_boczna = min(self.pol_z - 2.0, max(self.r + 3.0, self.pol_z - 6.4, self.pol_nakretki))
         wneka = blok((self.tyl + TYL_SKRZYNKI, self.przod + 1), (-self.pol_wneki, self.pol_wneki), (self.z - scianka_boczna, self.z + scianka_boczna))
         rowki = rowek((((self.x, -self.pol_y - 1, self.z), (self.x, self.pol_y + 1, self.z)),), self.r, self.przod + 1)
-        wkrety = [wzdluz_x(PILOT_2 / 2, self.przod - 8.5, self.przod + 1, y, z) for y, z in self.katy()]
+        if self.pokrycie == "zatrzask":
+            wkrety = [blok((self.przod - 7.3, self.przod - 4.7), (y - znak*0.9, y + znak*0.2), (z-2.7,z+2.7)) for znak,y,z in self._zatrzaski()]
+        else:
+            wkrety = [wzdluz_x(PILOT_2 / 2, self.przod - 8.5, self.przod + 1, y, z) for y, z in self.katy()]
         if self.gniazdo:
             return [wneka, *rowki, *wkrety, *otwory_gniazda(self.gniazdo, self.tyl, 0, self.z, TYL_SKRZYNKI)]
         return [wneka, *rowki, *wkrety, wzdluz_x(self.kabel / 2 + 0.2, self.tyl - 1, self.tyl + TYL_SKRZYNKI + 1, 0, self.z)]
 
+    @property
+    def odstep_pokrywy(self):
+        return 1.0 if self.pokrycie == "tpu" else 0.0
+
+    def uszczelka(self):
+        if self.pokrycie != "tpu":
+            return None
+        a, c = self.przod, self.przod + self.odstep_pokrywy
+        # Płaska uszczelka na obwodzie; przejścia śrub pozostają wolne.
+        brzeg = blok((a,c), (-self.pol_y,self.pol_y),(self.z-self.pol_z,self.z+self.pol_z))
+        otwor = blok((a-1,c+1),(-self.pol_y+2.2,self.pol_y-2.2),(self.z-self.pol_z+2.2,self.z+self.pol_z-2.2))
+        return brzeg.cut([otwor, *[wzdluz_x(PRZELOT_2/2, a-1,c+1,y,z) for y,z in self.katy()]]).removeSplitter()
+
     def pokrywa(self):
-        plytka = blok((self.przod, self.przod + POKRYWA), (-self.pol_y, self.pol_y), (self.z - self.pol_z, self.z + self.pol_z))
-        return zloz([plytka], [wzdluz_x(PRZELOT_2 / 2, self.przod - 1, self.przod + 9, y, z) for y, z in self.katy()])
+        a = self.przod + self.odstep_pokrywy
+        plytka = blok((a, a + POKRYWA), (-self.pol_y, self.pol_y), (self.z - self.pol_z, self.z + self.pol_z))
+        if self.pokrycie == "zatrzask":
+            jezyki = []
+            for znak,y,z in self._zatrzaski():
+                jezyk = blok((a-7,a+POKRYWA), (y+znak*0.25,y+znak*1.85),(z-2.5,z+2.5))
+                most = blok((a+0.1,a+POKRYWA), (y-znak*0.5,y+znak*1.85),(z-2.5,z+2.5))
+                zaczep = blok((a-7,a-5), (y-znak*0.65,y+znak*0.45),(z-2,z+2))
+                jezyki += [jezyk,most,zaczep]
+            return zloz([plytka,*jezyki],[])
+        return zloz([plytka], [wzdluz_x(PRZELOT_2 / 2, a - 1, a + 9, y, z) for y, z in self.katy()])
 
     def wkrety(self):
-        return [wkret(self.przod + POKRYWA, y, z) for y, z in self.katy()]
+        if self.pokrycie == "zatrzask":
+            return []
+        return [wkret(self.przod + self.odstep_pokrywy + POKRYWA, y, z) for y, z in self.katy()]
 
 
 def wkret(x, y, z, dlugosc=10.0, kierunek=-1):

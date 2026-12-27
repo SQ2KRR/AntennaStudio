@@ -1,3 +1,13 @@
+# Historia zmian • 4.0
+
+27 grudnia 2026. Nowa duża możliwość — warianty montażu wybierane w projekcie anteny, a nie tylko jako niezależne moduły. Nowy numer główny; stare projekty zachowują domyślne wsuwane uchwyty i skręcane pokrywy.
+
+- Dzielone obejmy z dwiema śrubami nylonowymi M3 × 12 w Yagi-Uda, Moxon, dipolu sztywnym, Yagi krzyżowej i Biquad Yagi; średnice izolacyjne Ø4–12 mm sprawdzane w CAD.
+- Pokrywy puszek wibratora w Yagi, Moxon, dipolu, Yagi krzyżowej, QQ i Delcie: wkręty, płaska uszczelka TPU lub zatrzaski.
+- Oddzielne pliki 3MF dla sztywnych części i uszczelek TPU. Zestaw STL pozostaje rozdzielony.
+- Zasilanie i położenie przewodników bez zmiany. Nowe części w wykazie i złożeniu, instrukcja dopasowana.
+- Przy nowych wariantach nie potwierdzono parametrów fizycznych; dalsze zadania w STAN_PROJEKTU.md.
+
 # Historia zmian • 3.0
 
 27 grudnia 2026. Nowe niezależne moduły konstrukcyjne i nowe wartości pól nośnika; poprzednia wersja nie zna tych nowych nastaw. Dlatego nowy numer główny.

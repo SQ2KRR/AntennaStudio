@@ -72,6 +72,7 @@ def _osemka(q):
 def montaz(q):
     """Kolejność składania, od pustego stołu do pomiaru."""
     klucz, n = q.rodzina.KLUCZ, q.p.get("nosnik", "")
+    dzielone = any(c.nazwa.startswith("Dolna obejma ") for c in q.czesci)
     kroki = ["Wydrukuj jeden uchwyt na próbę i sprawdź, czy drut oraz nośnik wchodzą z lekkim oporem. W razie potrzeby zmień luz.",
              "Utnij i zegnij elementy według rysunku „Elementy”. Długość mierz w osi drutu."]
     if klucz in ("biquad", "double", "biquad_yagi"):
@@ -80,7 +81,9 @@ def montaz(q):
             kroki += [f"Przełóż pręty M{q.p['szpilka_m']} przez blachę i skręć je nakrętkami od tyłu. Mają iść dokładnie przez środki pętli: wyżej albo niżej stal psuje SWR.",
                       "Nakładaj na przemian tulejki i uchwyty, od blachy do przodu. Długość tulejki jest w jej nazwie.", "Na końcu nałóż podkładki i nakrętki. Dokręć tyle, żeby nic się nie obracało."]
         elif klucz == "biquad_yagi":
-            kroki += ["Wsuń nośnik w kołnierz i blachę, potem nałóż uchwyty z ósemkami i dociśnij je wkrętami. Nośnik nie może być z metalu: pod środkiem ósemek zepsułby antenę."]
+            kroki += ["Wsuń nośnik w kołnierz i blachę. Nośnik pod środkiem ósemek musi być izolacyjny."]
+            if not dzielone:
+                kroki += ["Nałóż uchwyty z ósemkami i dociśnij je wkrętami."]
         else:
             kroki += ["Przykręć uchwyt ósemki do blachy i wciśnij drut w rowki. Zabezpiecz kroplą kleju."]
         kroki += ["Przykręć gniazdo, przylutuj kabel i dopiero wtedy przykręć wspornik masztu: zasłania dostęp do gniazda."]
@@ -92,10 +95,16 @@ def montaz(q):
     elif n == "szpilka":
         kroki += [f"Na pręty M{q.p['szpilka_m']} nakładaj od tyłu: obejmę, uchwyty i tulejki między nimi. Długość tulejki jest w jej nazwie.",
                   "Skręć całość nakrętkami, celując wzrokiem wzdłuż elementów: mają leżeć w jednej płaszczyźnie."]
-    elif n:
+    elif n and not dzielone:
         kroki += ["Zaznacz na nośniku położenia elementów z rysunku złożeniowego. Wsuń uchwyty w kolejności i dociśnij wkrętami 2 × 10 od spodu."]
+    if dzielone:
+        kroki += ["Zaznacz położenia elementów. Załóż korpusy i dolne obejmy promieniowo, skręć parami śrub nylonowych M3 × 12 z nakrętkami. Nie zgniataj rurki. Obejma masztu, kołnierz i osobna płytka złącza zachowują dotychczasowe mocowania."]
     if n in ("pret_izol", "rurka_izol"):
         kroki += ["Nie używaj włókna węglowego ani metalowych tulei w pobliżu elementów. Dociśnij uchwyty lekko; cienką rurkę łatwo zgnieść. Sprawdź obrót każdego uchwytu i wykonaj pomiar RF po montażu."]
+    if q.p.get("pokrycie_w") == "tpu":
+        kroki += ["Załóż płaską uszczelkę TPU i skręć pokrywę równomiernie. Uszczelnij osobno przepusty przewodów; sprawdź szczelność."]
+    elif q.p.get("pokrycie_w") == "zatrzask":
+        kroki += ["Załóż pokrywę ostrożnie, aż oba języki wejdą w kieszenie. Nie używaj siły; wydrukuj próbkę."]
     kroki += ["Połącz zasilanie według rysunku „Zasilanie”, załóż pokrywę.",
               "Zmierz SWR NanoVNA z dala od metalu. Jeżeli rezonans wypadł gdzie indziej, wpisz w „Skala wykonania” wynik dzielenia: zmierzony / projektowany.",
               "Po strojeniu zabezpiecz połączenia lakierem albo silikonem bezkwasowym (kwaśny koroduje miedź)."]

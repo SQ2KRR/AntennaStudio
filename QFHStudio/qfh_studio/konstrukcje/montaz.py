@@ -39,7 +39,11 @@ class Projekt(nosnik.Plan):
 
     def dodaj_skrzynke(self, s):
         """Pokrywa, wkręty i gniazdo; sam korpus jest częścią większego uchwytu."""
-        self.druk("Pokrywa skrzynki", s.pokrywa())
+        self.druk("Pokrywa skrzynki", s.pokrywa(), "Zatrzaski: PETG/ASA, sprawdź próbkę" if s.pokrycie == "zatrzask" else "PETG albo ASA")
+        if s.pokrycie == "tpu":
+            self.druk("Uszczelka pokrywy TPU", s.uszczelka(), "TPU, płaska, 1 mm; przepusty zabezpiecz osobno")
+        if s.pokrycie != "wkrety":
+            self.uwagi.append("Pokrywa alternatywna wymaga fizycznej próby pasowania; puszka nie ma potwierdzonej szczelności.")
         for w in s.wkrety():
             self.dodaj("Wkręt 2 × 10", w, "sruba", "samogwintujący")
         if s.gniazdo:
@@ -98,6 +102,12 @@ class Projekt(nosnik.Plan):
             self.dodaj(f"Śruba M{o.sruba} × {o.dlugosc_sruby} z nakrętką", s, "sruba", "ściska maszt")
         self.dodaj("Maszt (poglądowo)", o.maszt(max(120.0, 3 * o.pol_z)), "nosnik", f"rura Ø {o.fi:g} mm")
 
+    def obejmy_dzielone(self, n):
+        wybor = n.rodzaj in nosnik.OKRAGLE_IZOLACYJNE and self.p.get("obejmy_n") == "dzielone"
+        if wybor and not 4 <= n.szer <= 12:
+            raise ValueError("Obejmy dzielone sprawdzono dla Ø4–12 mm. Zmień średnicę albo wybierz uchwyty wsuwane.")
+        return wybor
+
     def blokada_w_wykazie(self, n, ile):
         if n.szpilka:
             return
@@ -137,24 +147,66 @@ def _podzial(x1, x2, limit, zajete):
 
 # --- Pręty nad nośnikiem: Yagi, Moxon, dipol ------------------------------
 
+def _blokada(q, n, x):
+    return ([], []) if q.obejmy_dzielone(n) else n.blokada(x)
+
+
+def _obejma_elementu(q, n, korpus, x1, x2, nazwa, obrot=lambda k:k, dodatkowe=()):
+    """Dzieli tuleję w osi nośnika, nie ruszając przewodnika ani skrzynki.
+
+    Uszy zaciskają się dwiema śrubami nylonowymi, nie punktowym wkrętem.
+    """
+    if not q.obejmy_dzielone(n):
+        return korpus
+    x = (x1+x2)/2
+    r = n.szer/2
+    z = n.z
+    # Nakrętki i łby muszą być dostępne poza materiałem nad i pod uszami.
+    bb = korpus.BoundBox
+    dostep = korpus.common(b.blok((x1-1,x2+1),(bb.YMin-1,bb.YMax+1),(z+3,z+10)))
+    pol_dostepu = max(abs(dostep.BoundBox.YMin),abs(dostep.BoundBox.YMax)) if dostep.Volume > 0 else 0
+    y_sr = max(r+6.5,pol_dostepu+3.2)
+    szer = y_sr + 3.0
+    gap = max(0.6,n.luz+0.2)/2
+    # Uszy zachodzą na pierścień i zapewniają ściankę 1,3 mm przy otworze M3.
+    uszy = b.blok((x1,x2),(-szer,szer),(z-3,z+3))
+    otwor = n.otwor(x1,x2)
+    dziury = [b.walec(b.PRZELOT_3/2,(x,y,z-4),(x,y,z+4)) for y in (-y_sr,y_sr)]
+    calosc = b.scal([korpus,uszy],[*otwor,*dziury,*dodatkowe])
+    bbox = calosc.BoundBox
+    dol = b.blok((bbox.XMin-1,bbox.XMax+1),(bbox.YMin-1,bbox.YMax+1),(bbox.ZMin-1,z-gap))
+    gora = b.blok((bbox.XMin-1,bbox.XMax+1),(bbox.YMin-1,bbox.YMax+1),(z+gap,bbox.ZMax+1))
+    dolna = calosc.common(dol).removeSplitter()
+    gorna = calosc.common(gora).removeSplitter()
+    if any(not t.isValid() or len(t.Solids)!=1 for t in (dolna,gorna)):
+        raise ValueError("Nie można rozdzielić uchwytu na tym nośniku; wybierz mocowanie wsuwane.")
+    q.druk("Dolna obejma "+nazwa,obrot(dolna),"PETG albo ASA; ściskaj lekko")
+    for y in (-y_sr,y_sr):
+        trzpien = b.walec(1.5,(x,y,z-3),(x,y,z+9))
+        leb = b.walec(2.8,(x,y,z-5),(x,y,z-3))
+        nakretka = b.walec(3.0,(x,y,z+3),(x,y,z+5.4))
+        q.dodaj("Śruba nylonowa M3 × 12 z nakrętką",obrot(trzpien.fuse([leb,nakretka])),"sruba","nieprzewodząca, docisk obejmy")
+    return gorna
+
+
 def _uchwyt_preta(q, n, x):
     """Klocek z poprzecznym otworem na pręt; wkręt od góry trzyma pręt, od dołu nośnik."""
     pol, pol_y = max(q.d / 2 + 3.5, 5.5), max(n.polowa, 10.0)
     gora = q.d / 2 + 5.0
     dodaj = [*n.tuleja(x - pol, x + pol), b.blok((x - pol, x + pol), (-pol_y, pol_y), (n.gora, gora))]
-    nowe, dziury = n.blokada(x)
+    nowe, dziury = _blokada(q,n,x)
     odejmij = [*n.otwor(x - pol, x + pol), b.walec(q.r, (x, -pol_y - 1, 0), (x, pol_y + 1, 0)), *dziury]
     if q.d >= 2:
         odejmij.append(b.walec(b.PILOT_2 / 2, (x, 0, 0), (x, 0, gora + 1)))
     return b.scal(dodaj + nowe, odejmij), pol
 
 
-def _korpus_skrzynki(s, n, x1=None):
+def _korpus_skrzynki(s, n, x1=None, q=None):
     """Skrzynka zasilania zrośnięta z uchwytem nośnika."""
     x1 = s.tyl if x1 is None else x1
     pol_y = min(s.pol_y, n.polowa)
     dodaj = [*s.dodaj(), *n.tuleja(x1, s.przod), b.blok((x1, s.przod), (-pol_y, pol_y), (n.gora, s.z - s.pol_z + 1))]
-    nowe, dziury = n.blokada((x1 + s.przod) / 2)
+    nowe, dziury = _blokada(q,n,(x1+s.przod)/2) if q else n.blokada((x1+s.przod)/2)
     return b.scal(dodaj + nowe, [*s.odejmij(), *n.otwor(x1, s.przod), *dziury])
 
 
@@ -172,10 +224,11 @@ def _uchwyty_yagi(q, n, s, osie, obrot=lambda k: k, dopisek=""):
     granice = []
     for znak, x in osie:
         if znak == "W":
-            korpus, x1, x2 = _korpus_skrzynki(s, n), s.tyl, s.przod
+            korpus, x1, x2 = _korpus_skrzynki(s, n, q=q), s.tyl, s.przod
         else:
             korpus, pol = _uchwyt_preta(q, n, x)
             x1, x2 = x - pol, x + pol
+        korpus = _obejma_elementu(q,n,korpus,x1,x2,znak+dopisek,obrot)
         q.druk(f"Uchwyt {znak}{dopisek}" if znak != "W" else f"Skrzynka zasilania{dopisek}", obrot(korpus))
         granice.append((x1, x2))
     for (_, a), (c, _), (znak, _) in zip(granice, granice[1:], osie[1:]):
@@ -203,7 +256,7 @@ def _wspolne_dla_nosnika(q, n, s, osie):
         tyl = _gniazdo_na_koncu(q, n, s, tyl, granice)
     elif not q.gniazdo or q.miejsce != "wibrator":
         _kabel_wzdluz_nosnika(q, n, s, tyl - 25, 0.0)
-    q.blokada_w_wykazie(n, len(granice))
+    q.blokada_w_wykazie(n, len(granice) - sum(c.nazwa.startswith("Dolna obejma ") for c in q.czesci))
     x1, x2 = tyl - (KONIEC_NOSNIKA if not n.szpilka else 0), granice[-1][1] + (KONIEC_NOSNIKA if not n.szpilka else 0)
     if n.szpilka:
         x1, x2 = _tulejki_i_nakretki(q, n, granice)
@@ -311,10 +364,11 @@ def buduj_dipol(q):
         return
     n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
-    korpus = _korpus_skrzynki(s, n)
+    korpus = _korpus_skrzynki(s, n, q=q)
     opadanie = radians((180 - q.p["kat"]) / 2)
     if opadanie:
         korpus = _kanaly_ukosne(q, s, korpus, opadanie)
+    korpus = _obejma_elementu(q,n,korpus,s.tyl,s.przod,"W")
     q.druk("Skrzynka zasilania", korpus)
     q.granice = [(s.tyl, s.przod)]
     _wspolne_dla_nosnika(q, n, s, [0.0])
@@ -722,12 +776,14 @@ def buduj_biquad_yagi(q):
         else:
             tyl_tulei = przod - 9.0
             szyjka = b.blok((tyl, przod), (-4, 4), (n.gora, 0))
-            nowe, dziury = n.blokada(przod - 4.5)
+            nowe, dziury = _blokada(q,n,przod - 4.5)
             dodaj += [*n.tuleja(tyl_tulei, przod), szyjka, *nowe]
             tyl = tyl_tulei
         if znak == "W":
             odejmij.append(b.wzdluz_x(q.kabel.srednica / 2 + 0.2, tyl - 1, przod + 1))
-        q.druk(f"Uchwyt ósemki {znak}", b.scal(dodaj, [*odejmij, *n.otwor(tyl, przod), *dziury]), "drukuj tyłem do stołu")
+        korpus = b.scal(dodaj, [*odejmij, *n.otwor(tyl, przod), *dziury])
+        korpus = _obejma_elementu(q,n,korpus,tyl,przod,znak,dodatkowe=odejmij)
+        q.druk(f"Uchwyt ósemki {znak}", korpus, "drukuj tyłem do stołu")
         granice.append((tyl, przod))
     if any(c - a < 0.5 for (_, a), (c, _) in zip([(0.0, 0.0)] + granice, granice)):
         raise ValueError("Ósemki są zbyt blisko siebie na te uchwyty. Wybierz cieńszy drut albo pręty gwintowane zamiast profilu.")
@@ -789,7 +845,7 @@ def _profil_przez_blache(q, n, granice, osie):
         x_o = min(tyl - 4, -BLACHA - wtyk) - o.pol_x
         q.obejma(n, x_o)
         tyl = x_o - o.pol_x
-    q.blokada_w_wykazie(n, len(granice) + 2)
+    q.blokada_w_wykazie(n, len(granice) + 2 - sum(c.nazwa.startswith("Dolna obejma ") for c in q.czesci))
     q.nosnik_gotowy(n, tyl - KONIEC_NOSNIKA, granice[-1][1] + KONIEC_NOSNIKA, [*osie, -5.0])
     otwory = [(b.PRZELOT_3, y, z) for y, z in wkrety]
     return otwory + [(n.szer + 0.6, 0.0, n.z)] if n.okragly else otwory

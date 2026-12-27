@@ -1,4 +1,4 @@
-# Generator Anten 3.0
+# Generator Anten 4.0
 
 ## 1. Instalacja i aktualizacja
 
@@ -81,6 +81,16 @@ SMA i RP-SMA mają ten sam gwint, ale inny styk. Skręcą się ze sobą i nie za
 | Rurka izolacyjna | kupna rurka o podanej średnicy i grubości ścianki, od Ø4 mm |
 | Nośnik drukowany | odcinki mieszczące się na drukarce i łączniki |
 | Pręty gwintowane i drukowane tulejki | dwa pręty M3-M8 jeden nad drugim albo jeden, tulejki o długości równej odstępom, nakrętki na końcach |
+
+## Montaż z obejmami i pokrywą do wyboru (4.0)
+
+W Yagi-Uda, Yagi krzyżowej, Moxonie, dipolu sztywnym i Biquad Yagi wybierz nośnik **Gładki pręt izolacyjny** lub **Rurka izolacyjna**, a poniżej **Uchwyty na gładkim nośniku → Dzielone na śruby M3**. Program zachowuje osie przewodników i dodaje dolne obejmy oraz śruby nylonowe M3 × 12 z nakrętkami. Obejmy zakładasz promieniowo; nie trzeba zdejmować sąsiednich elementów. Nie ściskaj cienkiej rurki aż do deformacji. Obejma masztu, kołnierz reflektora i osobna płytka złącza zachowują poprzednią konstrukcję.
+
+Dla Yagi-Uda, Yagi krzyżowej, Moxona, dipola, QQ i Delty wybierz **Złącze i zasilanie → Pokrywa puszki wibratora**: na wkręty, na wkręty z płaską uszczelką TPU 1 mm albo zatrzaskowa. Pokrywa jest dopasowana do właściwej lokalizacji zasilania; otwory, przejścia ramion i dopasowanie RF nie zmieniają położenia. Zatrzaski są po bokach, mają płytkie kieszenie i wymagają próbki. Uszczelka płaska nie zapewnia szczelności całej puszki — osobno zabezpiecz przepusty.
+
+Eksport 3MF z uszczelką tworzy dwa pliki, odpowiednio na tworzywo sztywne i TPU. W STL uszczelka jest osobną częścią. Wczytaj plik uszczelki oddzielnie i wybierz właściwy profil TPU. Domyślne opcje montażu zachowują zachowanie wersji 3.0.
+
+Nie ma jeszcze automatycznych dzielonych piast QQ/Delty ani dwóch gładkich nośników w złożeniu anteny; samodzielny moduł uchwytu obsługuje dwa pręty. Biquad z reflektorem, GP, LPDA, QFH, helisa i Wi-Fi mają inne rozwiązania zasilania. Brak fizycznej próby śrub, zatrzasków, uszczelki, obciążeń wiatrem i pomiarów RF.
 
 ### Czy metalowy nośnik psuje antenę
 To zależy od miejsca. Program stawia metal tylko w płaszczyźnie symetrii anteny, bo nie ma tam pola elektrycznego wzdłuż nośnika i pręt nie działa jak kolejny element.

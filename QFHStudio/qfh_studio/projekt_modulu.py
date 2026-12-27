@@ -210,8 +210,17 @@ def eksportuj_stl(grupa, katalog):
 
 
 def eksportuj_3mf(grupa, katalog):
-    plik = Path(katalog) / f"{przedrostek(grupa)}_do_druku.3mf"
-    return [obiekty.zapisz_uklad_3mf(_uklad_druku(grupa), str(plik))]
+    pozycje = _uklad_druku(grupa)
+    # Osobny plik dla miękkiego materiału: nie drukujemy TPU z nastawami PETG.
+    nazwy_tpu = ("Uszczelka pokrywy TPU", "Uszczelka TPU")
+    tpu = [p for p in pozycje if p[1] in nazwy_tpu]
+    sztywne = [p for p in pozycje if p[1] not in nazwy_tpu]
+    pliki = []
+    for lista, koniec in ((sztywne, "do_druku"), (tpu, "uszczelki_TPU")):
+        if lista:
+            plik = Path(katalog) / f"{przedrostek(grupa)}_{koniec}.3mf"
+            pliki.append(obiekty.zapisz_uklad_3mf(lista,str(plik)))
+    return pliki
 
 
 def eksportuj_step(grupa, katalog):

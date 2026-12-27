@@ -1,3 +1,19 @@
+# Raport uzupełniający 4.0 — 27 grudnia 2026
+
+Środowisko: Linux, FreeCAD 1.0, Python 3.13, jądro CAD freecadcmd, bez prób fizycznych.
+
+- 31 wariantów nowych złożeń: 21 wariantów Ø8 mm (obejmy, pokrywy i ich kombinacje) oraz 10 wariantów z prętami Ø4 i rurkami Ø12 mm. Wszystkie drukowane części poprawne, pojedyncze bryły. Porównano z odpowiadającym dotychczasowym wariantem: brak nowych kolizji powyżej 0,02 mm³ (pominięto giętki kabel i wkręty samogwintujące, jak w dotychczasowej próbie). Osie przewodników i klucz RF identyczne.
+- Wykryto kolizję uszu obejmy Biquad Yagi z drutem przy Ø4 mm; poprawiono wycięcie rowków i powtórzono próby skrajne i cały zestaw 31.
+- 21 poprzednich złożeń z kupnymi nośnikami i sześć konfiguracji niezależnych modułów nadal przechodzi próbę CAD.
+- 17 wybranych testów jednostkowych 3.0 (katalog, RF, izolowane nośniki) poprawnie.
+- Zapis FCStd Yagi z obejmami i uszczelką, ponowne otwarcie, kontrola danych i wyłączenia części kupnych z druku, 11 szczelnych STL, dwa poprawne pliki 3MF (osobno TPU), eksport STEP zakończony poprawnie.
+- Instrukcję PDF odtworzono, zrzuty ekranów pochodzą z wcześniejszych wydań.
+- Nie sprawdzono fizycznego zacisku rurek, nośności, zatrzasków, szczelności, VNA i pełnej regresji GUI FreeCAD 26.3. Wpływ dielektryków wciąż nie jest modelowany.
+
+Próby uruchamia się skryptami testy/sprawdz_montaz_40.py i testy/sprawdz_zapis_40.py w freecadcmd (patrz testy/sprawdz_konstrukcje.py). Raport historyczny 3.0 i 2.1 poniżej.
+
+---
+
 # Raport uzupełniający 3.0 — 27 grudnia 2026
 
 Próby tej wersji w Linux, FreeCAD 1.0, Python 3, bez pomiarów sprzętowych:
