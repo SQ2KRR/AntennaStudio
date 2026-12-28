@@ -88,6 +88,16 @@ The printed support simplifies repeatable wire shaping. The receiver reached RTK
 A second real-world print from Antenna Studio: GNSS antenna former (GLONASS/RTK variant), base and 1/2-inch threaded mount. A separate tubular radome in another colour is planned. Printing is in progress; assembly and RF performance have not yet been verified.
 
 
+## Stacja bazowa RTK TRAWIATOR — rzeczywisty prototyp BS
+
+Antena QFH na drukowanym wsporniku z miedzianymi elementami antenowymi, zdejmowana osłona, obudowa i płyta montażowa elektroniki. Konstrukcja wykonana według wcześniejszego projektu; zdjęcia przekazane 28.12.2026.
+
+<p align="center"><a href="https://github.com/SQ2KRR/GeneratorPudelek/tree/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs"><img src="https://raw.githubusercontent.com/SQ2KRR/GeneratorPudelek/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs/02_antena_qfh.webp" height="420" alt="Rzeczywista stacja BS z odsłoniętą anteną QFH"></a></p>
+
+![Stacja bazowa w widoku rozstrzelonym](https://raw.githubusercontent.com/SQ2KRR/GeneratorPudelek/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs/01_widok_rozstrzelony.webp)
+
+[Galeria montażu i elektroniki](https://github.com/SQ2KRR/GeneratorPudelek/tree/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek). Fotografie autora jedynie wykadrowane; nie przedstawiają wyniku nowych pomiarów RF ani badania szczelności.
+
 ## Stan wydania
 
 4.0: próby CAD i eksportu zakończone poprawnie w FreeCAD 1.0; brak pełnego testu GUI Flatpak 26.3 oraz prób fizycznych. Dwa gładkie nośniki pozostają dostępne jako samodzielny moduł, nie automatyczne złożenie. Szczegóły w raporcie testów.
