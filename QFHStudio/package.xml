@@ -4,7 +4,7 @@
   <description>Projektuje kompletne anteny do druku 3D: Yagi, Quad, Moxon, Delta, biquad, LPDA, dipol, GP, QFH, helisa i Wi-Fi. Wzory ze źródłami, dobór wymiarów symulacją, uchwyty na nośnik i maszt, wybór złącza, rysunki złożeniowe. Dawniej Antenna Studio i QFH Studio.</description>
   <version>4.0</version>
   <date>2026-12-27</date>
-  <license file="LICENSE">LGPL-2.1-or-later</license>
+  <license file="LICENSE">MIT</license>
   <icon>ikony/qfh.svg</icon>
   <content>
     <workbench>

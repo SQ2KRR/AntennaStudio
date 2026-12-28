@@ -68,4 +68,6 @@ Zostaw zapas na elementach zasilanych, zmierz antenę i wpisz poprawkę w polu *
 - W Biquadach opcjonalne końcowe strojenie z rzeczywistą płaską blachą; w teorii zysk realizowany z uwzględnieniem niedopasowania.
 - [Materiały nośników, sposób montażu i ograniczenia](docs/NOSNIKI_I_UCHWYTY.md).
 
-Licencja: LGPL-2.1-or-later.
+Licencja: MIT.
+
+Dotychczasowe wydania archiwalne zachowują pierwotne licencje; aktualny kod własny jest dostępny na MIT.

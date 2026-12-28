@@ -98,4 +98,6 @@ Użytkownik potwierdził uruchomienie wersji 2.0 w FreeCAD 26.3. Raport dostarcz
 
 [Dokumentacja i lista anten](QFHStudio/README.md) · [Stacja w rurze](QFHStudio/docs/STACJA_BS.pdf) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek)
 
-Licencja: LGPL-2.1-or-later.
+Licencja: MIT.
+
+Od 28 grudnia 2026 r. aktualny kod własny na gałęzi głównej ma licencję [MIT](LICENSE). Historyczne paczki ZIP i wcześniejsze wydania zachowują pierwotne licencje. Biblioteki i zasoby zewnętrzne zachowują własne licencje.
