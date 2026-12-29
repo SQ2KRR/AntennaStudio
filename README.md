@@ -105,6 +105,14 @@ Antena QFH na drukowanym wsporniku z miedzianymi elementami antenowymi, zdejmowa
 
 [Galeria montażu i elektroniki](https://github.com/SQ2KRR/GeneratorPudelek/tree/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek). Fotografie autora jedynie wykadrowane; nie przedstawiają wyniku nowych pomiarów RF ani badania szczelności.
 
+### Przygotowanie uszczelnień stacji BS — 29.12.2026
+
+![Stacja bazowa RTK, dwie osłony, korpus i cztery uszczelki — fotografia autora](https://raw.githubusercontent.com/SQ2KRR/GeneratorPudelek/39d0101c0148d1de38b44a6eeee0565c27e6b8db/grafiki/prototyp/bs/07_uszczelnienia_widok_rozstrzelony.webp)
+
+Nowe fotografie dokumentują przygotowanie czterech pierścieni uszczelniających do montażu osłon i korpusu. Nie potwierdzają szczelności ani parametrów RF.
+
+[Galeria montażu BS z nowymi zdjęciami i wersją prezentacyjną](https://github.com/SQ2KRR/GeneratorPudelek/tree/39d0101c0148d1de38b44a6eeee0565c27e6b8db/grafiki/prototyp/bs) · [Uszczelki — zbliżenia profilu wargowego](https://github.com/SQ2KRR/Uszczelki/tree/main/dokumentacja/obrazy/wydruki)
+
 ## Stan wydania
 
 4.0: próby CAD i eksportu zakończone poprawnie w FreeCAD 1.0; brak pełnego testu GUI Flatpak 26.3 oraz prób fizycznych. Dwa gładkie nośniki pozostają dostępne jako samodzielny moduł, nie automatyczne złożenie. Szczegóły w raporcie testów.
