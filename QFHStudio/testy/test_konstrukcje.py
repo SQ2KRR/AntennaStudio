@@ -218,6 +218,13 @@ class Zapis(unittest.TestCase):
         self.assertAlmostEqual(o2.swr, o.swr)
         self.assertEqual(len(o2.pasmo), len(o.pasmo))
 
+    def test_stary_montaz_nie_przejmuje_nowych_domyslnych(self):
+        r, p, w, d, o = policz("yagi", 863, 870)
+        dane = zapis.do_slownika(r, dict(p), w, d, o)
+        del dane["p"]["nosnik"], dane["p"]["obejmy_n"]
+        self.assertEqual(zapis.ze_slownika(dane)[1]["nosnik"], r.NOSNIK)
+        self.assertEqual(zapis.ze_slownika(dane)[1]["obejmy_n"], "wsuwane")
+
     def test_projekt_z_wersji_1(self):
         stare = {"id": "qq", "p": {"f": 435.0, "boom": 14.0, "wys": 0, "luz": 0.25, "drut": 2.0, "liczba": 3, "druk": 0, "linia": 50, "skrot": 97}}
         p = zapis.z_dawnego(stare, 430, 440)

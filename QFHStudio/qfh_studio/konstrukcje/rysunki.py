@@ -496,7 +496,7 @@ def elementy(q, program=""):
     for i, e in enumerate(zgiete):
         _zgiety(r, e, y, BARWY[(i + len(proste)) % len(BARWY)])
         y += 270
-    r.tekst(40, r.h - 28, "Długości w osi drutu, bez zapasu na lutowanie. Do końców przy P1 i P2 dodaj po 3-5 mm. Ostre zagięcie skraca drut o ok. 0,4 średnicy.", 13, SZARY, "start")
+    r.tekst(40, r.h - 28, "Długości w osi drutu, bez zapasu na lutowanie. Zapas dobierz do skali anteny i usuń nadmiar przy P1/P2. Skontroluj promień gięcia.", 13, SZARY, "start")
     return r.svg()
 
 
@@ -516,6 +516,8 @@ def _zgiety(r, e, y, kolor):
     na = [(230 + (a - sx) * skala, y + 128 - (c - sy) * skala) for a, c in e.punkty]
     r.tekst(40, y + 14, f"{e.znak}: {e.nazwa}, Ø {e.srednica:g} mm".replace(".", ","), 16, kolor, "start", True)
     r.lamana(na, kolor, 4)
+    if e.os_3d and max(p[0] for p in e.os_3d)-min(p[0] for p in e.os_3d)>1e-6:
+        r.tekst(40, y + 253, f"Rzut YZ; odchylenia X od płaszczyzny: ±{_l((max(p[0] for p in e.os_3d)-min(p[0] for p in e.os_3d))/2)} mm. Cięcie liczone w 3D.", 13, SZARY, "start")
     r.kolo(*na[0], 5, "#FFFFFF", kolor, 2)
     opisane = set()
     for (a, c), dl in zip(zip(na, na[1:]), e.odcinki):

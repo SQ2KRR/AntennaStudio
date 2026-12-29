@@ -1,14 +1,21 @@
-# Generator Anten 4.0
+# Generator Anten 7.1
 
-**Publiczne wydanie 4.0 • 27 grudnia 2026 r.**
+**Publiczne wydanie 7.1 do prób • 29 grudnia 2026 r. · MIT**
 
 Dodatek do FreeCAD do projektowania anten, obliczeń i symulacji oraz przygotowywania części mechanicznych do druku 3D. Dawniej Antenna Studio i QFH Studio. Działa offline.
 
 ![Panel Generatora Anten — zrzut wcześniejszej wersji](QFHStudio/docs/obrazy/n1_panel.png)
 
-[**Pobierz ZIP instalacyjny 4.0**](https://github.com/SQ2KRR/GeneratorAnten/raw/refs/heads/main/wydania/GeneratorAnten-4.0.zip) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
+[**Pobierz ZIP instalacyjny 7.1**](https://github.com/SQ2KRR/GeneratorAnten/releases/tag/v7.1) · [Kod źródłowy ZIP](https://github.com/SQ2KRR/GeneratorAnten/archive/refs/heads/main.zip) · [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf) · [Historia zmian](QFHStudio/CHANGELOG.md) · [Raport testów](QFHStudio/RAPORT_TESTOW.md)
 
-## Nowości w 4.0
+## Nowości 7.1
+
+- Kompletna biblioteka mechaniczna, w tym kostka na profil kwadratowy lub prostokątny, tulejki, wzorniki wiercenia i uchwyty wsporników.
+- Źródłowe geometrie anten, poprawki RF oraz format projektu 4; szczegóły w [pełnej historii zmian](QFHStudio/CHANGELOG.md).
+- Czytelny rozmiar panelu startowego; test Qt poza FreeCAD. Testy logiczne wcześniejszego archiwum 7.1: 176 zaliczonych, 6 pominiętych. Fizyczne pomiary RF i testy wydruku pozostają do wykonania.
+- Własny kod: MIT, licencje i prawa cudzych materiałów pozostają przy autorach.
+
+## Nowości w 4.0 (historia)
 
 - Dzielone obejmy na pojedynczy nośnik izolacyjny Ø4–12 mm: Yagi-Uda, Moxon, dipol sztywny, Yagi krzyżowa oraz Biquad Yagi. Śruby nylonowe M3, bez punktowego docisku.
 - Pokrywy puszek wibratora: wkręty, wkręty z płaską uszczelką TPU lub zatrzaski. Dostępne w Yagi-Uda, Moxon, dipolu, Yagi krzyżowej, QQ i Delcie.

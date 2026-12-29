@@ -1,4 +1,4 @@
-# Nośniki izolacyjne i części anten — 4.0
+# Nośniki izolacyjne i części anten — 5.0
 
 ## Materiały
 
@@ -38,3 +38,16 @@ Dla Yagi-Uda, Yagi krzyżowej, Moxona, dipola, QQ i Delty wybierz **Złącze i z
 Eksport 3MF z uszczelką tworzy dwa pliki, odpowiednio na tworzywo sztywne i TPU. W STL uszczelka jest osobną częścią. Wczytaj plik uszczelki oddzielnie i wybierz właściwy profil TPU. Domyślne opcje montażu zachowują zachowanie wersji 3.0.
 
 Nie ma jeszcze automatycznych dzielonych piast QQ/Delty ani dwóch gładkich nośników w złożeniu anteny; samodzielny moduł uchwytu obsługuje dwa pręty. Biquad z reflektorem, GP, LPDA, QFH, helisa i Wi-Fi mają inne rozwiązania zasilania. Brak fizycznej próby śrub, zatrzasków, uszczelki, obciążeń wiatrem i pomiarów RF.
+
+## Warsztat i źródła DIY (5.0)
+
+| Moduł | Zastosowanie | Parametry krytyczne |
+|---|---|---|
+| Tulejka izolacyjna przez boom | Yagi z przewodnikiem przechodzącym przez metalowy profil | Średnica przewodnika, otworu, oba luzy, długość wsunięcia, kołnierz; drukuj dwie sztuki. |
+| Wzornik wiercenia boomu | Współosiowe otwory w dwóch ścianach prostokątnego lub okrągłego nośnika | Przekrój, luz, wiertło, jedna/dwie stacje, rozstaw. Nie jest stalową tuleją wiertarską. |
+| Piasta rozpórek | Ramy Moxona, Quad, Delta | Średnice prętów i osi, liczba ramion, kąt X, głębokość ślepych gniazd. |
+| Izolator końcówek Moxona | Zachowanie szczeliny między reflektorem a wibratorem | Średnica przewodnika, głębokość wsunięcia, szczelina metal–metal. |
+
+Źródła praktyczne: [DG7YBN](https://www.dg7ybn.de/Building/Building.htm), [DK7ZB](https://dk7zb.darc.de/PVC-Yagis/PVC-details.htm), [N4CF](https://mdodd.com/n4cf/moxon_4u.html). Są to inspiracje konstrukcyjne; nowe modele nie są kopiami źródłowych rysunków ani walidacją obliczeń RF. Korzystaj z wymiarów własnej anteny. W szczególności nie przenoś korekt boomu pomiędzy odmiennymi sposobami mocowania.
+
+Wydruk próbny i pomiar suwmiarką przed drukiem kompletu. W piastach i tulejkach zapewnij niezależne zabezpieczenie przed zsuwaniem oraz sprawdź odporność na warunki atmosferyczne. Nie deklarujemy wytrzymałości, szczelności, skuteczności anteny ani przydatności do instalacji na wysokości bez prób i oceny konstrukcyjnej.

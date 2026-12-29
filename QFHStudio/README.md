@@ -1,4 +1,57 @@
-# Generator Anten 4.0
+# Generator Anten 7.1
+
+## Nowości 7.1 — kompletna biblioteka mechaniczna
+
+- Fabryczna biblioteka zawiera dziesięć modułów, w tym nową kostkę antenową na profil kwadratowy lub prostokątny (10–60 mm) dla rurki lub pręta Ø2–20 mm. Dwa sposoby mocowania: izolowany bez wiercenia elementu i centralny z jedną śrubą. Wymiary, ranty, luzy, wkładki i śruby regulowane.
+- W karcie „Projekt” wybierz kategorię „Części i moduły”, następnie „Kostka antenowa na profil kwadratowy lub prostokątny”. Nie instaluj osobnego ZIP-a. W karcie „Biblioteka” widać, które moduły są wbudowane, a które własne. Identyczną wcześniejszą kopię modułu pomijamy bez kasowania; przy zmienionym kodzie pojawia się ostrzeżenie.
+- Pozostałe moduły: obejma dwudzielna, krzyżak QQ, izolator przelotowy, uchwyt elementu, puszka zasilania wibratora, tulejka izolacyjna przez boom, wzornik wiercenia, piasta rozpórek i izolator końcówek Moxona.
+- Kostka jest niezależną częścią do druku, nie zastępuje automatycznie uchwytów Yagi ani nie zmienia obliczeń RF. Zachowano format 4, obliczenia anten, licencję i wszystkie dotychczasowe moduły. Projekty nowej kostki otworzy także 7.0 z wcześniej zainstalowanym modułem 1.0; bez niego bryły pozostają w FCStd, ale edycja parametrów wymaga modułu. 7.1 to integracja istniejącego modułu, nie zmiana formatu.
+
+## Nowości 7.0 — dalsza weryfikacja konstrukcyjna
+
+- Wybór źródłowej geometrii: Moxon (S59EKL 433,5 MHz, Dressel 432,7 i 782 MHz, Cebik 145,9 i 435,6 MHz), prosty dipol (RSGB 145 i 435 MHz), Delta Loop (PD8JO 145,150 MHz), Ground Plane (wzory M0UKD z dłuższymi przeciwwagami). Dotychczasowe wzory nadal domyślne. Wymiary skalowane przez f_ref/f; średnice, szczeliny, mechanikę i zasilanie dobiera się osobno. Wybrany wzorzec nie działa dla odwróconego V; nie zastępuje wymiarów kąta.
+- Okno „Teoria i wzory” zestawia nasz projekt z liczbami publikacji. Quad HB9V (145 i 432,2 MHz), GP KC1GHT i LB5JJ są porównaniami, nie gotowymi wzorcami: inne zasilanie, maszt lub definicja długości. W szczególności Quad z gamma match nie jest równoważny naszemu rozciętemu wibratorowi. Dla źródłowych helis Hecker 2425 MHz i Mictronics 5800 MHz są porównania średnicy osiowej, skoku, drutu, liczby zwojów oraz ustawień C/λ i kąta; bez odtworzenia pasków dopasowujących i reflektorów.
+- Nazwa wzorca i ostrzeżenia o skalowaniu, średnicy lub wyłączonym dostrojeniu są również w komunikacie projektu i wykazie części.
+- LPDA: poprawiono równanie (12) Hamwaves — impedancja startowa linii wynika z długości i średnicy najkrótszego, nie najdłuższego dipola. Gdy wzór daje niedodatnią impedancję, program odrzuca obliczenia z czytelnym komunikatem. Tabela JEEMECS 2019 (400–800 MHz, 8 dipoli) jest porównaniem przy zgodnym stosunku krańców pasma, nie gwarancją SWR. Konstrukcja OE3MZC 2 m/70 cm używa trzeciej harmonicznej, dlatego nie jest wzorcem szerokopasmowej LPDA.
+- Bieńkowski i Lipiński, §5.6.2, s. 387–389 (Quad) oraz §5.5.3.8, s. 366–367 (helisa) — rozstaw i dopasowanie są zależne, helisa osiowa i normalna to różne mody.
+- Format projektu 4: wersja 7.0 odczytuje formaty 2 i 3 oraz migruje 1.x. Nowe wybory i poprawione obliczenia nie dają się odtworzyć w 6.0; przed aktualizacją zachowaj kopie FCStd. Numer 7.0 wynika z tej zmiany formatu. Nie zmieniono geometrii QFH, dotychczasowych wzorców Yagi/Biquada ani licencji.
+- Przykład na 70 cm: wybierz Moxon S59EKL, 433,5 MHz, drut Ø2 mm; dla Wi-Fi wybierz GP, M0UKD, 2400 MHz, drut Ø1 mm, dopasowanie wprost. Dla wykonania anteny włącz dostrajanie i zmierz gotową konstrukcję. Nie przenoś SWR autorów przez skalowanie.
+
+## Nowości 6.0 — konstrukcje referencyjne dostępne jako geometria
+
+- Pięcioelementowa Yagi: w sekcji Antena wybierz „Punkt wyjścia Yagi”: NBS (dotychczasowy), DK7ZB 50 Ω dla 4 lub 6 mm albo DG7YBN YBN 70-5m dla 6 mm. Rozstawy D1–D2 i D2–D3 mogą być różne; te dwie odległości pozostają stałe podczas strojenia.
+- Biquad: w sekcji Antena wybierz AN-SOF (dotychczasowy), Martybugs 2400 MHz, DG5YGI 2442 MHz lub DG8GB/Kraus 5750 MHz (kalkulator przed optymalizacją). Wybrany wzorzec ustala bok, odległość i opcjonalnie rozmiar reflektora (DG5YGI 133 × 83 mm, Martybugs 123 × 123 mm, Kraus 60 × 60 mm). Średnicę, szczelinę i mocowania ustaw osobno.
+- Warianty źródłowe można skalować przez f_ref/f. Teoria porównuje pozycje i długości Yagi, bok i wysokość Biquada oraz, gdy dostępne, rozmiary blachy. Ostrzega przy odmiennych średnicach. Dodatkowo porównanie wymiarów Double Biquada z Martybugs. Bieńkowski i Lipiński, WKŁ 1978, §6.3.5 (s. 467–469): skalowanie Yagi 144→432 MHz nie zachowuje automatycznie oddziaływań mocowań, ziemi i sztywności.
+- Dla wzorców Yagi automatyczny dobór zasilania zaczyna od bezpośredniego wejścia 50 Ω; nadal można ręcznie wybrać transformator. Włącz „Dobierz wymiary symulacją”, żeby dopasować geometrię do faktycznego przewodnika. Wyłączenie pozostawia wymiary startowe; to nie certyfikowane kopie anten autorów.
+- Przykład 70 cm: 430–440 MHz, Yagi 5 elementów, DK7ZB Ø4, drut 4 mm (bez izolacji), domyślna izolowana rurka. Wyłącz dobór tylko do porównania liczb. Przykład 5,75 GHz: Biquad DG8GB, drut 0,59 mm, reflektor źródłowy 60 × 60 mm, szczelina i złącze według własnego wykonania. Pomiary gotowych anten obowiązkowe dla weryfikacji modelu.
+- Format projektu 3 jest nowy ze względu na nierównomierne rozstawy (starsza wersja nie zna tych wymiarów); 6.0 nadal czyta format 2 i 1.x. Przed aktualizacją zachowaj kopię projektu, jeżeli chcesz wrócić do wersji 5.2. Domyślne geometrie NBS, AN-SOF i QFH niezmienione. Licencja bez zmian.
+
+## Zmiany 5.2 — literatura i poprawki po audycie RF
+
+- W oknie Teoria i wzory: lokalna biblioteka 19 grup, z opisami źródeł pierwotnych i porównawczych, m.in. Bieńkowski i Lipiński, OE1KDA, DK7ZB, DG7YBN, DG5YGI. Nie jest to katalog w pełni zweryfikowanych presetów. Dla Biquada porównanie wymiarów osi drutu z DG5YGI (2442 MHz), również w edytorze Wi-Fi.
+- Yagi krzyżowa: model dwóch linii 75 Ω i wspólnego wejścia 50 Ω z uwzględnieniem wzajemnej admitancji. Osie pionowych prętów zgodne z położeniem nośnika także dla izolatora; nie pomijamy tej geometrii w kluczu obliczeń. Model linii bezstratny, bez rzeczywistych złączy.
+- Biquad Yagi: tuleje obejm dzielonych skrócone do 6 mm, zachowując możliwość wydruku i blokadę. Wariant 5,8 GHz zbadany w CAD; potrzebna próba wytrzymałości. Nie zastępować izolatora metalem.
+- Double Biquad: długość cięcia i kąty liczone w 3D, rysunek pozostaje rzutem z adnotacją o odchyleniach. Długość po osi łamanej, nie po uwzględnieniu rzeczywistego promienia gięcia.
+- Reflektor: kontrola zbieżności w środku pasma na skończonej kracie, zagęszczone przewody i krata (10 → 14 oczek na falę). Nie jest to pełna walidacja pola ani całego pasma.
+- LPDA: liczba elementów zaokrąglana w górę, bez poprzedniego marginesu 0,05. Moxon: ostrzeżenie o przekroczeniu zakresu średnicy MoxGen.
+- Teoria spirali i QFH Keen opisuje ich własną geometrię zamiast klasycznej QFH; dla helisy Kraus tylko w zakresie stosowalności. Geometria sprawdzonej przez użytkownika klasycznej QFH niezmieniona.
+- Format projektu zachowany, stare wyniki rodzin z poprawionym modelem RF oznaczane jako wymagające ponownego przeliczenia. Wydanie rozwojowe, bez pomiarów fizycznych. Licencja bez zmian.
+
+
+## Zmiany 5.1 — osprzęt w pobliżu pola anteny
+
+Nowy projekt z częstotliwością środkową powyżej 800 MHz proponuje maszt GFRP i śruby wraz z nakrętkami obejmy z poliamidu. Dla konstrukcji z obejmą średnica startowa to Ø16 mm do 1 GHz i Ø12 mm powyżej 1 GHz. Ground Plane zachowuje średnicę potrzebną dla wtyku. To propozycje materiałowe, nie potwierdzona nośność; dobierz materiał i przekrój do warunków oraz obciążeń. Można nadal wybrać stal i metalowy maszt. Starsze zapisane projekty zachowują średnice i przy braku pól domyślną stal/metal.
+
+Wykaz części złożenia antenowego określa materiał każdej śruby, wkrętu, nakrętki i podkładki. Gwintowany nośnik izolacyjny otrzymuje nakrętki i podkładki poliamidowe. Pozostałe krótkie wkręty stalowe nie znikają i są jawnie wymienione.
+
+Po złożeniu audyt ostrzega o pominiętych metalowych elementach, maszcie, złączu i kablu. Dodatkowo sprawdza największy wymiar obwiedni każdej bryły osprzętu metalowego względem połowy fali w całym zadanym paśmie (margines przesiewowy ±20%). Oznacza możliwe sprzężenie, a nie obliczony rezonans; obejmuje także kierunki inne niż równoległy, a rzeczywisty wymiar masztu nie jest znany. Nie jest to dowód, że inne części są obojętne RF. Ostrzeżenia są widoczne w komunikacie, dokumentacji i zapisane w nowych projektach. W starszych plikach program zaleca ponowną budowę.
+
+## Nowości 5.0 — wersja rozwojowa po przeglądzie DIY
+
+- W kategorii **Części i moduły**: tulejka izolacyjna przez boom (dwie sztuki na element), otwarty wzornik wiercenia profilu lub rurki, piasta trzech lub czterech rozpórek i izolator końcówek Moxona.
+- Nowy formularz Yagi, Yagi krzyżowej i Biquad Yagi proponuje kupną rurkę izolacyjną GFRP; dla domyślnej średnicy 4–12 mm (powyżej 300 MHz) także obejmy dzielone. Dla większych średnic pozostają wsuwane. Otwarcie wcześniejszego projektu zachowuje jego wartości.
+- Ostrzeżenia RF oddzielają model walcowy metalu i założenie symetrii od rzeczywistego zachowania anteny. Nie obliczono wpływu dielektryków, gwintów, nakrętek i prądów wspólnych.
+- Nowe części są samodzielnymi modelami parametrycznymi, nie automatycznym wariantem złożenia anteny. Nie zmieniono wzorów, siatki RF ani formatu zapisu.
 
 Dodatek do FreeCAD-a. Wybierasz pasmo i antenę, a program liczy wymiary, dobiera je symulacją i buduje kompletny projekt:
 metal, uchwyty do druku 3D, nośnik, obejmę na maszt, złącze i rysunki. Dawniej nazywał się Antenna Studio, a wcześniej QFH Studio.
@@ -70,4 +123,7 @@ Zostaw zapas na elementach zasilanych, zmierz antenę i wpisz poprawkę w polu *
 
 Licencja: MIT.
 
-Dotychczasowe wydania archiwalne zachowują pierwotne licencje; aktualny kod własny jest dostępny na MIT.
+
+## Uzupełnienie publikacyjne 29.12.2026
+
+Własny kod: MIT. Panel ustawień automatycznie przyjmuje czytelny rozmiar po otwarciu, z zachowaniem innych doków. W teście Qt poza FreeCAD panel osiągnął 461 × 900 pikseli; pełna próba w FreeCAD pozostaje do wykonania.

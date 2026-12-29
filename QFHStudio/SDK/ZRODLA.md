@@ -10,6 +10,20 @@ Pełne wzory z podstawionymi liczbami pokazuje w programie okno **Teoria i wzory
 3. Program poprawia kilka wymiarów, w podanych granicach, tak żeby zmieścić się w celu SWR w całym paśmie. Odejście od literatury jest karane.
 4. Wynik jest liczony drugi raz na gęstszej siatce. Różnica powyżej 0,06 współczynnika odbicia oznacza „wynik niepewny”.
 
+## Wzorce konstrukcyjne od 6.0
+
+Dane liczbowe w `qfh_studio/konstrukcje/wzorce.py`: niezależnie od solvera, z jawnie podaną częstotliwością, średnicą (gdy dostępna), położeniami i opisem mechaniki. DK7ZB: nominalny środek deklarowanego pasma 430–440 MHz, nie pomiar rezonansu. DG7YBN: kolumna boomu izolacyjnego, 6 mm, połówki pomnożone przez dwa. Kraus: kalkulator przed strojeniem; nie utożsamiać z końcowym prototypem autora. Nie przenosimy wyników pomiarów przez skalowanie. Różne średnice, końcówki zasilania i mocowania mogą silnie zmienić impedancję.
+
+## Źródła liczbowe 7.0
+
+Dodatkowe punkty startowe i porównania są w `wzorce.GEOMETRIE`. Wybieralne: 5 Moxonów, 2 dipole, 1 Delta Loop, 1 GP. Porównawcze: 2 Quady HB9V i 2 GP (KC1GHT, LB5JJ). Wartości w mm lub jawnych stosunkach. Źródła Moxonów są częściowo zależne od Cebika, RSGB obejmuje dwa pasma w jednej publikacji; nie liczymy ich jako niezależnych potwierdzeń. Przykłady helis i LPDA w `literatura.py`: odrębne geometrie, porównanie wymiarowe bez utożsamienia zasilania. Podstawowe tabele i linki są lokalne (105 pozycji w 19 grupach); otwarcie oryginału wymaga sieci. Licencje publikacji i zdjęć pozostają przy autorach.
+
+LPDA: wzór Hamwaves (12) dla najkrótszego dipola. Źródło stosuje średnicę najkrótszego, a model ma stałą średnicę wszystkich elementów. Dla bardzo grubych prętów wartość może być niedodatnia — błąd danych, nie wynik do strojenia. Zachowujemy dotychczasowe wymiary zapisanego projektu do czasu ponownego zbudowania.
+
+## Kostka mechaniczna na profil (7.1)
+
+Wbudowany moduł 1.0, własna konstrukcja na podstawie praktycznych mocowań DG7YBN / SM7DTT: https://dg7ybn.de/Building/Building.htm oraz instrukcji korekcji boomu https://www.dg7ybn.de/Yagi_Ele_Conf_Tool/Pics/Yagi_Element_Conf_Manual_v1_51.pdf. Oś rurki h = odstęp powierzchniowy + Ø/2; przykładowo 7,5 + 8/2 = 11,5 mm. Bez obliczenia korekcji RF; oddzielna od automatycznych złożeń anten. [Instrukcja kostki](../biblioteki/wsporniki/uchwyt_profilu_anteny/README.md).
+
 ## Anteny
 
 | Antena | Skąd wymiary | Co poprawia symulacja i czego trzeba pilnować |
@@ -65,3 +79,7 @@ Wzór przestaje być dokładny, gdy nośnik ma ponad λ/10 grubości. Straty w s
 
 Plastiku, śrub, strat w metalu, masztu, ziemi, kabla ani wytrzymałości. Uchwyty, obejmy i tulejki to własne konstrukcje bez analizy MES.
 Wymiary gniazd pochodzą z rysunków producentów, a przed wierceniem trzeba je sprawdzić suwmiarką. Nie użyto cudzych plików STL.
+
+## Aktualizacja 5.2
+
+Katalog w qfh_studio/konstrukcje/zrodla_konstrukcji.json: wszystkie 19 grup, rozróżnienie teorii, konstrukcji, relacji pomiarowej, wariantu i indeksu. DG5YGI, 2442 MHz: b=30,90 mm i h=16,38 mm do osi drutu. Bieńkowski i Lipiński, WKŁ 1978, rozdz. 3.2.3 (s. 137–139), transformator ćwierćfalowy. Trójnik Yagi krzyżowej: dwie linie 75 Ω, Z wejściowe przy identycznych niezależnych gałęziach na środku wynosi 75²/(2Za). Pełny model rozwiązuje macierz admitancji portów. Oryginały: odnośniki w oknie teorii. Nie redystrybuujemy książek, zdjęć ani modeli.

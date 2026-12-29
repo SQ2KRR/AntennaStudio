@@ -80,6 +80,6 @@ def buduj(p):
         wyniki.append(("Uszczelka TPU",uszcz,True))
     opis=[f"Dwa ramiona Ø{e:g} mm; " + (f"przepust gniazda Ø{fi_gniazda:g} mm, rozstaw {rozstaw:g} mm. " if fi_gniazda else f"kabel Ø{k:g} mm. ") + "Wewnątrz ustal szczelinę zasilania według projektu RF.",
           "Przewód odciąż osobną obejmą/opaską poza puszką. Nie przenoś sił na lutowanie.",
-          "Zatrzaski wymagają próbki pasowania i trwałości." if p["zatrzask"] else f"Cztery wkręty Ø{sr:g} mm; dobierz długość do ślepego pilota, nie przebijaj dna.",
+          "Zatrzaski wymagają próbki pasowania i trwałości." if p["zatrzask"] else f"Cztery wkręty stalowe Ø{sr:g} mm; dobierz długość do ślepego pilota, nie przebijaj dna.",
           "Uszczelka tylko pokrywy; przepusty wymagają osobnego uszczelnienia i próby szczelności." if p["uszczelka"] else "Puszka nie ma potwierdzonej szczelności."]
     return wyniki,opis

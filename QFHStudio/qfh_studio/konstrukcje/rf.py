@@ -53,6 +53,22 @@ def za_linia(z, d, f, f0):
     return d.zt * (z + d.zt * t) / (d.zt + z * t)
 
 
+def trojnik_cwiercfalowy(y, f, f0, znaki=(1, 1), zt=75.0):
+    """Napięcia portów anteny i impedancja wspólnego wejścia.
+    Dwie identyczne bezstratne linie λ/4 dla f0, odwrócenie portu przez znak.
+    Równania ABCD uwzględniają również wzajemną admitancję obu anten.
+    Nie modelujemy strat, złączy ani promieniowania kabla.
+    """
+    y = np.asarray(y, dtype=complex)
+    znaki = np.asarray(znaki, dtype=complex)
+    kat = pi * f / (2 * f0)
+    c, js = np.cos(kat), 1j * np.sin(kat)
+    v = np.linalg.solve(c * np.eye(len(znaki)) + js * zt * y, znaki)
+    i = js / zt * v + c * (y @ v)
+    i_we = np.vdot(znaki, i)
+    return v, complex(1 / i_we) if abs(i_we) > 1e-15 else complex(inf)
+
+
 def swr(z, z0=KABEL):
     if not np.isfinite(z) or z.real <= 0:
         return inf
@@ -77,9 +93,9 @@ def _odcinki(os, dlugosc_fali, gestosc):
     return wynik
 
 
-def _krata(boki, dlugosc_fali):
+def _krata(boki, dlugosc_fali, gestosc=10):
     """Skończony reflektor jako siatka drutów. Promień 1/(2π) oczka zachowuje powierzchnię metalu."""
-    wezly = [np.linspace(-b / 2, b / 2, max(2, ceil(b / dlugosc_fali * 10)) + 1) for b in boki]
+    wezly = [np.linspace(-b / 2, b / 2, max(2, ceil(b / dlugosc_fali * gestosc)) + 1) for b in boki]
     ys, zs = wezly
     odcinki = [(np.array([a, z, 0.0]), np.array([b, z, 0.0])) for z in zs for a, b in zip(ys, ys[1:])]
     odcinki += [(np.array([y, a, 0.0]), np.array([y, b, 0.0])) for y in ys for a, b in zip(zs, zs[1:])]
@@ -89,7 +105,7 @@ def _krata(boki, dlugosc_fali):
 class Uklad:
     """Przewody z jednym lub kilkoma wejściami, z reflektorem albo bez. `walce` to metalowy nośnik."""
 
-    def __init__(self, przewody, f0, reflektor=None, gestosc=GESTOSC, walce=()):
+    def __init__(self, przewody, f0, reflektor=None, gestosc=GESTOSC, walce=(), gestosc_kraty=10):
         d = fala(f0)
         anteny, promienie = [], []
         zasilane = [p for p in przewody if p.port]
@@ -104,7 +120,7 @@ class Uklad:
             anteny[-1] = anteny[-1] + odcinki
             promienie += [p.srednica / 2] * len(odcinki)
         if isinstance(reflektor, tuple):
-            krata, promien = _krata(reflektor, d)
+            krata, promien = _krata(reflektor, d, gestosc_kraty)
             anteny[-1] = anteny[-1] + krata
             promienie += [promien] * len(krata)
         self.wejscia, self.znane = len(zasilane), {}
@@ -191,6 +207,8 @@ class Wynik:
     zmiana_odbicia: float
     bez_nosnika: object = None  # Punkt w środku pasma bez metalowego nośnika; None, gdy nośnika nie ma albo nie przewodzi
 
+    aktualny_model: bool = True
+
     @property
     def swr(self):
         return max(p.swr for p in self.pasmo)
@@ -201,7 +219,7 @@ class Wynik:
 
     @property
     def zbiezny(self):
-        return self.zmiana_odbicia <= ZMIANA_ODBICIA
+        return self.aktualny_model and self.zmiana_odbicia <= ZMIANA_ODBICIA
 
 
 def czestotliwosci(dol, gora, ile=3):

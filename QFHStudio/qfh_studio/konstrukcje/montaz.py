@@ -25,8 +25,19 @@ class Projekt(nosnik.Plan):
         self.czesci = []
         nosnik.ustal_zlacze(self)
 
-    def dodaj(self, nazwa, ksztalt, rodzaj, opis=""):
-        self.czesci.append(Czesc(nazwa, ksztalt, rodzaj, opis))
+    def dodaj(self, nazwa, ksztalt, rodzaj, opis="", material=""):
+        if rodzaj == "sruba":
+            material = material or "stal"
+            opis = "; ".join(filter(None, ({"stal": "stal", "pa": "poliamid (nylon)"}[material], opis)))
+        self.czesci.append(Czesc(nazwa, ksztalt, rodzaj, opis, material))
+
+    def material_srub_masztu(self):
+        return self.p.get("material_srub_masztu", "stal")
+
+    def dodaj_maszt(self, nazwa, ksztalt, opis):
+        material = self.p.get("material_masztu", "metal")
+        opis += "; " + ("laminat szklany GFRP (bez włókna węglowego)" if material == "gfrp" else "metal (stal lub aluminium)")
+        self.dodaj(nazwa, ksztalt, "nosnik", opis, material)
 
     def druk(self, nazwa, ksztalt, opis="PETG albo ASA"):
         self.dodaj(nazwa, ksztalt, "druk", opis)
@@ -73,14 +84,22 @@ class Projekt(nosnik.Plan):
         material = n.tworzywo if n.rodzaj in nosnik.OKRAGLE_IZOLACYJNE else "metal" if n.metalowy else "laminat, PVC albo drewno, nie metal"
         if nosnik.za_gruby(n, self.p["f"]):
             self.uwagi.append("Metalowy nośnik ma ponad λ/10 grubości, więc jego wpływ jest policzony tylko w przybliżeniu. Cieńszy będzie pewniejszy.")
+        if n.szpilka and n.metalowy:
+            self.uwagi.append("UWAGA RF: metalowe szpilki to wariant eksperymentalny. Model nie uwzględnia gwintu, nakrętek ani wszystkich prądów wspólnych; porównaj pomiar z nośnikiem izolacyjnym.")
+        if not n.metalowy:
+            self.uwagi.append("UWAGA RF: nośnik i uchwyty są dielektrykami, których przenikalności i strat model nie uwzględnia. Zmierz antenę po złożeniu.")
+        if self.rodzina.KLUCZ in ("yagi", "krzyzowa"):
+            self.uwagi.append("Warsztat: w Częściach i modułach dostępny jest wzornik wiercenia boomu i tulejka izolacyjna; są niezależnymi narzędziami, nie zamiennikami automatycznie wyliczonego złożenia.")
+        if self.rodzina.KLUCZ in ("moxon", "qq", "delta"):
+            self.uwagi.append("Warsztat: piasta rozpórek i izolator końcówek Moxona są dostępne jako niezależne moduły. Dobierz ich wymiary do geometrii przewodników z projektu.")
         dlugosc = x2 - x1
         if n.rodzaj == "druk":
             self._nosnik_drukowany(n, x1, x2, osie)
         elif n.szpilka:
             for s in n.bryla(x1, x2):
-                self.dodaj(f"Pręt gwintowany M{n.sruba}", s, "nosnik", f"M{n.sruba} × {dlugosc:.0f} mm, " + ("stal" if n.metalowy else "poliamid albo laminat, nie metal"))
+                self.dodaj(f"Pręt gwintowany M{n.sruba}", s, "nosnik", f"M{n.sruba} × {dlugosc:.0f} mm, " + ("stal" if n.metalowy else "poliamid albo laminat, nie metal"), "metal" if n.metalowy else "izolator")
         else:
-            self.dodaj("Nośnik", n.bryla(x1, x2)[0], "nosnik", f"{opisy[n.rodzaj]}, {dlugosc:.0f} mm, {material}")
+            self.dodaj("Nośnik", n.bryla(x1, x2)[0], "nosnik", f"{opisy[n.rodzaj]}, {dlugosc:.0f} mm, {material}", "metal" if n.metalowy else "izolator")
 
     def _nosnik_drukowany(self, n, x1, x2, osie):
         limit = max(self.p["x"], self.p["y"]) - ZAPAS_DRUKU
@@ -99,8 +118,8 @@ class Projekt(nosnik.Plan):
         self.druk("Obejma masztu, korpus", o.korpus())
         self.druk("Obejma masztu, nakładka", o.nakladka())
         for s in o.sruby():
-            self.dodaj(f"Śruba M{o.sruba} × {o.dlugosc_sruby} z nakrętką", s, "sruba", "ściska maszt")
-        self.dodaj("Maszt (poglądowo)", o.maszt(max(120.0, 3 * o.pol_z)), "nosnik", f"rura Ø {o.fi:g} mm")
+            self.dodaj(f"Śruba M{o.sruba} × {o.dlugosc_sruby} z nakrętką", s, "sruba", "ściska maszt", self.material_srub_masztu())
+        self.dodaj_maszt("Maszt (poglądowo)", o.maszt(max(120.0, 3 * o.pol_z)), f"rura Ø {o.fi:g} mm")
 
     def obejmy_dzielone(self, n):
         wybor = n.rodzaj in nosnik.OKRAGLE_IZOLACYJNE and self.p.get("obejmy_n") == "dzielone"
@@ -185,7 +204,7 @@ def _obejma_elementu(q, n, korpus, x1, x2, nazwa, obrot=lambda k:k, dodatkowe=()
         trzpien = b.walec(1.5,(x,y,z-3),(x,y,z+9))
         leb = b.walec(2.8,(x,y,z-5),(x,y,z-3))
         nakretka = b.walec(3.0,(x,y,z+3),(x,y,z+5.4))
-        q.dodaj("Śruba nylonowa M3 × 12 z nakrętką",obrot(trzpien.fuse([leb,nakretka])),"sruba","nieprzewodząca, docisk obejmy")
+        q.dodaj("Śruba nylonowa M3 × 12 z nakrętką",obrot(trzpien.fuse([leb,nakretka])),"sruba","nieprzewodząca, docisk obejmy", "pa")
     return gorna
 
 
@@ -298,7 +317,7 @@ def _tulejki_i_nakretki(q, n, granice):
     x1, x2 = granice[0][0], granice[-1][1]
     for strona, x in ((-1, x1), (1, x2)):
         for s in _pary(b.nakretki(n, x, strona)):
-            q.dodaj(f"Nakrętka M{n.sruba} z podkładką", s, "sruba", "")
+            q.dodaj(f"Nakrętka M{n.sruba} z podkładką", s, "sruba", "", "stal" if n.metalowy else "pa")
     zapas = nosnik.NAKRETKI[n.sruba][1] + 4
     return x1 - zapas, x2 + zapas
 
@@ -334,7 +353,7 @@ def buduj_krzyzowa(q):
         _kabel_wzdluz_nosnika(q, n, s_v, wszystkie[0][0] - 60, 0.0)
     for i in range(przed, len(q.czesci)):
         c = q.czesci[i]
-        q.czesci[i] = Czesc(c.nazwa, pion(c.ksztalt), c.rodzaj, c.opis)
+        q.czesci[i] = Czesc(c.nazwa, pion(c.ksztalt), c.rodzaj, c.opis, c.material)
     q.granice = wszystkie
     _wspolne_dla_nosnika(q, n, s, [x for _, x in osie] + [x + dx for _, x in osie])
 
@@ -751,10 +770,10 @@ def _wspornik_masztu(q, zajete, zajete_kolo=0.0):
     for y, z in sruby:
         a = x_m - rm - 5
         q.dodaj(f"Śruba M4 × {handlowa} z nakrętką", b.wzdluz_x(2.0, a, a + handlowa, y, z).fuse(
-            [b.wzdluz_x(3.6, a - 2.6, a, y, z), b.szesciokat(7.0, max(glebokosc_nakretki, x_m + 6), max(glebokosc_nakretki, x_m + 6) + 3.2, y, z)]), "sruba", "ściska maszt")
+            [b.wzdluz_x(3.6, a - 2.6, a, y, z), b.szesciokat(7.0, max(glebokosc_nakretki, x_m + 6), max(glebokosc_nakretki, x_m + 6) + 3.2, y, z)]), "sruba", "ściska maszt", q.material_srub_masztu())
     for y, z in wkrety:
         q.dodaj("Wkręt M3 × 10", _wkret_m3(0.0, y, z, -1), "sruba", "od przodu blachy we wspornik")
-    q.dodaj("Maszt (poglądowo)", b.walec(rm, (x_m, 0, -max(80, 2.5 * pol_z)), (x_m, 0, max(80, 2.5 * pol_z))), "nosnik", f"rura Ø {2 * rm:g} mm")
+    q.dodaj_maszt("Maszt (poglądowo)", b.walec(rm, (x_m, 0, -max(80, 2.5 * pol_z)), (x_m, 0, max(80, 2.5 * pol_z))), f"rura Ø {2 * rm:g} mm")
     return [(b.PRZELOT_3, y, z) for y, z in wkrety]
 
 
@@ -774,9 +793,10 @@ def buduj_biquad_yagi(q):
             dodaj += n.tuleja(tyl, przod)
             dziury = []
         else:
-            tyl_tulei = przod - 9.0
+            dl_tulei = 6.0 if q.obejmy_dzielone(n) else 9.0
+            tyl_tulei = min(tyl, przod - dl_tulei)
             szyjka = b.blok((tyl, przod), (-4, 4), (n.gora, 0))
-            nowe, dziury = _blokada(q,n,przod - 4.5)
+            nowe, dziury = _blokada(q,n,przod - dl_tulei / 2)
             dodaj += [*n.tuleja(tyl_tulei, przod), szyjka, *nowe]
             tyl = tyl_tulei
         if znak == "W":
@@ -786,7 +806,7 @@ def buduj_biquad_yagi(q):
         q.druk(f"Uchwyt ósemki {znak}", korpus, "drukuj tyłem do stołu")
         granice.append((tyl, przod))
     if any(c - a < 0.5 for (_, a), (c, _) in zip([(0.0, 0.0)] + granice, granice)):
-        raise ValueError("Ósemki są zbyt blisko siebie na te uchwyty. Wybierz cieńszy drut albo pręty gwintowane zamiast profilu.")
+        raise ValueError("Ósemki są zbyt blisko siebie na te uchwyty. Wybierz cienki izolacyjny nośnik i obejmy dzielone albo zwiększ odstępy. Nie zastępuj nośnika metalem bez ponownej weryfikacji RF.")
     otwory, wyciecie = _gniazdo_w_blasze(q), None
     if n.szpilka:
         otwory += _szpilki_przez_blache(q, n, granice)
@@ -807,7 +827,7 @@ def _szpilki_przez_blache(q, n, granice):
     x1, x2 = -BLACHA, granice[-1][1]
     for strona, x in ((-1, x1), (1, x2)):
         for s in _pary(b.nakretki(n, x, strona)):
-            q.dodaj(f"Nakrętka M{n.sruba} z podkładką", s, "sruba", "")
+            q.dodaj(f"Nakrętka M{n.sruba} z podkładką", s, "sruba", "", "stal" if n.metalowy else "pa")
     zapas = nosnik.NAKRETKI[n.sruba][1] + 3
     q.nosnik_gotowy(n, x1 - zapas, x2 + zapas, [])
     y = n.osie[0][0]
@@ -824,7 +844,7 @@ def _wspornik_masztu_przy_szpilkach(q, y, wystaje):
         c = q.czesci[i]
         if c.nazwa == "Wspornik masztu":
             wneki = [b.wzdluz_x(promien + 0.8, -BLACHA - wystaje - 1.5, 1, zn * y) for zn in (1, -1)]
-            q.czesci[i] = Czesc(c.nazwa, b.scal([c.ksztalt], wneki), c.rodzaj, c.opis)
+            q.czesci[i] = Czesc(c.nazwa, b.scal([c.ksztalt], wneki), c.rodzaj, c.opis, c.material)
     return otwory
 
 
@@ -897,7 +917,7 @@ def buduj_gp(q):
     for _ in (1, 2):
         q.dodaj("Wkręt 2 × 10", Part.Shape(), "sruba", "trzyma głowicę na rurze")
     rura = b.walec(fi / 2, (0, 0, -wys - 150), (0, 0, -wys)).cut(b.walec(fi / 2 - 2, (0, 0, -wys - 151), (0, 0, 1)))
-    q.dodaj("Rura masztu", rura, "nosnik", f"rura Ø {fi:g} mm, w środku co najmniej Ø {g.wtyk[0] + 1:.0f} mm")
+    q.dodaj_maszt("Rura masztu", rura, f"rura Ø {fi:g} mm, w środku co najmniej Ø {g.wtyk[0] + 1:.0f} mm")
     q.dodaj_kabel([(0, 0, -g.grubosc - g.wylot - 1), (0, 0, -wys - 145)], "50 Ω, wtyk od dołu, kabel w rurze")
 
 

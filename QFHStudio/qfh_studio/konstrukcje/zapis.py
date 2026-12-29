@@ -4,7 +4,7 @@ from math import isnan, nan
 
 from . import RODZINY, pola_konstrukcji, rf, uzupelnij
 
-SILNIK = 2      # 1 to konstrukcje z wersji 1.x, bez symulacji i zasilania
+SILNIK = 4      # 3: wzorce Yagi i Biquada; 2: stare rozstawy Yagi; 1: projekty 1.x
 # Nazwy pól z wersji 1.x, które znaczą to samo. Pozostałe zmieniły sens, więc dostają wartości domyślne.
 DAWNE_POLA = {"drut": "drut", "luz": "luz", "szcz": "szcz", "boom": "boom", "wys": "wys", "liczba": "ile", "odstep": "odstep",
               "tau": "tau", "sigma": "sigma", "rurka": "rurka", "scianka": "scianka_n"}
@@ -13,17 +13,21 @@ DAWNE_POLA = {"drut": "drut", "luz": "luz", "szcz": "szcz", "boom": "boom", "wys
 def do_slownika(rodzina, p, w, d, o):
     return {"id": rodzina.KLUCZ, "silnik": SILNIK, "p": p, "w": w, "dopasowanie": d.klucz,
             "wynik": {"skan": [_z_punktu(x) for x in o.skan], "charakterystyka": [list(x) for x in o.charakterystyka],
-                      "zmiana_odbicia": o.zmiana_odbicia, "bez_nosnika": o.bez_nosnika and _z_punktu(o.bez_nosnika)}}
+                      "rewizja_rf": 52 if o.aktualny_model else 51, "zmiana_odbicia": o.zmiana_odbicia, "bez_nosnika": o.bez_nosnika and _z_punktu(o.bez_nosnika)}}
 
 
 def ze_slownika(dane):
     """(rodzina, ustawienia, wymiary, dopasowanie, wynik)."""
-    p, d, zapis = dane["p"], rf.DOPASOWANIA[dane["dopasowanie"]], dane["wynik"]
+    rodzina = RODZINY[dane["id"]]
+    # Brak nowych pól w dawnym zapisie oznacza dawne wartości, nie nowe domyślne formularza.
+    p = uzupelnij(rodzina, dane["p"]) | dane["p"]
+    d, zapis = rf.DOPASOWANIA[dane["dopasowanie"]], dane["wynik"]
     skan = tuple(_na_punkt(x) for x in zapis["skan"])
     pasmo = tuple(x for x in skan if p["dol"] - 1e-6 <= x.f <= p["gora"] + 1e-6)
     wynik = rf.Wynik(skan, pasmo, d, p["f"], tuple(tuple(x) for x in zapis["charakterystyka"]), zapis["zmiana_odbicia"],
-                     _na_punkt(zapis["bez_nosnika"]) if zapis.get("bez_nosnika") else None)
-    return RODZINY[dane["id"]], p, dane["w"], d, wynik
+                     _na_punkt(zapis["bez_nosnika"]) if zapis.get("bez_nosnika") else None,
+                     zapis.get("rewizja_rf", 51) >= 52 or rodzina.KLUCZ not in ("krzyzowa", "biquad", "double", "biquad_yagi"))
+    return rodzina, p, dane["w"], d, wynik
 
 
 def _z_punktu(x):

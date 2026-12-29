@@ -1,3 +1,124 @@
+# Raport 7.1 — 28 grudnia 2026
+
+Integracja kostki z pełną paczką 7.0 (SHA-256 `3fb841c77bed800021d2fcf8b19f7c93f78431b21e441b6d15b1b642f475d52b`). Moduł 1.0 zachował manifest i kod. Format 4, obliczenia oraz mechanika wcześniejszych anten bez zmian.
+
+- Test katalogu: 8/8, w tym identyczna kopia lokalna i konflikt po zmianie jej kodu. Test instalatora: 7/7.
+- FreeCADCmd: wszystkie 10 modułów wbudowanych i przykład SDK poprawne w domyślnych i wybranych skrajnych nastawach. Nowa kostka: 14/14 geometrie i szczelne siatki, 6/6 niedozwolonych nastaw odrzuconych.
+- Nowa kostka: oba warianty, z odczytem parametrów z FCStd, eksportem dwóch szczelnych STL i jednym 3MF zawierającym dwie siatki, bez próbek metalu.
+- Instrukcje PDF odbudowano; sprawdzono tekst, metadane pierwszej strony. Nie powtarzano całej regresji RF, nie testowano okna w docelowym Flatpaku, nie wykonano wydruków i pomiarów. Wyniki poprzedniej wersji zachowano poniżej jako historyczne.
+
+## Raport historyczny 7.0 — 28 grudnia 2026
+
+Baza 6.0, SHA-256 `56b204b7c498c296a2377f9f4850af5a07b1f80e2a3f38e0a6ea8f41b13bc2b3`. Format 4, odczyt 3, 2 i migracja 1.x; źródłowych ustawień 7.0 i zmienionego punktu startowego LPDA nie odtworzy 6.0. Nie jest to wydanie zweryfikowane fizycznie.
+
+## Konstrukcje źródłowe i mechanika
+
+| Rodzina | Zweryfikowane liczby | Mechanika i ograniczenie |
+|---|---|---|
+| Moxon | S59EKL 433,5 MHz A/B/C/D 248/31,9/12,5/47,9 mm; Dressel 432,7 i 782 MHz (tabela 3.2); Cebik QST VIII 2001 tabela 1 (145,9/435,6 MHz) | Drewniane rozpórki, izolacyjna rura PVC, styropian albo rurki nylonowe między końcówkami. W1CDN zastosował drukowaną ramę i opaski; podaje strojoną szczelinę 5 mm przy 430 MHz, nie pełne wymiary, więc bez automatycznego wzorca. Źródła MoxGen zależne od Cebika |
+| Dipol | G8EZE RSGB s. 16.1: 992 mm dla 145 MHz i 326 mm dla 432–438 MHz | Ø2 mm; drewno, przewód odprowadzony od ramion, dławik. Dla V nie używamy wzorca prostego |
+| Delta | PD8JO: obwód 2109 mm, bok 703 mm, odcinek 75 Ω 355 mm | Odcinek transformujący zależy od rzeczywistego kabla; nie utożsamiać cięcia i obwodu osiowego z dokładnym zasilaniem. Praktyczne źródło zgodne z przybliżonym wzorem długości |
+| GP | M0UKD: 0,95λ/4 i 0,95·0,28λ; KC1GHT 162/181 mm; LB5JJ 159/157 mm po dostrojeniu | KC1GHT gniazdo SO-239, końcówki oczkowe; LB5JJ rurki Al 8 mm, aluminiowy maszt 35 mm. Długość fizyczna rur nie równa drodze prądu od osi. Te dwa przykłady nie są wybieralne |
+| Quad | HB9V 432,2 MHz: obwody 726/709/688 mm, odstęp 164 mm; 145 MHz: 2165/2113/2050 mm, 488 mm | Cztery pętle, skrzyżowane izolacyjne rozpórki, zamknięty wibrator i gamma match. IW5EDI 2,4 GHz: 4 pętle na podporach izolacyjnych, bez kompletu wymiarów i dopasowania; przykłady tylko porównawcze |
+| Helisa | Hecker 2425 MHz: rura Ø42 mm, drut 1 mm, skok 42 mm, 13 zwojów; Mictronics 5800 MHz: Ø wewn. 17–17,5 mm, drut 1 mm, skok 11,8 mm, 8 zwojów | Reflektory Ø130 i 40×40 mm; paski dopasowujące, w drugim również odcinek początkowy o stałej wysokości. Generator stosuje własne mocowanie i linię; porównuje liczby, nie wynik RF autorów |
+| LPDA | JEEMECS 2019, s. 27, tab. 1: 400/800 MHz, τ=0,826, σ=0,15, 8 dipoli, 375–98 mm, Ø5 mm; Hamwaves równanie (12) | Dwie równoległe rurki, przemienne połączenie dipoli, zwarty koniec. OE3MZC/Lindemann: specjalna antena harmoniczna, nie ciągła LPDA. Wzór na impedancję poprawiony; wynik źródłowy Z0=58,21 Ω korzysta z innego oszacowania impedancji prętów |
+
+Biblioteka 19 grup / 105 przypisań; 13 rekordów wymiarowych nowych rodzin (9 wybieralnych, 4 tylko porównawcze), dodatkowo 2 helisy i jedna LPDA. Nie wszystkie pozycje są niezależnymi badaniami ani zgodnymi topologicznie projektami. Nie skopiowano modeli ani ilustracji z publikacji.
+
+## Próby programowe i CAD
+
+- Testy ukierunkowane ostatecznego kodu: 33/33 (wzorce 6.0 i 7.0, poprawki 5.2, audyt montażu, katalog), dodatkowo osobny test dotychczasowej LPDA 470–694 MHz: 1/1.
+- Pierwszy pełny przebieg w trakcie prac: 179 testów, 172 zaliczone, 6 pominiętych, 1 błąd numeru w jeszcze nieodświeżonej dokumentacji; test katalogu po poprawce 7/7. Drugi pełny przebieg po poprawce LPDA, przed odświeżeniem instrukcji: 180 testów, 173 zaliczone, 6 pominiętych, ten sam jeden błąd numeru dokumentacji. Po odświeżeniu dokumentacji i dodaniu ostrzeżeń wykonano końcowe 33/33. Nie uruchomiono trzeciego pełnego przebiegu.
+- FreeCADCmd: 10/10 złożeń startowych i 5/5 dostrojonych. Części przeznaczone do druku mają pojedynczą prawidłową bryłę; kontrola objętości przecięć >0,02 mm³ między drukiem i pozostałymi częściami (z wyłączeniem śrub i kabla). To nie jest pełna kontrola siatki STL/3MF ani mechanicznej nośności.
+- Zapis do FCStd i ponowne otwarcie Moxona S59EKL z zachowaniem wyboru, wymiarów i ich ponownego wyliczenia. Sprawdzono rzeczywiste dołączenie ostrzeżenia do wykazu i komunikatu złożenia Moxona. Formularz Qt: wybór czterech rodzin, ukrywanie wyboru dipola przy kącie V i zachowanie ustawienia po powrocie do 180°.
+- Helisy: sprawdzono ręczne parametry porównań 2425 MHz (Ø43, skok 42, 13 zwojów) i 5800 MHz (Ø18,25, skok 11,8, 8 zwojów). Model z idealną masą dał odpowiednio Z=148−j54 Ω i 115−j51 Ω, zysk zgodnej polaryzacji 10,92 i 12,73 dBic. Nie jest to odtworzenie dopasowania ani pomiarów autorów. Dla 5800 MHz 3 części druku (2 segmenty walca, stopa) mają poprawne bryły i szczelne siatki; bez ponownego audytu kolizji.
+- Instrukcja PDF odbudowana w Qt; obejrzano pierwsze dwie strony. Nie przeprowadzono ponownej kontroli wszystkich historycznych rysunków ani wydruku.
+
+## Wyniki symulacji — nie pomiary
+
+| Antena | MHz (środek, ±0,5%) | SWR startowe w środku | SWR maks. po dostrojeniu | ΔΓ |
+|---|---:|---:|---:|---:|
+| Moxon S59EKL | 433,5 | 1,358 | 1,108 | 0,0323 |
+| Dipol RSGB | 435 | 1,434 | 1,448 | 0,0161 |
+| Delta PD8JO | 145,15 | 3,164 | 1,089 | 0,0075 |
+| Delta PD8JO | 435 | 3,213 | 1,100 | 0,0077 |
+| GP M0UKD | 435 | 1,372 | 1,120 | 0,0139 |
+| GP M0UKD | 2400 | 1,053 | 1,086 | 0,0197 |
+| Quad, 4 pętle, wzory własne | 432,2 | 4,284 | 1,671 | 0,0481 |
+| Quad, 4 pętle, wzory własne | 2400 | 7,906 | 1,227 | 0,0144 |
+| LPDA, 400–800 MHz | 600 | — | **2,828** | 0,0114 |
+
+SWR startowe na częstotliwości środka, dostrojone dla pełnego pasma ±0,5%, poza LPDA (całe 400–800 MHz). W Quad punkt startowy z dopasowaniem wprost, faktyczny wybór dopasowania po strojeniu także wprost. LPDA 400–800 startowa Z0 76,14 Ω, po dostrojeniu 137,05 Ω (górna granica przeszukiwania), zwarty odcinek 160,20 mm; SWR 400/600/800 MHz: 1,95/1,66/2,24. Nie zapewnia SWR <2. Źródło JEEMECS zmierzyło również wartości >2 na brzegach pasma. Trzeba rozszerzyć przeszukiwanie geometrii oraz sprawdzić model linii i obszaru aktywnego, nie tylko dopasowanie. ΔΓ poniżej 0,06 w podanych przypadkach nie potwierdza zgodności z rzeczywistością.
+
+## Otwarte zadania
+
+- Niezależne źródła liczb dla pozostałych rodzin i pasm, przede wszystkim QFH Keen, QFH dwupasmowa, Biquad Yagi 5,8 GHz, helisa wieloramienna, spirala. QFH klasyczna zachowana.
+- Quad gamma match i paski dopasowujące helis wymagają osobnego modelu RF/mechaniki; obecnie nie są dostępne jako kompletne wzorce.
+- Sprawdzić LPDA w niezależnym NEC i pomiarze prototypu; dopracować pasmo 400–800 MHz oraz parametry geometrii. Pomiar VNA Wi-Fi, wpływ obudowy, dielektryków, złączy, masztów i wsporników. Fizyczna próba wytrzymałości.
+- W chwili tego testu archiwum miało LGPL-2.1-or-later; publiczne wydanie 7.1 ma MIT zgodnie z decyzją właściciela.
+
+# Raport 6.0 — 28 grudnia 2026
+
+Baza 5.2, SHA-256 02632ddc021b03cfb9985d2560fae5cd66b0a3ff19b4ea913596b6d07d8bdc14. Duża zmiana możliwości i schematu: nierówne rozstawy Yagi oraz wybór źródłowej geometrii startowej. Zgodność wsteczna 2/1.x, format nowy 3. Nie jest to wydanie zweryfikowane fizycznie.
+
+## Wyniki bez strojenia
+| Wzorzec | MHz | SWR środka | Zysk modelu dBi | CAD |
+|---|---:|---:|---:|---|
+| DK7ZB Ø4 | 435 | 1,104 | 10,778 | 44 części |
+| DK7ZB Ø6 | 435 | 1,086 | 10,784 | 44 |
+| DG7YBN Ø6 | 432 | 1,480 | 10,275 | 44 |
+| DK7ZB Ø4 skalowany, Ø1,343 | 1296 | 1,101 | 10,779 | 47 |
+| Martybugs | 2400 | 1,537 | 10,381 | 22 |
+| DG5YGI, Ø1,5, reflektor 133 × 83 | 2442 | 1,134 | 10,130 | 22 |
+| DG8GB, wymiary kalkulatora | 5750 | 1,152 | 10,734 | 22 |
+
+## Wyniki po strojeniu
+| Wzorzec / pasmo MHz | SWR maks | SWR środka | Zysk dBi | Zmiana odbicia | Zbieżność |
+|---|---:|---:|---:|---:|---|
+| DK7ZB Ø4, 430–440 | 1,111 | 1,080 | 10,752 | 0,0147 | tak |
+| DG7YBN Ø6, 430–440 | 1,314 | 1,157 | 10,234 | 0,0759 | **nie** |
+| Martybugs, 2400–2483,5 | 1,327 | 1,090 | 10,411 | 0,0038 | tak |
+| Kraus, 5725–5875 | 1,265 | 1,090 | 10,745 | 0,0051 | tak |
+
+DG7YBN: przy gęstości 44 odc./λ Z=51,34+j7,28 Ω, przy 88 Z=56,52+j0,91 Ω, przy 132 Z=57,22−j3,81 Ω. Nie uznawać SWR za wiarygodny mimo podobnego zysku. Nie maskowano odchylenia przez zmianę progu zbieżności.
+
+- 7/7 złożeń w punkcie startowym i 4/4 złożeń dostrojonych: poprawne pojedyncze bryły drukowane, brak niezamierzonych kolizji powyżej 0,02 mm³ w kontrolowanych parach (nie badano śrub ani kabli, wyłączono pary samych części niedrukowanych).
+- FreeCAD 1.0: rzeczywisty zapis do FCStd i ponowne odczytanie wzorca DK7ZB Ø4 — zachowane pozycje i identyfikator. Qt: kontrola zależnego pola Yagi i wyboru Biquada — OK.
+- 6 nowych testów jednostkowych + 12 z wcześniejszych poprawek, wszystkie zaliczone. Kontrola składni i ZIP. Pełna regresja uruchomiona w trakcie prac przed ostatnim włączeniem wymiarów reflektora ze źródła: 173 testy, 167 zaliczonych, 6 pominiętych, bez błędów (390,497 s). Końcowe 18 testów powtórzono po tej zmianie oraz końcowe 11 złożeń CAD, próbę FCStd i kontrolę formularza.
+- 19 grup / 98 przypisań źródeł, 6 wybieralnych wariantów. Trzy wzorce Biquada mają opcjonalny wymiar reflektora zgodny z opisem konstrukcji; DG5YGI netto 133 × 83 mm, nie odtwarzano zaokrągleń naroży. Trzy warianty Yagi nie są trzema niezależnymi publikacjami; inne źródła również wskazano. Nie wprowadzano wymiarów źródeł o innej konstrukcji zasilania (gamma, dipol pętlowy) jako zamienników.
+- Bieńkowski i Lipiński, WKŁ 1978, §6.2.1.3 i §6.3.5, s. 434 i 467–469: źródło sprawdzone w kopii użytkownika. Nie dołączamy pełnej książki, ilustracji ani skanów.
+- Porównanie zostało przeprowadzone tym samym solverem, nie niezależnym NEC. Brak VNA, pomiarów zysku i próby wytrzymałości. Nie przenosimy pomiarów na inne częstotliwości. Nie przebudowano klasycznej QFH.
+
+# Raport uzupełniający 5.2 — 28 grudnia 2026
+
+- Regresja dotychczasowego zestawu: 158 testów, 152 zaliczone, 6 pominiętych, bez błędów (433 s); uruchomiono w trakcie prac nad 5.2, przed ostatnimi korektami. Osobno końcowe 9/9 testów nowych regresji.
+- FreeCAD 1.0, pełne złożenia: Biquad Yagi 5761 MHz (45 części, SWR środka 1,099), Biquad Yagi 2441,75 MHz (45, 1,199), Yagi krzyżowa 435 MHz (59, 1,202, AR 0,143 dB), Double Biquad 5761 MHz (22, 1,123). Poprawne bryły i kontrola kolizji z wyłączeniem śrub, kabla i celowych styków. SWR i AR są wynikami modelu, nie pomiarami.
+- Biquad 2442 MHz bez strojenia, skończona krata: SWR maks. 1,310, różnica zespolonego współczynnika odbicia po zagęszczeniu siatki 0,002023 w środku pasma. To test zbieżności, nie niezależny solver.
+- Lokalna biblioteka: 19 grup, 95 przypisań źródeł (w tym pozycje powtarzające się i porównawcze), minimum trzy wpisy na grupę. Nie wszystkie źródła dostarczają wymiarów dokładnie tej topologii i pasma. Porównanie numeryczne Biquada z DG5YGI; nie ma jeszcze kompletnych zestawów wymiarów źródłowych dla każdego typu.
+- Odtworzono instrukcję PDF 5.2 (15 stron), zachowano format projektów; geometria klasycznej QFH bez zmian. Nie wykonano pomiarów VNA, prób wydruków i wytrzymałości, pełnej weryfikacji graficznej ani niezależnego solvera. Nie rozwiązano wszystkich ograniczeń szerokopasmowej LPDA. Licencja bez zmian.
+
+# Raport uzupełniający 5.1 — 28 grudnia 2026
+
+- Baza: paczka GeneratorAnten-5.0.zip, SHA-256 d63e71cc84ceaaf654881690049e3913948af41cd8bef35f970310568a5eb3fe.
+- FreeCAD 1.0: odtworzono stary wariant Yagi 2400–2483,5 MHz z Ø20 mm masztem i śrubami M5 × 60. Obwiednia śruby w osi Y 63,25 mm; kontrola λ/2 zgłasza ostrzeżenie.
+- Pięć nowych ustawień startowych: Yagi 868 MHz i Wi-Fi, Biquad Yagi, Biquad, GP Wi-Fi; poprawne pojedyncze bryły drukowane oraz bez nowych kolizji z częściami poza kontrolowanymi stykami śrub i elastycznym kablem względem starych średnic. Dodatkowo wariant nośnika gwintowanego izolacyjnego: nakrętki i podkładki PA.
+- Regresja montażu 4.0: 31/31 konfiguracji. Dziewięć modułów fabrycznych oraz przykład SDK: poprawne bryły. 24/24 szybkie testy jednostkowe, w tym 3 nowe; pełną regresję uruchomiono, wynik niepotwierdzony na etapie pakowania. Składnia 113 plików Python, instrukcja PDF 5.1 (15 stron).
+- Odkryto znany już w bazie 5.0 problem Yagi krzyżowej 1240–1300 MHz z wymiarami teoretycznymi: wtyk nie mieści się za skrzynką; po wyłączeniu gniazda uchwyty płaszczyzn zachodzą na siebie. Osobny temat, nie usunięto w 5.1.
+- Nie wykonano pomiarów RF ani prób mechanicznych, w tym wytrzymałości nylonu i masztu pod obciążeniem. Nie zweryfikowano pełnego GUI w Flatpak. Na etapie wcześniejszych prób decyzja licencyjna była odłożona; 29.12.2026 właściciel potwierdził MIT dla własnego kodu.
+
+# Raport uzupełniający 5.0 — 28 grudnia 2026
+
+FreeCAD 1.0.0, Linux.
+
+- Wszystkie 161 plików katalogu QFHStudio pobrano i zweryfikowano względem sum blobów Git bazy 4.0.
+- Próba katalogu i brył: 9 modułów fabrycznych, warianty oraz przykład SDK.
+- Nowe geometrie: 14 wariantów czterech modułów; pomiary objętości i przekrojów, drożność, ślepe otwory, odrzucanie czterech złych konfiguracji, eksport i ponowny odczyt STEP tulejki.
+- Pięć nowych ustawień startowych zbudowano w freecadcmd: Yagi 2 m, 70 cm i Wi-Fi, Yagi krzyżowa 70 cm, Biquad Yagi Wi-Fi. Ujawniono ograniczenie obejm do Ø4–12 mm; poprawiono dobór dla 2 m i powtórzono próbę.
+- Regresja montażu 4.0: 31/31 konfiguracji bez nowych kolizji powyżej 0,02 mm³, osie przewodników i klucz RF bez zmian względem pary porównawczej.
+- Regresja jednostkowa: 46/46 testów katalogu, uruchomienia, instalatora, nośników i obliczeń; następnie 3/3 testy zapisu po poprawce migracji, w tym nowy test braku pól. 47 różnych testów, łącznie 49 uruchomień.
+- Składnia 110 plików Python. Odtworzono instrukcję PDF 5.0 (15 stron).
+- Brak fizycznych pomiarów RF, wydruków i pełnej kontroli GUI w FreeCAD 26.3 Flatpak.
+
 # Raport uzupełniający 4.0 — 27 grudnia 2026
 
 Środowisko: Linux, FreeCAD 1.0, Python 3.13, jądro CAD freecadcmd, bez prób fizycznych.
@@ -288,3 +409,8 @@ Porównanie z NEC2 dla klasycznej QFH wykonano w 0.2.0 i jej siatka się nie zmi
 - Windows, Linux Mint, AppImage, Flatpak oraz FreeCAD 1.0 i 1.1. Instalator próbowano tylko na Linuksie.
 - Wpływ plastiku, osłony, śrub i skończonego reflektora; openEMS nie był dostępny.
 - Szczelność; projekt nie gwarantuje klasy IP.
+
+
+## Uzupełnienie publikacyjne 29.12.2026
+
+Własny kod: MIT. Panel ustawień automatycznie przyjmuje czytelny rozmiar po otwarciu, z zachowaniem innych doków. W teście Qt poza FreeCAD panel osiągnął 461 × 900 pikseli; pełna próba w FreeCAD pozostaje do wykonania.

@@ -2,6 +2,7 @@
 
 from math import hypot, sqrt
 
+from . import wzorce
 from .podstawy import STOPA, WISZACE, Pole, Przewod, Wzor, fala
 from .pretowe import SZCZELINA
 from .rodzina import Rodzina
@@ -29,7 +30,7 @@ class Quad(Rodzina):
     KLUCZ, NAZWA = "qq", "QQ (Cubical Quad)"
     MIEJSCA, SREDNICA, ROZPORKI, UKLAD_NOSNIKA = ("wibrator", "koniec"), 0.004, True, "os"
     NIESKALOWANE = ("k_R", "k_D", "k_a")
-    OPIS = "Kwadratowe pętle o obwodzie jednej fali. Większy zysk niż Yagi o tej samej liczbie elementów."
+    OPIS = "Kwadratowe pętle o obwodzie około jednej fali. Zysk i dopasowanie zależą od rozstawów, średnic i liczby pętli."
     ZAKRES, PASMO = (28.0, 2600.0), 0.05
     DOPASOWANIA = ("l75", "wprost")
     STROJONE = {"o_W": (0.015, 0.95, 1.15), "k_R": (0.02, 0.97, 1.12), "a": (0.1, 0.5, 1.6)}
@@ -82,9 +83,11 @@ class Delta(Rodzina):
     ZALOZENIA = "Pętla w wolnej przestrzeni. Kształt trójkąta zmienia rezystancję: szersza podstawa daje mniejszą."
 
     def pola(self):
-        return (SZCZELINA,)
+        return (SZCZELINA, wzorce.pole_geometrii("delta"))
 
     def wzory(self, p):
+        if ref := wzorce.wzory_geometrii(self.KLUCZ,p):
+            return ref
         f, lam = p["f"], fala(p["f"])
         o = 1005 * STOPA / f
         return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {f:g}", lam, "mm", "fala"),
@@ -132,12 +135,24 @@ class Biquad(Rodzina):
     SIATKI = (22, 32)
 
     def pola(self):
-        return (Pole("szcz", "Szczelina zasilania", 2.0, "Odstęp punktów P1 i P2 w środku ósemki. Tu dochodzi kabel.", "mm", 1.0, 15.0, zaawansowane=True),
-                Pole("blacha", "Reflektor, krotność λ", 1.0, "1,0 to blacha o boku jednej fali. Mniejsza pogarsza tłumienie tyłu.", "λ", 0.8, 2.0, zaawansowane=True),
+        wybor = (Pole("wzorzec_biquad", "Punkt wyjścia Biquada", "ansof",
+                      "Wybierz wymiary startowe boku i wysokości; reflektor źródłowy można wyłączyć. Średnicę ustaw osobno.",
+                      opcje=(("ansof", "AN-SOF (dotychczasowy)"), *((k,v.nazwa) for k,v in wzorce.BIQUAD.items()))),
+                 Pole("blacha_wzorcowa", "Wymiary reflektora ze źródła", True,
+                      "Przy wybranym wzorcu ustaw rozmiar blachy z publikacji, przeskalowany geometrycznie. Wyłącz, aby podać własny rozmiar.",
+                      "tak", gdy=("wzorzec_biquad", tuple(wzorce.BIQUAD)))) if self.KLUCZ == "biquad" else ()
+        return (*wybor, Pole("szcz", "Szczelina zasilania", 2.0, "Odstęp punktów P1 i P2 w środku ósemki. Tu dochodzi kabel.", "mm", 1.0, 15.0, zaawansowane=True),
+                Pole("blacha", "Reflektor, krotność λ", 1.0, "1,0 to blacha o boku jednej fali. Przy włączonym reflektorze źródłowym ta wartość jest pomijana.", "λ", 0.8, 2.0, zaawansowane=True),
                 Pole("dokladny_reflektor", "Dostrój z rzeczywistą blachą", False, "Dodatkowy lokalny krok po strojeniu na nieskończonej płaszczyźnie. Zajmuje więcej czasu.", "tak", zaawansowane=True))
 
     def wzory(self, p):
         lam = fala(p["f"])
+        ref = wzorce.dla_biquada(p) if self.KLUCZ == "biquad" else None
+        if ref:
+            return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {p['f']:g}", lam, "mm", "fala")] + [
+                Wzor(k, "Bok kwadratu" if k=="bok" else "Odstęp osi od reflektora",
+                     "w = w_ref · f_ref / f", f"{v*p['f']/ref.f:g} · {ref.f:g} / {p['f']:g}", v, "mm", ref.klucz, k)
+                for k,v in ref.wymiary(p["f"]).items()]
         return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {p['f']:g}", lam, "mm", "fala"),
                 Wzor("b", "bok kwadratu, obwód pętli ok. 1 λ", "b = 0,258 · λ", f"0,258 · {lam:.1f}", 0.258 * lam, "mm", "ansof_biquad", "bok"),
                 Wzor("h", "oś drutu nad blachą", "h = 0,12 · λ", f"0,12 · {lam:.1f}", 0.12 * lam, "mm", "ansof_biquad", "h"),
@@ -145,8 +160,12 @@ class Biquad(Rodzina):
 
     def reflektor(self, p, w):
         lam = fala(p["f"]) * p["blacha"]
+        by,bz = self.BLACHA[0] * lam, self.BLACHA[1] * lam
+        ref = wzorce.dla_biquada(p) if self.KLUCZ=="biquad" else None
+        if ref and p.get("blacha_wzorcowa",True):
+            by,bz = (v*ref.f/p["f"] for v in ref.reflektor)
         # Blacha musi wystawać poza ósemkę, bo inaczej przestaje działać jak lustro.
-        return max(self.BLACHA[0] * lam, self.szerokosc(w) + 6), max(self.BLACHA[1] * lam, 2 * w["bok"] / sqrt(2) + 6)
+        return max(by, self.szerokosc(w) + 6), max(bz, 2 * w["bok"] / sqrt(2) + 6)
 
     @staticmethod
     def szerokosc(w):

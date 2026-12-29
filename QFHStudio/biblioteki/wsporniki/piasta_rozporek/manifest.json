@@ -1,0 +1,67 @@
+{
+  "api": 1,
+  "id": "piasta_rozporek",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Piasta rozpórek anteny",
+  "zrodlo": "Inspiracja: konstrukcje ramowe Moxon, Quad i Delta; https://mdodd.com/n4cf/moxon_4u.html.",
+  "zasilanie": "Część mechaniczna; nie wyznacza wymiarów RF.",
+  "pola": {
+    "rozporka": [
+      "Ø rozpórki",
+      "mm",
+      2,
+      20,
+      8,
+      "Gładki pręt lub rurka izolacyjna."
+    ],
+    "maszt": [
+      "Ø otworu centralnego",
+      "mm",
+      3,
+      50,
+      12,
+      "Średnica króćca lub masztu."
+    ],
+    "ile": [
+      "Liczba rozpórek",
+      "szt.",
+      3,
+      4,
+      4,
+      "Trzy: co 120°; cztery: symetryczny X."
+    ],
+    "kat": [
+      "Kąt ramienia X do osi X",
+      "°",
+      20,
+      70,
+      45,
+      "Dla czterech rozpórek."
+    ],
+    "glebokosc": [
+      "Głębokość gniazda",
+      "mm",
+      8,
+      60,
+      24,
+      "Głębokość wsunięcia rozpórki."
+    ],
+    "scianka": [
+      "Minimalna grubość ścianki",
+      "mm",
+      2,
+      8,
+      3,
+      "Grubość wokół gniazd."
+    ],
+    "luz": [
+      "Luz średnicowy",
+      "mm",
+      0.1,
+      1.5,
+      0.3,
+      "Wspólny luz otworu centralnego i gniazd."
+    ]
+  }
+}

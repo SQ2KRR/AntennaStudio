@@ -28,6 +28,7 @@ class Czesc:
     ksztalt: object
     rodzaj: str             # druk, metal, nosnik, zlacze, kabel, blacha, sruba
     opis: str = ""          # materiał i wymiar do wykazu
+    material: str = ""      # jawna klasyfikacja materiału w audycie złożenia
 
     @property
     def druk(self):

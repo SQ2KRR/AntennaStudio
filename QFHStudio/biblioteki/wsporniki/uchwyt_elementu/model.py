@@ -64,5 +64,5 @@ def buduj(p):
         gorny = gorny.cut(walec(0.39*sr, min(5.5, h-r-0.6)+1,x,0,h-min(5.5,h-r-0.6),(0,0,1)))
     return [("Korpus",gorny,True),("Dolna obejma",dolny,True),("Docisk elementu",cap,True)], [
         f"Nośniki: {ile} × Ø{d:g} mm; rozstaw osi {rozstaw:g} mm. Element Ø{e:g} mm.",
-        f"Dwie śruby M{sr:g} z nakrętkami i podkładkami do obejmy; dwa wkręty Ø{sr:g} do docisku (dobierz długość do głębokości).",
+        f"Dwie śruby M{sr:g} z nakrętkami i podkładkami (poliamid, jeśli nośność potwierdzona; w przeciwnym razie stal i pomiar RF); dwa wkręty stalowe Ø{sr:g} do docisku (dobierz długość do głębokości).",
         "Nie zgniataj rurki; dobierz luz na próbce. Śruby nylonowe w pobliżu pola RF, jeśli mechanicznie wystarczą."]

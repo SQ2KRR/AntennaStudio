@@ -39,7 +39,7 @@ def obejma(p):
     korpus = korpus.cut(otwory)
     polowki = [(f"Połówka {i}", korpus.common(blok(Z * (strona * (pol / 2 + 0.15)), dlugosc + 2, 2 * rozstaw + 3 * sruba, pol - 0.3)), True)
                for i, strona in ((1, -1), (2, 1))]
-    return polowki, [f"2 śruby M{sruba:g}, rozstaw {2 * rozstaw:.2f} mm, grubość kompletu {2 * pol:.2f} mm. Użyj podkładek."]
+    return polowki, [f"2 śruby M{sruba:g} z nakrętkami i podkładkami stalowymi (osprzęt poliamidowy tylko po ocenie nośności i pasowania), rozstaw {2 * rozstaw:.2f} mm, grubość kompletu {2 * pol:.2f} mm. Użyj podkładek."]
 
 
 def _podtoczenia(p, promien, dlugosc):

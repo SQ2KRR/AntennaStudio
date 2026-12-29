@@ -53,7 +53,7 @@ def zasilanie(q):
         lista = [*_koncowka(q, "najkrótszymi wyprowadzeniami"), _prady_wspolne(q)]
     if klucz == "krzyzowa":
         lt = q.p["vf"] * fala(q.p["f"]) / 4
-        lista += [f"Obie Yagi połącz dwoma równymi odcinkami kabla 75 Ω po {_mm(lt)} mm ekranu (albo po {_mm(3 * lt)} mm) i trójnikiem; z trójnika idzie kabel 50 Ω.",
+        lista += [f"Obie Yagi połącz dwoma równymi odcinkami kabla 75 Ω po {_mm(lt)} mm ekranu i trójnikiem; z trójnika idzie kabel 50 Ω. Wynik RF zakłada pierwszy odcinek λ/4 i idealne złącza.",
                   f"Dla {q.p['skretnosc']} żyła idzie do P1 poziomej, a w pionowej do końca {'dolnego' if q.p['skretnosc'] == 'RHCP' else 'górnego'}. Zamiana odwraca skrętność."]
     return lista
 

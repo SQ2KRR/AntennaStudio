@@ -96,15 +96,14 @@ def sprawdz_koniec(k):
 @dataclass(frozen=True)
 class PlytkaEsp:
     """NodeMCU-32 z ESP32-WROOM-32UE. Pod płytką są goldpiny z przylutowanymi przewodami."""
-    dlugosc: float = 48.3  # ponowny pomiar płytki użytkownika, 29.12.2026
-    szerokosc: float = 25.6
+    dlugosc: float = 49.0
+    szerokosc: float = 25.5
     laminat: float = 1.6
     nad_laminatem: float = 3.4
     pod_plytka: float = 15.5
     wtyk_ipex: float = 2.0
     os_ipex: float = 6.9
     usb: float = 1.1
-    luz_zatrzasku: float = 0.2  # na każdą krawędź laminatu; do sprawdzenia wydrukiem
 
 
 @dataclass(frozen=True)
@@ -211,4 +210,3 @@ def sprawdz(r):
             r = replace(r, wysokosc_siodla=round(min(max(r.wysokosc_siodla, dol), gora), 1))
             uwagi.append(f"Siodło przesunięte na wysokość {r.wysokosc_siodla:.0f} mm.")
     return r, tuple(uwagi)
-

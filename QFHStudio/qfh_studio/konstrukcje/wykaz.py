@@ -15,10 +15,11 @@ class Element:
     srednica: float
     punkty: tuple
     zamkniety: bool = False
+    os_3d: tuple = ()
 
     @property
     def odcinki(self):
-        return [hypot(*(b - a for a, b in zip(p, q))) for p, q in zip(self.punkty, self.punkty[1:])]
+        return [hypot(*(b - a for a, b in zip(p, q))) for p, q in zip(self.os_3d or self.punkty, (self.os_3d or self.punkty)[1:])]
 
     @property
     def dlugosc(self):
@@ -28,7 +29,8 @@ class Element:
     def giecia(self):
         """[(położenie od początku, kąt odgięcia)]; proste przejścia przez środek pręta pomijamy."""
         lista, s = [], 0.0
-        for a, b, c, dl in zip(self.punkty, self.punkty[1:], self.punkty[2:], self.odcinki):
+        punkty = self.os_3d or self.punkty
+        for a, b, c, dl in zip(punkty, punkty[1:], punkty[2:], self.odcinki):
             s += dl
             u, w = [y - x for x, y in zip(a, b)], [y - x for x, y in zip(b, c)]
             iloczyn = sum(x * y for x, y in zip(u, w)) / (hypot(*u) * hypot(*w))
@@ -57,7 +59,7 @@ def _z_przewodu(q, x):
         # Drut obiega jedną pętlę od P1 do P2 i wraca drugą, więc druga łamana idzie od końca.
         pierwsza, druga = x.osie
         punkty = [*pierwsza, *list(reversed(druga))[1:]]
-        return [Element(x.znak, x.nazwa, 1, x.srednica, _plasko(punkty), True)]
+        return [Element(x.znak, x.nazwa, 1, x.srednica, _plasko(punkty), True, tuple(punkty))]
     if x.zamkniety:
         return [Element(x.znak, x.nazwa, 1, x.srednica, _plasko(_od_srodka(x.osie[0])), True)]
     if len(x.osie) == 1:
@@ -97,7 +99,7 @@ def _zlicz(lista):
     for e in lista:
         klucz = e.znak.rstrip("v"), round(e.dlugosc, 2)
         stary = wynik.get(klucz)
-        wynik[klucz] = Element(e.znak.rstrip("v"), e.nazwa.replace(" (pion)", ""), e.sztuk + (stary.sztuk if stary else 0), e.srednica, e.punkty, e.zamkniety)
+        wynik[klucz] = Element(e.znak.rstrip("v"), e.nazwa.replace(" (pion)", ""), e.sztuk + (stary.sztuk if stary else 0), e.srednica, e.punkty, e.zamkniety, e.os_3d)
     return list(wynik.values())
 
 

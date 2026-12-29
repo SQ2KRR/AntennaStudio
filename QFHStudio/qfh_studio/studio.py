@@ -190,7 +190,7 @@ class Studio(PanelBazowy):
 
     def _pola(self):
         if self.rodzina:
-            return konstrukcje.pola_konstrukcji(self.rodzina, sum(self.granice) / 2)
+            return konstrukcje.pola_nowego_projektu(self.rodzina, sum(self.granice) / 2)
         return katalog.pola(self.modul) if self.modul else ()
 
     def _opis_anteny(self):
@@ -270,7 +270,7 @@ class Studio(PanelBazowy):
     def _zapisz_konstrukcje(self, rodzina, p, wynik, klucz):
         w, d, o = wynik
         zlozenie = konstrukcje.zloz(rodzina, p, w, d)
-        dane = {**zapis.do_slownika(rodzina, p, w, d, o), "zastosowanie": self.kategoria.wartosc(), "pasmo": self.pasmo.wartosc() or WLASNY_ZAKRES}
+        dane = {**zapis.do_slownika(rodzina, p, w, d, o), "zastosowanie": self.kategoria.wartosc(), "pasmo": self.pasmo.wartosc() or WLASNY_ZAKRES, "uwagi_montazu": zlozenie.uwagi}
         nowy = not self._projekt_istnieje()
         self.projekt = projekt_modulu.zapisz(dane, tytul(rodzina, p), zlozenie.czesci, dokumentacja.wykaz_w_wierszach(zlozenie), None if nowy else self.projekt)
         self._przyjmij((rodzina, p, w, d, o), zlozenie, klucz)
@@ -334,8 +334,9 @@ class Studio(PanelBazowy):
     # --- Teoria i złącze ---
 
     def tresc_teorii(self):
-        aktualny = self.wynik and self.wynik[0] is self.rodzina and self._projekt_istnieje()
-        return teoria.strona(*(self.wynik if aktualny else (self.rodzina, self.ustawienia_anteny())))
+        p = self.ustawienia_anteny()
+        aktualny = self.wynik and self.wynik[0] is self.rodzina and self._projekt_istnieje() and p == self.wynik[1]
+        return teoria.strona(*(self.wynik if aktualny else (self.rodzina, p)))
 
     def kierunek_zlacza(self):
         return OD_GORY if self.rodzina.KLUCZ == "gp" else OD_TYLU
@@ -360,17 +361,21 @@ class Studio(PanelBazowy):
         dane = projekt_modulu.odczytaj(grupa)
         if dane["id"] not in konstrukcje.RODZINY:
             self._wczytaj_modul(grupa, dane)
-        elif dane.get("silnik") == zapis.SILNIK:
+        elif dane.get("silnik") in (2, 3, zapis.SILNIK):
             self._wczytaj_konstrukcje(grupa, dane)
-        else:
+        elif dane.get("silnik", 1) == 1:
             self._wczytaj_dawny(grupa, dane)
+        else:
+            raise ValueError(f"Nieobsługiwana wersja formatu projektu: {dane.get('silnik')}")
 
     def _wczytaj_konstrukcje(self, grupa, dane):
         wynik = zapis.ze_slownika(dane)
         rodzina, p = wynik[:2]
         self._pokaz_projekt(dane["zastosowanie"], dane["pasmo"], (p["dol"], p["gora"]), "k:" + rodzina.KLUCZ, p)
         self.projekt = grupa
-        self._przyjmij(wynik, _bez_bryl(rodzina, p, wynik), None)
+        podglad = _bez_bryl(rodzina, p, wynik)
+        podglad.uwagi.extend(dane.get("uwagi_montazu", ["UWAGA RF: zapis starszej wersji nie ma audytu osprzętu. Przebuduj złożenie przed wykonaniem anteny."]))
+        self._przyjmij(wynik, podglad, None)
         self.zlozenie = None
 
     def _wczytaj_dawny(self, grupa, dane):
@@ -479,6 +484,8 @@ def _komunikat_wyniku(o, zlozenie):
     tresc = f"{znak} {zdanie}. Zysk {o.srodek.zysk:.1f} dBi."
     if drukowane:
         tresc += f" Do wydruku {drukowane} części."
+    if any(u.startswith("UWAGA RF:") for u in zlozenie.uwagi) and poziom == "ok":
+        poziom = "uwaga"
     return " ".join([tresc, *zlozenie.uwagi]), poziom
 
 

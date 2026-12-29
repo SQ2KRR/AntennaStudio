@@ -182,17 +182,10 @@ def sanki_esp(r):
     for x in (7.0, e.dlugosc - 9.0):
         dodaj.append(klocek((x, x + 2.0), (4.0, e.szerokosc - 4.0), (0, e.pod_plytka - 3)))
     laminat = e.pod_plytka + e.laminat + 0.2
-    luz = e.luz_zatrzasku
-    for x_od, x_do, nosek in ((-3.7, -luz, (-0.3, 0.5)), (e.dlugosc + luz, e.dlugosc + 2.6, (e.dlugosc - 0.5, e.dlugosc + 0.3))):
+    for x_od, x_do, nosek in ((-3.7, -0.2, (-0.3, 0.5)), (e.dlugosc + 0.2, e.dlugosc + 2.6, (e.dlugosc - 0.5, e.dlugosc + 0.3))):
         for y in ((-2.5, 3.2), (e.szerokosc - 3.2, e.szerokosc + 2.5)):
             dodaj.append(klocek((x_od, x_do), y, (0, laminat + 1.6)))
             dodaj.append(_nosek(klocek(nosek, y, (laminat + 0.5, laminat + 1.6)), x_od < 0, z0, e))
-    # Cztery boczne ograniczniki przy narożach: poprzednie noski
-    # zamykały płytkę wzdłużnie, lecz nie ustalały jej w poprzek.
-    # Ścianki kończą się na wysokości laminatu, poza obrysem PCB.
-    for x in ((-0.5, 3.2), (e.dlugosc - 3.2, e.dlugosc + 0.5)):
-        for y in ((-2.5, -luz), (e.szerokosc + luz, e.szerokosc + 2.5)):
-            dodaj.append(klocek(x, y, (0, e.pod_plytka + e.laminat)))
     return zloz(dodaj, okna)
 
 
@@ -316,4 +309,3 @@ def _wneka(k, dol, z, promien, r_kanalu):
 
 def spod_glowicy(k, z, promien):
     return z - max(k.promien_obreczy - promien, 0.0) - k.plyta
-

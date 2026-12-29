@@ -29,7 +29,7 @@ class KartaBiblioteki(QtWidgets.QWidget):
         uklad.addWidget(etykieta("Narzędzia", "sekcja"))
         for nazwa, polecenie, opis in NARZEDZIA:
             uklad.addWidget(_przycisk(nazwa, lambda p=polecenie: Gui.runCommand(p), opis))
-        uklad.addWidget(etykieta("Moduły własne", "sekcja"))
+        uklad.addWidget(etykieta("Moduły wbudowane i własne", "sekcja"))
         uklad.addWidget(self.lista)
         for nazwa, akcja, opis in (("Włącz albo wyłącz", self.przelacz, "Wyłączony moduł zostaje na dysku, ale nie ma go na liście."),
                                    ("Zainstaluj z ZIP…", self.instaluj, "Pakiet z manifest.json i opcjonalnym model.py. Opis formatu jest w folderze SDK."),
@@ -50,7 +50,8 @@ class KartaBiblioteki(QtWidgets.QWidget):
         self.moduly, bledy = katalog.katalog(self.dom)
         self.lista.clear()
         for klucz, m in self.moduly.items():
-            self.lista.addItem(f"{'✓' if self._aktywny(klucz) else '○'} {m['nazwa']}, {m['wersja']}", klucz)
+            pochodzenie = "wbudowany" if m["folder"].is_relative_to(katalog.FABRYKA) else "własny"
+            self.lista.addItem(f"{'✓' if self._aktywny(klucz) else '○'} {m['nazwa']}, {m['wersja']} ({pochodzenie})", klucz)
         self.bledy.setText("\n".join([f"Folder modułów: {self.dom}", *bledy]))
         self.zmieniono.emit()
 

@@ -1,0 +1,75 @@
+{
+  "api": 1,
+  "id": "tulejka_bomu",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Tulejka izolacyjna przez boom",
+  "zrodlo": "Inspiracja: DG7YBN, https://www.dg7ybn.de/Building/Building.htm; własne wymiary parametryczne.",
+  "zasilanie": "Część mechaniczna; nie wyznacza wymiarów RF.",
+  "pola": {
+    "element": [
+      "Ø elementu",
+      "mm",
+      0.8,
+      16,
+      4,
+      "Rzeczywista średnica przewodnika."
+    ],
+    "otwor": [
+      "Ø otworu w boomie",
+      "mm",
+      2,
+      30,
+      6,
+      "Zmierz otwór po wierceniu."
+    ],
+    "glebokosc": [
+      "Długość części wsuwanej",
+      "mm",
+      0.5,
+      20,
+      2,
+      "Grubość ścianki boomu; wykonaj dwie sztuki."
+    ],
+    "kolnierz": [
+      "Ø kołnierza",
+      "mm",
+      3,
+      45,
+      10,
+      "Kołnierz opiera się o powierzchnię boomu."
+    ],
+    "grubosc": [
+      "Grubość kołnierza",
+      "mm",
+      0.8,
+      8,
+      2,
+      "Grubość osiowa kołnierza."
+    ],
+    "luz_wew": [
+      "Luz średnicowy wewnętrzny",
+      "mm",
+      0,
+      1.5,
+      0.2,
+      "Dodawany do średnicy elementu."
+    ],
+    "luz_zew": [
+      "Luz średnicowy zewnętrzny",
+      "mm",
+      -0.4,
+      1.5,
+      0.1,
+      "Odejmowany od otworu; ujemny daje wcisk."
+    ],
+    "minimum": [
+      "Minimalna ścianka tulejki",
+      "mm",
+      0.5,
+      3,
+      0.75,
+      "Wymagana grubość promieniowa materiału."
+    ]
+  }
+}

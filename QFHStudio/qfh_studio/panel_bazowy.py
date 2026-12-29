@@ -11,6 +11,7 @@ from .okno_teorii import OknoTeorii
 from .program import NAZWA
 from .raport import po_polsku
 from .widzety import STYL, QtCore, QtWidgets, etykieta, guzik
+from .uklad_okna import pokaz_czytelnie
 
 STREFA = QtCore.Qt.RightDockWidgetArea
 PREFERENCJE = "User parameter:BaseApp/Preferences/Mod/QFHStudio"
@@ -337,7 +338,8 @@ def schowaj_panele():
 def pokaz_panel(klasa, projekt=None, klucz=None):
     """Jeden panel danego rodzaju; następne otwierają się jako karty w tym samym miejscu."""
     okno = Gui.getMainWindow()
-    if klasa not in _panele:
+    pierwszy = klasa not in _panele
+    if pierwszy:
         nowy = _panele[klasa] = klasa(okno)
         # Nowe klucze omijają zapisaną w 1.0 pozycję pod drzewem Modelu.
         # Nazwy obiektów dokumentu i selektory stylu pozostają niezależne.
@@ -357,8 +359,7 @@ def pokaz_panel(klasa, projekt=None, klucz=None):
         for karta in okno.tabifiedDockWidgets(panel):
             if karta in _panele.values():
                 karta.show()
-    panel.show()
-    panel.raise_()
+    pokaz_czytelnie(okno, panel)
     if klucz:
         podpowiedz(panel, klucz)
     return panel

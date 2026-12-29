@@ -16,7 +16,7 @@ Wydrukuj **Próbkę gwintu dławika i wkręta** oraz sanki. Zmierz na swoich pł
 | Przewody stojące nad LC29H-BS, od spodu płytki | do 17 mm |
 | Wtyk SMA razem z łukiem przewodu | 39 mm |
 | Goldpiny z przylutowanymi przewodami pod NodeMCU | do 15 mm |
-| NodeMCU-32: długość, szerokość, grubość płytki | 48,3 × 25,6 × 1,6 mm (ponowny pomiar PCB 29.12.2026; grubość 1,6 mm nadal założona) |
+| NodeMCU-32: długość, szerokość, grubość płytki | 49 × 25,5 × 1,6 mm |
 | Otwory w LC29H-BS: rozstaw i odległość od krawędzi | 16 mm i 2,5 mm |
 
 Między przewodami odbiornika a ścianką rury zostaje ok. 2 mm.
@@ -137,7 +137,3 @@ Obie anteny liczone razem, z obrysami płytek i przewodem GNSS, bez plastiku i m
 
 Otwórz `Stacja_BS.FCStd` z zainstalowanym Generatorem Anten. Dwuklik na **Stacja BS w rurze** zmienia rurę, dławik i siodło.
 Dwuklik na antenę zmienia jej wymiary, a głowica sama ustawia się na końcu rury. Przyciski STL i 3MF w panelu stacji zapisują wszystkie części.
-
-## Korekta po pierwszym wydruku — 29.12.2026
-
-Zgłoszony luz sanek NodeMCU: PCB 25,6 × 48,3 mm, uchwyty zmierzone przez użytkownika 30 × 49,1 mm. Nowy kod ma cztery boczne ograniczniki na narożach oraz nominalne gniazdo 26,0 × 48,7 mm. Obrys zewnętrzny sanek niezmieniony. Test bryły i siatki w FreeCAD 1.0 zaliczony, fizyczne pasowanie i trwałość do potwierdzenia. Dotyczy aktualnego kodu, nie historycznego ZIP 4.0 ani PDF instrukcji.

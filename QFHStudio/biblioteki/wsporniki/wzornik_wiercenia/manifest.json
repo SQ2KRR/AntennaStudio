@@ -1,0 +1,83 @@
+{
+  "api": 1,
+  "id": "wzornik_wiercenia",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Wzornik wiercenia boomu",
+  "zrodlo": "Inspiracja: warsztatowe metody DG7YBN i DK7ZB; własny przyrząd parametryczny.",
+  "zasilanie": "Część mechaniczna; nie wyznacza wymiarów RF.",
+  "pola": {
+    "szer": [
+      "Szerokość / Ø boomu",
+      "mm",
+      4,
+      60,
+      20,
+      "Szerokość profilu albo średnica rurki."
+    ],
+    "wys": [
+      "Wysokość profilu",
+      "mm",
+      4,
+      60,
+      20,
+      "Pomijana dla rurki okrągłej."
+    ],
+    "okragly": [
+      "Boom okrągły",
+      "szt.",
+      0,
+      1,
+      0,
+      "Wyłącz dla profilu prostokątnego."
+    ],
+    "luz": [
+      "Luz obejmowania",
+      "mm",
+      0.1,
+      2,
+      0.4,
+      "Łączny luz na szerokości."
+    ],
+    "scianka": [
+      "Grubość prowadnic",
+      "mm",
+      3,
+      15,
+      7,
+      "Grubość materiału po każdej stronie."
+    ],
+    "wiertlo": [
+      "Ø wiertła",
+      "mm",
+      1,
+      12,
+      4,
+      "Zastosuj rzeczywiste wiertło."
+    ],
+    "luz_wiertla": [
+      "Luz średnicowy prowadnicy",
+      "mm",
+      0.05,
+      1,
+      0.2,
+      "Dodawany do średnicy wiertła."
+    ],
+    "dlugosc": [
+      "Długość wzornika",
+      "mm",
+      15,
+      180,
+      40,
+      "Długość wzdłuż boomu."
+    ],
+    "rozstaw": [
+      "Rozstaw stacji wiercenia",
+      "mm",
+      0,
+      150,
+      0,
+      "Zero: jedna na środku; inaczej dwie."
+    ]
+  }
+}

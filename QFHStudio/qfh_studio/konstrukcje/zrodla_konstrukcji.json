@@ -1,0 +1,565 @@
+{
+  "yagi": [
+    {
+      "autor": "NBS TN688 / Viezbicke",
+      "url": "https://tf.boulder.nist.gov/general/pdf/451.pdf",
+      "opis": "T: wykresy eksperymentalne, geometria i wpływ boomu"
+    },
+    {
+      "autor": "DK7ZB 70 cm, 5 el.",
+      "url": "https://dk7zb.darc.de/70cm/5.htm",
+      "opis": "K: tabele wymiarów i warianty średnic, dopasowanie 28 Ω"
+    },
+    {
+      "autor": "DG7YBN YBN23-5m",
+      "url": "https://www.dg7ybn.de/1296MHz/YBN23_5m.htm",
+      "opis": "K: 1296 MHz, drukowany boom, wymiary"
+    },
+    {
+      "autor": "IW0URG / rozbiórka Aironet",
+      "url": "https://www.iw0urg.it/index.php?Itemid=174&catid=52%3Awi-fi&id=154%3Aantenna-direttiva&option=com_content&view=article",
+      "opis": "W: 2,4 GHz, izolacyjny pręt 1/2 cala, elementy Ø3,3 mm, pętla zasilająca 50×17 mm, nie prosty dipol."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 1",
+      "url": "https://bpk.pzk.org.pl/2022/BPK-%5B50%5DAnteny-2-wyd-2.pdf",
+      "opis": "T/K: źródło przeglądowe; Yagi, mocowania i układy dwupasmowe. Projekty DK7ZB nie są niezależnymi powtórzeniami."
+    },
+    {
+      "autor": "OE1KDA – Anteny mikrofalowe",
+      "url": "https://bpk.pzk.org.pl/2020/BPK-%5B53%5DAnteny-5.pdf",
+      "opis": "T/K: źródło przeglądowe 23/13 cm, anteny dipolowe i reflektorowe; nie dowód parametrów konkretnego modelu."
+    },
+    {
+      "autor": "DG7YBN – korekty boomu",
+      "url": "https://dg7ybn.de/BC_numbers/BC.htm",
+      "opis": "T/K: korekty zależne od średnicy, materiału i osadzenia prętów; 1296/2320 MHz."
+    },
+    {
+      "autor": "DG7YBN YBN 70-5m",
+      "url": "https://www.dg7ybn.de/432MHz/70_5.htm",
+      "opis": "K/P: 432 MHz, porównanie boomów i długości; pięcioelementowy wzorzec."
+    },
+    {
+      "autor": "Towelbyte – 5 el. 70 cm",
+      "url": "https://towelbyte.net/posts/diy-5-element-70cm-yagi/",
+      "opis": "W/P: boom metalowy, elementy połączone galwanicznie, gamma; nie jest zamiennikiem dipola izolowanego."
+    },
+    {
+      "autor": "ON4CCO – 23 cm",
+      "url": "https://on4cco.synology.me/public/23cm_Antenna.pdf",
+      "opis": "W: dłuższa Yagi, 3 mm elementy, drukowane uchwyty, przykład danych VK5DJ; nie ten sam wibrator i liczba elementów."
+    }
+  ],
+  "qq": [
+    {
+      "autor": "HB9V, N6VNG",
+      "url": "https://hb9v.ch/en/antenne-quad-cubique-formules-calcul-metres-gamma-match/",
+      "opis": "T/K: obwód i rozstaw, dopasowanie gamma, 432,2 MHz bok 177 mm"
+    },
+    {
+      "autor": "IW5EDI 2,4 GHz",
+      "url": "https://www.iw5edi.com/ham-radio/2587/2-4-ghz-cubical-quad-antenna",
+      "opis": "K: geometria i budowa mikrofalowa"
+    },
+    {
+      "autor": "EI7BA",
+      "url": "https://www.qsl.net/ei7ba/Cubical%20Quad.htm",
+      "opis": "K: HF, rozpórki i mocowania"
+    },
+    {
+      "autor": "Cebik",
+      "url": "https://antenna2.github.io/cebik/content/vhf/satq.html",
+      "opis": "W: quad satelitarny, wariant polaryzacji."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    }
+  ],
+  "moxon": [
+    {
+      "autor": "Cebik / MoxGen",
+      "url": "https://antenna2.github.io/cebik/content/moxon/moxgen.html",
+      "opis": "T: zależność geometrii od średnicy"
+    },
+    {
+      "autor": "DK7ZB",
+      "url": "https://dk7zb.darc.de/Moxon/Moxon.htm",
+      "opis": "K: przykład 2 m"
+    },
+    {
+      "autor": "W1CDN",
+      "url": "https://w1cdn.net/2024/09/70-cm-moxon-antenna/",
+      "opis": "K/P: wykonanie 70 cm z drukiem 3D, SWR autora"
+    },
+    {
+      "autor": "N4CF",
+      "url": "https://mdodd.com/n4cf/moxon_4u.html",
+      "opis": "K: 6 m, rama GFRP."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 1",
+      "url": "https://bpk.pzk.org.pl/2022/BPK-%5B50%5DAnteny-2-wyd-2.pdf",
+      "opis": "T/K: źródło przeglądowe; Yagi, mocowania i układy dwupasmowe. Projekty DK7ZB nie są niezależnymi powtórzeniami."
+    },
+    {
+      "autor": "S59EKL 433,5 MHz",
+      "url": "https://s59ekl.si/wp-content/uploads/2024/04/moxon_70cm_2.pdf",
+      "opis": "Drut aluminiowy, drewniane rozpórki, izolacyjna rura PVC 23 mm, opaski; dane z rodziny równań Cebika."
+    },
+    {
+      "autor": "Dressel 432,7 MHz",
+      "url": "https://web.stanford.edu/group/scpnt/gpslab/pubs/theses/LouisDresselThesis2018.pdf#page=52",
+      "opis": "Tabela 3.2, s. 36, drut 14 AWG Cu na styropianie; MoxGen, nie niezależna teoria."
+    },
+    {
+      "autor": "Cebik 145,9 MHz (jedna rama)",
+      "url": "https://zanotowane.pl/1173/1228/",
+      "opis": "QST VIII 2001, tabela 1; geometria jednej ramy z pary skrzyżowanej. Rurki nylonowe utrzymują szczelinę C; brak układu fazującego w naszym modelu."
+    }
+  ],
+  "delta": [
+    {
+      "autor": "DL3TU 20 m",
+      "url": "https://dl3tu.wordpress.com/2017/09/25/delta-loop-for-the-20m-band/",
+      "opis": "K/P: zasilanie i SWR"
+    },
+    {
+      "autor": "73, maj 1997",
+      "url": "https://www.worldradiohistory.com/Archive-DX/73-magazine/73-magazine-1997/73-magazine-05-may-1997.pdf#page=70",
+      "opis": "T/K: 146,5 MHz, obwód startowy i drewniany stelaż"
+    },
+    {
+      "autor": "KM4NMP 2 m",
+      "url": "https://km4nmp.com/2020/06/28/2m-delta-loop-ver-2/",
+      "opis": "K/P: PVC, strojenie analizatorem."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    },
+    {
+      "autor": "PD8JO 145,150 MHz",
+      "url": "https://www.pd8jo.nl/2025/06/26/building-a-2m-loop-antenna-for-some-144mhz-ham-radio-fun/",
+      "opis": "Trzy boki po 703 mm, odcinek kabla 75 Ω 355 mm; obwód cięcia przyjęto jako obwód osiowy. Zasilanie i szczelina własne."
+    }
+  ],
+  "biquad": [
+    {
+      "autor": "Martybugs",
+      "url": "https://martybugs.net/wireless/biquad/",
+      "opis": "K: 2,4 GHz, drut, reflektor, konstrukcja złącza"
+    },
+    {
+      "autor": "Kraus, 2020",
+      "url": "https://www.gunthard-kraus.de/CD_Kraus-Publications/Alle_Publikationen/2020-4_Entwurf%20einer%20Biquad-Antenne%20f%C3%BCr%205%2C8%20GHz/04_UKW_S203_210.pdf",
+      "opis": "T: 5750 MHz, model i kalkulator: bok 12,7 mm, odstęp 6,5 mm, średnica 0,59 mm"
+    },
+    {
+      "autor": "SOP FPV",
+      "url": "https://www.sop-fpv.com/tecnologia/item/20-antena-micro-biquad-5-8-ghz",
+      "opis": "K: prototyp mikrofalowy, próby zasięgu nie zastępują pomiaru zysku"
+    },
+    {
+      "autor": "RW4HFN / Antentop",
+      "url": "https://www.antentop.org/023html/023_p066.htm",
+      "opis": "W: modele 432 MHz klasyczny i z bocznikiem, inna impedancja i geometria niż panel z reflektorem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    },
+    {
+      "autor": "OE1KDA – Anteny mikrofalowe",
+      "url": "https://bpk.pzk.org.pl/2020/BPK-%5B53%5DAnteny-5.pdf",
+      "opis": "T/K: źródło przeglądowe 23/13 cm, anteny dipolowe i reflektorowe; nie dowód parametrów konkretnego modelu."
+    },
+    {
+      "autor": "DG5YGI – Doppelquad 2442 MHz",
+      "url": "https://subd.de/13cm_dquad.html",
+      "opis": "K: bok 30,90 mm, odstęp osi od reflektora 16,38 mm; klasyczny Biquad, nie podwójny biquad."
+    }
+  ],
+  "double": [
+    {
+      "autor": "Martybugs",
+      "url": "https://martybugs.net/wireless/biquad/double.cgi",
+      "opis": "K: 2,4 GHz, reflektor i odstęp krzyżujących się przewodów"
+    },
+    {
+      "autor": "Brichacek",
+      "url": "https://blog.brichacek.net/vyroba-double-biquad-anteny-pro-wifi/",
+      "opis": "K: zdjęcia, izolacja, mocowanie złącza"
+    },
+    {
+      "autor": "IJCSI 2012",
+      "url": "https://ijcsi.org/papers/IJCSI-9-6-2-62-69.pdf",
+      "opis": "W: 2,437 GHz, obliczenia podwójnego biquada jako promiennika, konfiguracja wymaga porównania"
+    },
+    {
+      "autor": "McNeil",
+      "url": "https://www.youtube.com/watch?v=JHmItjrWhOc",
+      "opis": "I: indeks filmu 5 GHz, wymiary i pomiary niezweryfikowane."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    }
+  ],
+  "biquad_yagi": [
+    {
+      "autor": "EUDL / WIPL-D",
+      "url": "https://eudl.eu/pdf/10.4108/eai.20-1-2018.2281873",
+      "opis": "T/W: porównanie czterech zestawów wymiarów 2,4 GHz, tab. 3, wariant reflektora do sprawdzenia"
+    },
+    {
+      "autor": "UGM",
+      "url": "https://etd.repository.ugm.ac.id/penelitian/detail/75838",
+      "opis": "I: abstrakt wykonania 2,4 GHz, brak pełnego tekstu"
+    },
+    {
+      "autor": "McNeil",
+      "url": "https://www.youtube.com/watch?v=TanbyHBKrvU",
+      "opis": "I: indeks konstrukcji 2,4 GHz"
+    },
+    {
+      "autor": "ReallyBigTeeth",
+      "url": "https://3dgo.app/models/thingiverse/1720696",
+      "opis": "W: drukowany uchwyt, geometria pochodna McNeila, nie niezależny dowód RF."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    },
+    {
+      "autor": "OE1KDA – Anteny mikrofalowe",
+      "url": "https://bpk.pzk.org.pl/2020/BPK-%5B53%5DAnteny-5.pdf",
+      "opis": "T/K: źródło przeglądowe 23/13 cm, anteny dipolowe i reflektorowe; nie dowód parametrów konkretnego modelu."
+    }
+  ],
+  "lpda": [
+    {
+      "autor": "Carrel 1961",
+      "url": "https://hamwaves.com/lpda/doc/carrel.1961.pdf",
+      "opis": "T: oryginalna metoda"
+    },
+    {
+      "autor": "Hamwaves",
+      "url": "https://www.hamwaves.com/lpda/en/index.html",
+      "opis": "T: kalkulator i parametry, nie niezależna teoria"
+    },
+    {
+      "autor": "ÖVSV",
+      "url": "https://www.oevsv.at/export/oevsv/technik-folder/oe5_vm/bin/logperiodic2_70.pdf",
+      "opis": "K: DIY dwupasmowa, nie dowód ciągłego pokrycia"
+    },
+    {
+      "autor": "publikacja 400–800",
+      "url": "https://download.garuda.kemdikbud.go.id/article.php?article=1228858&title=DESIGN+AND+MANUFACTURED+OF+LOG+PERIODIC+DIPOLE+ARRAY+LPDA+ANTENNA+AT+400+MHz+-+800+MHz+FREQUENCY+AND+ITS+IMPLEMENTATION+ON+TELEVISION+ANTENNA&val=11490",
+      "opis": "W: tabele i VSWR."
+    }
+  ],
+  "krzyzowa": [
+    {
+      "autor": "73, maj 1989",
+      "url": "https://www.worldradiohistory.com/Archive-DX/73-magazine/73-magazine-1989/73-magazine-05-may-1989.pdf#page=31",
+      "opis": "K/T: 435 MHz, dwa skrzyżowane zestawy, odległość λ/4 i zasilanie w fazie albo wspólna płaszczyzna z przesunięciem fazy"
+    },
+    {
+      "autor": "I6IBE",
+      "url": "https://www.radioamatoripeligni.it/i6ibe/yagi_cros/3x3yagi.htm",
+      "opis": "K: 3×3 435 MHz"
+    },
+    {
+      "autor": "DaveXNN",
+      "url": "https://github.com/DaveXNN/Ground-station-for-satellite-tracking",
+      "opis": "K: 145/435 MHz i stacja"
+    },
+    {
+      "autor": "AMSAT I8CVS",
+      "url": "https://www.amsat.org/amsat/articles/i8cvs/Part_1_AMSATJournal_MarApr07_I8CVS_Polarization-1.pdf",
+      "opis": "T: polaryzacja i zasilanie."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 1",
+      "url": "https://bpk.pzk.org.pl/2022/BPK-%5B50%5DAnteny-2-wyd-2.pdf",
+      "opis": "T/K: źródło przeglądowe; Yagi, mocowania i układy dwupasmowe. Projekty DK7ZB nie są niezależnymi powtórzeniami."
+    }
+  ],
+  "gp": [
+    {
+      "autor": "VK3FRC",
+      "url": "https://www.vk3frc.org.au/antenna-fun-2m-ground-plane",
+      "opis": "K: 2 m, złącze i ramiona"
+    },
+    {
+      "autor": "KH6HTV",
+      "url": "https://kh6htv.com/wp-content/uploads/2023/12/tv-rptrs-rptr-150.pdf#page=5",
+      "opis": "W/P: 70 cm, różne przeciwwagi i VNA"
+    },
+    {
+      "autor": "LB5JJ",
+      "url": "https://github.com/radiohyperactivity/433MHz-GP-Antenna",
+      "opis": "K/P: 433,775 MHz, długości i deklarowany SWR."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "M0UKD — przeciwwagi wydłużone",
+      "url": "https://m0ukd.com/calculators/quarter-wave-ground-plane-antenna-calculator/",
+      "opis": "Wzory 0,95·λ/4 i 0,95·0,28·λ; dla porównania przyjmujemy drogę prądu od osi. Nie jest to fizyczna długość drutu od otworu kołnierza; typowo cztery przeciwwagi."
+    },
+    {
+      "autor": "KC1GHT 70 cm — model 4NEC2",
+      "url": "https://www.kc1ght.com/antennas/uhf-ground-plane-antenna",
+      "opis": "Wymiary symulacyjne kalkulatora M0UKD, minimum SWR autora przy 437 MHz; w prototypie użyto grubszego drutu i SO-239. Porównanie drogi prądu, nie długości cięcia."
+    }
+  ],
+  "dipol": [
+    {
+      "autor": "RSGB",
+      "url": "https://rsgb.org/main/get-started-in-amateur-radio/antennas/your-first-antenna-the-half-wave-dipole/",
+      "opis": "T/K: długość początkowa i montaż"
+    },
+    {
+      "autor": "SP2PUT",
+      "url": "https://sp2put.pl/antena-okienna-2m-70cm/",
+      "opis": "W: dwupasmowy dipol okienny, nie pojedynczy"
+    },
+    {
+      "autor": "Cryeffect",
+      "url": "https://cryeffect.net/elektronik/diy-433-mhz-dipol-antenne/",
+      "opis": "K: 433 MHz"
+    },
+    {
+      "autor": "FPV-Team",
+      "url": "https://fpv-team.de/einfache-5-8-ghz-antenne-selbstgemacht/",
+      "opis": "K: 5,8 GHz, małe ramiona i zasilanie osiowe."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "RSGB 145 MHz",
+      "url": "https://www.rsgbshop.org/acatalog/PDF/RC_Handbook_12_sample.pdf#page=15",
+      "opis": "P. Swallow G8EZE, Radio Communication Handbook, s. 16.1, rys. 16.3: prosty dipol, drewno, przewód koncentryczny i dławik."
+    }
+  ],
+  "klasyczna": [
+    {
+      "autor": "Kilgus 1968",
+      "url": "https://antena.fe.uni-lj.si/literatura/Razno/Antene/knjige/Kilgus/01139231.pdf",
+      "opis": "T/P: zewnętrzne fazowanie kwadraturowe, nie to samo co samofazowanie"
+    },
+    {
+      "autor": "Coppens",
+      "url": "https://www.jcoppens.com/ant/qfh/calc.en.php",
+      "opis": "T: kalkulator"
+    },
+    {
+      "autor": "G4ILO",
+      "url": "https://www.g4ilo.com/qfh.html",
+      "opis": "K: 137 MHz PVC/RG58"
+    },
+    {
+      "autor": "ODZ-UJF-AV-CR",
+      "url": "https://github.com/ODZ-UJF-AV-CR/QFH-Antenna",
+      "opis": "K/P: 433/868 MHz, korekta po prototypie"
+    },
+    {
+      "autor": "Coppens/Vaisala",
+      "url": "https://www.jcoppens.com/ant/qfh/fotos_gps.en.php",
+      "opis": "W: pomierzony mechanicznie GPS L1, brak pełnych pomiarów RF."
+    }
+  ],
+  "keen": [
+    {
+      "autor": "Keen, Electronics Letters 46(8), 550–552, 2010",
+      "url": "https://www.researchgate.net/publication/224132403_Bandwidth_dependence_of_resonant_quadrifilar_helix_antenna",
+      "opis": "I: abstrakt, pełny wzór niezweryfikowany"
+    },
+    {
+      "autor": "Kilgus 1968",
+      "url": "https://antena.fe.uni-lj.si/literatura/Razno/Antene/knjige/Kilgus/01139231.pdf",
+      "opis": "T: zasada QFH"
+    },
+    {
+      "autor": "PIER C 97, 2019",
+      "url": "https://www.jpier.org/ac_api/download.php?id=19100104",
+      "opis": "W: bibliografia Keen, nie niezależne potwierdzenie jego wzoru."
+    }
+  ],
+  "qfh_podwojna": [
+    {
+      "autor": "MITRE / Lamensdorf",
+      "url": "https://www.mitre.org/sites/default/files/publications/lanmensdorf_db_quadhelixant.pdf",
+      "opis": "W: L1/L2, pułapka, inna konstrukcja"
+    },
+    {
+      "autor": "Queen's University Belfast 2023",
+      "url": "https://pure.qub.ac.uk/en/publications/a-compact-dual-band-assembled-quadrifilar-helix-antenna-for-leo-s/",
+      "opis": "W: L/S, inna geometria"
+    },
+    {
+      "autor": "Nested coaxial QHA",
+      "url": "https://eurekamag.com/research/103/466/103466013.php",
+      "opis": "I/W: dwa niezależne porty 1,575 oraz 1,995/2,185 GHz, abstrakt prototypu."
+    }
+  ],
+  "helisa": [
+    {
+      "autor": "Cebik",
+      "url": "https://antenna2.github.io/cebik/content/vhf/gh1.html",
+      "opis": "T: tryb osiowy"
+    },
+    {
+      "autor": "Hecker",
+      "url": "https://wireless.org.au/~jhecker/helix/",
+      "opis": "K: 2,425 GHz, budowa"
+    },
+    {
+      "autor": "Mictronics",
+      "url": "https://www.mictronics.de/posts/5.8GHz-Helix-Antenna/",
+      "opis": "K/P: 5800 MHz, 8 zwojów, Ø wewn. 17–17,5 mm, skok 11,8 mm, reflektor 40×40 mm, dopasowanie i wykresy SWR."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    },
+    {
+      "autor": "OE1KDA – Anteny mikrofalowe",
+      "url": "https://bpk.pzk.org.pl/2020/BPK-%5B53%5DAnteny-5.pdf",
+      "opis": "T/K: źródło przeglądowe 23/13 cm, anteny dipolowe i reflektorowe; nie dowód parametrów konkretnego modelu."
+    }
+  ],
+  "spirala": [
+    {
+      "autor": "Antenna-Theory",
+      "url": "https://www.antenna-theory.com/antennas/travelling/spiral.php",
+      "opis": "T: zasada obszaru aktywnego"
+    },
+    {
+      "autor": "Park/Jung",
+      "url": "https://repository.hanyang.ac.kr/bitstream/20.500.11754/166079/1/Design%20of%20a%20Circularly-Polarized%20UHF%20Antenna%20for%20Partial%20Discharge%20Detection.pdf",
+      "opis": "K/P: spirala drukowana, dopasowanie, komora"
+    },
+    {
+      "autor": "Baker",
+      "url": "https://www.dirkbaker.com/images/pdf/compact_spiral_antenna.pdf",
+      "opis": "K/P: 1–18 GHz, balun Marchanda, komora i absorber"
+    },
+    {
+      "autor": "Dyson 1959",
+      "url": "https://ieeexplore.ieee.org/abstract/document/1144653",
+      "opis": "T/I: spirala równokątna."
+    }
+  ],
+  "monopol_wifi": [
+    {
+      "autor": "LowPowerLab",
+      "url": "https://lowpowerlab.com/guide/rf-best-practices/quarter-wave-vertical/",
+      "opis": "K/T: długość, rozmiar masy płytki"
+    },
+    {
+      "autor": "IARE, instrukcja laboratorium",
+      "url": "https://www.iare.ac.in/sites/default/files/LAB/ECE_Antennas_and_Microwave_Engineering_Manual.pdf#page=72",
+      "opis": "T: model 2,4 GHz nad masą"
+    },
+    {
+      "autor": "Infoantenna",
+      "url": "https://infoantenna.blogspot.com/2009/08/quarter-wave-omnidirectional-antenna.html",
+      "opis": "K: 2,4 GHz, przykład DIY"
+    },
+    {
+      "autor": "KH6HTV",
+      "url": "https://kh6htv.com/wp-content/uploads/2023/12/tv-rptrs-rptr-150.pdf#page=5",
+      "opis": "W: 70 cm, wariant przeciwwag."
+    }
+  ],
+  "dipol_wifi": [
+    {
+      "autor": "W6NBC",
+      "url": "https://www.repeater-builder.com/antenna/pdf/coaxial-dipole.pdf",
+      "opis": "K: 146/220/440, tuleja i izolacja"
+    },
+    {
+      "autor": "Mobilefish",
+      "url": "https://www.mobilefish.com/download/lora/lora_part43.pdf",
+      "opis": "T/K: LoRa, geometria i montaż"
+    },
+    {
+      "autor": "QST 2001",
+      "url": "https://repeater-builder.com/antenna/pdf/coaxial-sleeve-mobile-antenna.pdf",
+      "opis": "K: 2 m, rękawowy wariant mobilny"
+    },
+    {
+      "autor": "film 2,4 GHz",
+      "url": "https://www.youtube.com/watch?v=qUp7NDi5JZo",
+      "opis": "I: dane indeksu, nie zweryfikowano filmu."
+    }
+  ],
+  "kolinearna": [
+    {
+      "autor": "Cebik",
+      "url": "https://antenna2.github.io/cebik/content/vhf/cc.html",
+      "opis": "T: cewki fazujące i rozkład prądu"
+    },
+    {
+      "autor": "Martybugs",
+      "url": "https://martybugs.net/wireless/collinear.cgi",
+      "opis": "K: przewodowa 2,4 GHz, fazowanie"
+    },
+    {
+      "autor": "ZS2ACP",
+      "url": "https://manuals.plus/m/183be54a59c59a7706a4b31babdb25de6340500f5f525ae036bcca7075ab5d67.pdf#page=7",
+      "opis": "K/P: 436 MHz, dwa odcinki 5/8 λ na GFRP, cewki i dostrojenie, relacja autora"
+    },
+    {
+      "autor": "RJMB",
+      "url": "https://rjmb.net/wireless/omni/index.htm",
+      "opis": "W: 2,4 GHz, odrębna odmiana, nie traktować jako ten sam model."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    }
+  ]
+}

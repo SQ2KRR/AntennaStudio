@@ -1,5 +1,6 @@
 from pathlib import Path
 import tempfile
+import shutil
 import unittest
 from zipfile import ZipFile
 from qfh_studio import katalog
@@ -27,7 +28,7 @@ class Biblioteka(unittest.TestCase):
     def test_biblioteka(self):
         moduly,bledy = katalog.katalog(self.dom)
         self.assertFalse(bledy)
-        self.assertEqual(sorted(moduly),['izolator','krzyzak','obejma','puszka_wibratora','uchwyt_elementu'])
+        self.assertEqual(sorted(moduly),['dystans_moxona','izolator','krzyzak','obejma','piasta_rozporek','puszka_wibratora','tulejka_bomu','uchwyt_elementu','uchwyt_profilu_anteny','wzornik_wiercenia'])
         self.assertEqual(katalog.PASMA['Wi-Fi']['2,4 GHz'],(2400,2483.5))
 
     def test_izolacja(self):
@@ -62,3 +63,20 @@ class Biblioteka(unittest.TestCase):
             z.writestr('../model.py','')
         with self.assertRaises(ValueError):
             katalog.instaluj(self.zip,self.dom)
+
+    def test_kostka_wbudowana_i_wczesniejsza_kopia(self):
+        ident = "uchwyt_profilu_anteny"
+        fabryczny = katalog.FABRYKA / "wsporniki" / ident
+        lokalny = self.dom / "lokalne" / ident
+        shutil.copytree(fabryczny, lokalny)
+        moduly, bledy = katalog.katalog(self.dom)
+        self.assertFalse(bledy)
+        self.assertEqual(moduly[ident]["folder"], fabryczny)
+        self.assertTrue(lokalny.is_dir())
+        plik = lokalny / "model.py"
+        plik.write_text(plik.read_text(encoding="utf-8") + "\n# lokalna modyfikacja\n", encoding="utf-8")
+        moduly, bledy = katalog.katalog(self.dom)
+        self.assertEqual(len(bledy), 1)
+        self.assertIn("Powtórzony identyfikator", bledy[0])
+        self.assertEqual(moduly[ident]["folder"], fabryczny)
+        self.assertTrue(plik.read_text(encoding="utf-8").endswith("# lokalna modyfikacja\n"))

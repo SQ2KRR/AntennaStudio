@@ -55,7 +55,7 @@ class Nosnik:
         if rozstaw:
             self.osie = ((rozstaw / 2, self.z), (-rozstaw / 2, self.z))
         elif int(p["ile_szpilek"]) == 2:
-            # Jeden pręt nad drugim, w pionowej płaszczyźnie symetrii. Obok siebie działałyby jak linia dwuprzewodowa i wpadały w rezonans.
+            # Jeden pręt nad drugim, w pionowej płaszczyźnie symetrii. Wzajemne sprzężenie prętów wymaga weryfikacji RF.
             pol = max(self.sruba + 7.0, 2 * self.promien_podkladki + 0.6) / 2
             self.osie, self.wys = ((0.0, self.z + pol), (0.0, self.z - pol)), self.szer + 2 * pol
 
@@ -211,7 +211,7 @@ def w_osi_petli(q, klasa=Nosnik):
 def przy_osemkach(q, klasa=Nosnik):
     """Szpilki idą przez środki rombów, a każdy inny nośnik biegnie pod środkiem ósemek, we wcięciu między rombami.
 
-    Na wysokości środka ósemek nie ma pola wzdłuż nośnika, więc szpilki mogą być stalowe.
+    Symetria idealnego modelu może ograniczać sprzężenie; nie gwarantuje tego dla rzeczywistej konstrukcji.
     """
     if q.p["nosnik"] == "szpilka":
         boki = [bok / sqrt(2) for _, _, bok in q.rodzina.osemki(q.p, q.w)]

@@ -121,8 +121,8 @@ class Rodzina:
         """Metalowy nośnik w położeniu, w którym potem stanie w modelu."""
         return nosnik.walce(nosnik.Plan(self, p, w, d))
 
-    def uklad(self, p, w, reflektor=None, gestosc=rf.GESTOSC, walce=()):
-        return rf.Uklad(self.przewody_przy_nosniku(p, w, walce), p["f"], reflektor, gestosc, walce)
+    def uklad(self, p, w, reflektor=None, gestosc=rf.GESTOSC, walce=(), gestosc_kraty=10):
+        return rf.Uklad(self.przewody_przy_nosniku(p, w, walce), p["f"], reflektor, gestosc, walce, gestosc_kraty)
 
     def przewody_przy_nosniku(self, p, w, walce):
         return self.przewody(p, w)
@@ -151,19 +151,27 @@ class Rodzina:
         for n, f in enumerate(siatka):
             postep(n / len(siatka))
             skan.append(self.punkt(uklad, f, p, d))
-        gesty = self.uklad(p, w, rf.NIESKONCZONY if blacha else None, 2 * gestosc, walce)
-        zwykly = self.uklad(p, w, rf.NIESKONCZONY, gestosc, walce) if blacha else uklad
-        zmiana = abs(_odbicie(self.punkt(gesty, p["f"], p, d)) - _odbicie(self.punkt(zwykly, p["f"], p, d)))
+        # Sprawdzenie tej samej geometrii: dla blachy również gęstsza krata
+        # (14 zamiast 10 oczek na λ), a nie zastępcza płaszczyzna nieskończona.
+        if blacha:
+            gesty = self.uklad(p, w, blacha, 2 * gestosc, walce, gestosc_kraty=14)
+        else:
+            gesty = self.uklad(p, w, None, 2 * gestosc, walce)
+        zmiana = abs(_odbicie(self.punkt(gesty, p["f"], p, d)) - _odbicie(self.punkt(uklad, p["f"], p, d)))
         pasmo = tuple(x for x in skan if p["dol"] - 1e-6 <= x.f <= p["gora"] + 1e-6)
         bez = self.punkt(self.uklad(p, w, blacha, gestosc), p["f"], p, d) if walce else None
         return rf.Wynik(tuple(skan), pasmo, d, p["f"], self._charakterystyka(uklad, p), float(zmiana), bez)
 
     def _charakterystyka(self, uklad, p):
         f = p["f"]
-        prady = uklad.prady(f, self.napiecia(p))
-        moc = sum((prady[i] * u).real / 2 for i, u in zip(uklad.model.wejscia, self.napiecia(p)))
+        napiecia = self.pobudzenie(uklad, f, p)
+        prady = uklad.prady(f, napiecia)
+        moc = sum((prady[i] * complex(u).conjugate()).real / 2 for i, u in zip(uklad.model.wejscia, napiecia))
         katy = tuple(range(0, 361, 5))
         return katy, tuple(uklad.zysk(f, prady, moc, self.kierunek(k)) for k in katy)
+
+    def pobudzenie(self, uklad, f, p):
+        return self.napiecia(p)
 
     def napiecia(self, p):
         return (1.0,)

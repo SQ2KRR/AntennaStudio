@@ -25,6 +25,13 @@ WARIANTY = {"obejma": ({}, {"fi": 60, "sruba": 6, "klucz": 10}, {"nakretki": Fal
             "izolator": ({}, {"drut": 6}),
             "uchwyt_elementu": ({}, {"boom":4,"drut":1,"sruba":2}, {"ile":2,"boom":6,"rozstaw":16}, {"zatrzask":True,"boom":6}, {"boom":12,"drut":6,"odstep":8}),
             "puszka_wibratora": ({}, {"zatrzask":True}, {"uszczelka":True}, {"przepust_gniazda":6.5,"rozstaw_gniazda":12}, {"dlugosc":65,"szerokosc":55,"wysokosc":35,"drut":8,"kabel":10})}
+WARIANTY.update({
+    "tulejka_bomu": ({}, {"element": 8, "otwor": 12, "kolnierz": 16, "glebokosc": 4}),
+    "wzornik_wiercenia": ({}, {"okragly": True, "szer": 8}, {"rozstaw": 24, "dlugosc": 50}, {"szer": 12, "wys": 8}),
+    "piasta_rozporek": ({}, {"ile": 3}, {"kat": 20}, {"kat": 70}, {"rozporka": 12, "maszt": 20}),
+    "uchwyt_profilu_anteny": ({}, {"przelot": True}, {"szer_bomu": 12, "wys_bomu": 12, "scianka_bomu": 1, "element": 3, "scianka_elementu": 0, "sruba_bomu": 3, "odstep": 5.5}),
+    "dystans_moxona": ({}, {"element": 6, "szczelina": 1}, {"szczelina": 40}),
+})
 for klucz, m in moduly.items():
     for zmiany in WARIANTY[klucz]:
         sprawdz(m, zmiany)

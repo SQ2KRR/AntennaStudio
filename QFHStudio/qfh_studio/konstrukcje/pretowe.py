@@ -6,7 +6,7 @@ from math import cos, cosh, inf, log, log10, nan, pi, radians, sin, sqrt, tan
 
 import numpy as np
 
-from . import rf
+from . import nosnik, rf, wzorce
 from .podstawy import STOPA, WISZACE, Pole, Przewod, Wzor, fala
 from .rodzina import Rodzina
 
@@ -38,9 +38,11 @@ class Dipol(Rodzina):
 
     def pola(self):
         return (Pole("kat", "Kąt między ramionami", 180.0, "180° to prosty dipol, ok. 73 Ω. Około 120° (odwrócone V) daje bliżej 50 Ω.",
-                     "°", 90.0, 180.0), SZCZELINA)
+                     "°", 90.0, 180.0), SZCZELINA, wzorce.pole_geometrii("dipol", gdy=("kat",(180.0,))))
 
     def wzory(self, p):
+        if ref := wzorce.wzory_geometrii(self.KLUCZ,p):
+            return ref
         f, d = p["f"], fala(p["f"])
         return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {f:g}", d, "mm", "fala"),
                 Wzor("L", "dipol od końca do końca", "L = 468 · 304,8 / f", f"468 · 304,8 / {f:g}", 468 * STOPA / f, "mm", "arrl_dipol", "l_W"),
@@ -63,9 +65,11 @@ class GroundPlane(Rodzina):
     ZALOZENIA = "Bez masztu i kabla. Prąd na ekranie kabla ogranicz koralikami ferrytowymi tuż pod gniazdem."
 
     def pola(self):
-        return (Pole("kat_P", "Pochylenie przeciwwag w dół", 45.0, "Poziome dają ok. 25-35 Ω, pochylone o 45° ok. 50 Ω.", "°", 0.0, 60.0),)
+        return (Pole("kat_P", "Pochylenie przeciwwag w dół", 45.0, "Poziome dają ok. 25-35 Ω, pochylone o 45° ok. 50 Ω.", "°", 0.0, 60.0), wzorce.pole_geometrii("gp"))
 
     def wzory(self, p):
+        if ref := wzorce.wzory_geometrii(self.KLUCZ,p):
+            return ref
         d = fala(p["f"])
         return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {p['f']:g}", d, "mm", "fala"),
                 Wzor("h", "promiennik od płaszczyzny kołnierza", "h = 0,95 · λ / 4", f"0,95 · {d:.1f} / 4", 0.95 * d / 4, "mm", "monopol", "l_W"),
@@ -122,7 +126,7 @@ def dlugosc_dla_srednicy(l, d):
 class Yagi(Rodzina):
     KLUCZ, NAZWA = "yagi", "Yagi-Uda"
     MIEJSCA, SREDNICA = ("wibrator", "koniec"), 0.006
-    OPIS = "Kierunkowa, pręty na wspólnym nośniku. Długości z tabeli NBS przeliczone na twoją średnicę pręta."
+    OPIS = "Kierunkowa, pręty na wspólnym nośniku. Punkt startowy NBS lub wybrane wymiary z konstrukcji amatorskich."
     ZAKRES, PASMO = (50.0, 2600.0), 0.05
     DOPASOWANIA = ("l2x75", "wprost")
     STROJONE = {"l_W": (0.02, 0.85, 1.12), "a_R": (0.08, 0.7, 1.5), "a_D": (0.08, 0.5, 1.4), "l_D1": (0.01, 0.94, 1.02)}
@@ -131,9 +135,34 @@ class Yagi(Rodzina):
                  "bo wpływ metalu pod prętami jest policzony razem z anteną.")
 
     def pola(self):
-        return (Pole("ile", "Liczba elementów", 3, "Gotowe układy z tabeli NBS TN 688. Więcej elementów to dłuższy nośnik i węższe pasmo.", opcje=tuple(
-            (n, f"{n} elementów • {0.2 + s * len(dyr):.1f} λ • {g:g} dBd z pomiaru NBS".replace(".", ",")) for n, (_, dyr, s, g) in NBS.items())),
-            SZCZELINA)
+        ile = Pole("ile", "Liczba elementów", 3, "Układy NBS TN 688; dla pięciu elementów dodatkowe wzorce. Więcej elementów to zwykle dłuższy nośnik i węższe pasmo.",
+                   opcje=tuple((n, "5 elementów — wybór wzorca poniżej" if n==5 and self.KLUCZ=="yagi" else
+                                   f"{n} elementów • {0.2 + s * len(dyr):.1f} λ • {g:g} dBd (NBS)".replace(".", ","))
+                               for n, (_, dyr, s, g) in NBS.items()))
+        if self.KLUCZ != "yagi":
+            return ile, SZCZELINA
+        opcje = (("nbs", "NBS TN688 (dotychczasowy)"), *((k, v.nazwa) for k,v in wzorce.YAGI.items()))
+        return ile, SZCZELINA, Pole("wzorzec_yagi", "Punkt wyjścia Yagi (5 elementów)", "nbs",
+            "NBS: pierwotna geometria. Wzorce amatorskie zachowują nierówne rozstawy. Ustaw zgodną średnicę i sprawdź symulację.",
+            opcje=opcje, gdy=("ile", (5,)))
+
+    def _wzorzec(self, p):
+        return wzorce.dla_yagi(p) if self.KLUCZ == "yagi" else None
+
+    def _dopasowania(self, p):
+        if self._wzorzec(p) and p.get("dopasowanie", "auto") == "auto":
+            return [rf.DOPASOWANIA["wprost"]]
+        return super()._dopasowania(p)
+
+    def wzory_zrodlowe(self, p, ref):
+        f = p["f"]
+        w = ref.wymiary(f)
+        opisy = {"l_R":"Reflektor", "l_W":"Wibrator od końca do końca",
+                 "l_D1":"Direktor 1", "l_D2":"Direktor 2", "l_D3":"Direktor 3",
+                 "a_R":"R–W", "a_D":"W–D1", "a_2":"D1–D2", "a_3":"D2–D3"}
+        return [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {f:g}", fala(f), "mm", "fala")] + [
+            Wzor(k, opisy[k], "w = w_ref · f_ref / f", f"{v*f/ref.f:g} · {ref.f:g} / {f:g}", v, "mm", ref.klucz, k)
+            for k,v in w.items()]
 
     def _uklad_nbs(self, p):
         r, dyr, odstep, _ = NBS[int(p["ile"])]
@@ -142,6 +171,9 @@ class Yagi(Rodzina):
 
     def wzory(self, p):
         f, lam = p["f"], fala(p["f"])
+        ref = self._wzorzec(p)
+        if ref:
+            return self.wzory_zrodlowe(p, ref)
         r, dyr, odstep = self._uklad_nbs(p)
         zrodlowy_r, zrodlowe_d, _, zysk = NBS[int(p["ile"])]
         lista = [Wzor("λ", "długość fali", "λ = 299792,458 / f", f"299792,458 / {f:g}", lam, "mm", "fala"),
@@ -159,8 +191,13 @@ class Yagi(Rodzina):
     def polozenia(self, p, w):
         """[(znak, x, długość)] od reflektora."""
         lista = [("R", 0.0, w["l_R"]), ("W", w["a_R"], w["l_W"])]
+        x = w["a_R"] + w["a_D"]
         for n in range(1, int(p["ile"]) - 1):
-            lista.append((f"D{n}", w["a_R"] + w["a_D"] + (n - 1) * w["a"], w[f"l_D{n}"]))
+            if "a_2" not in w:
+                x = w["a_R"] + w["a_D"] + (n - 1) * w["a"]
+            elif n > 1:
+                x += w[f"a_{n}"]
+            lista.append((f"D{n}", x, w[f"l_D{n}"]))
         return lista
 
     def przewody(self, p, w):
@@ -174,7 +211,7 @@ class YagiKrzyzowa(Yagi):
     KLUCZ, NAZWA = "krzyzowa", "Yagi krzyżowa (polaryzacja kołowa)"
     OPIS = "Dwie Yagi na jednym nośniku, przesunięte o λ/4 i zasilane w fazie. Do satelitów."
     ZAKRES, PASMO = (100.0, 600.0), 0.04
-    # Każda Yagi ma własne gniazdo i 50 Ω, a obie łączy z jednym kablem układ dwóch linii 75 Ω z trójnikiem.
+    # Każda Yagi ma własne wejście; dwie linie 75 Ω łączą je przez trójnik z kablem 50 Ω.
     DOPASOWANIA, MIEJSCA = ("wprost",), ("wibrator",)
     # Odstępy kończą się na 0,21 λ, bo o 0,25 λ dalej stoi element drugiej Yagi i uchwyty by się zderzyły.
     STROJONE = {**Yagi.STROJONE, "a_R": (0.08, 0.7, 1.05), "a_D": (0.08, 0.6, 1.05)}
@@ -194,7 +231,7 @@ class YagiKrzyzowa(Yagi):
             Wzor("Δx", "przesunięcie Yagi pionowej do przodu", "Δx = λ / 4", f"{lam:.1f} / 4", lam / 4, "mm", "cross", "dx"),
             Wzor("φ", "opóźnienie fali na tym odcinku", "φ = 360° · Δx / λ", "360 · 0,25", 90.0, "°", "cross"),
             Wzor("lh", "każda z dwóch linii 75 Ω do trójnika", "lh = VF · λ / 4", f"{p['vf']:g} · {lam:.1f} / 4", p["vf"] * lam / 4, "mm", "cross"),
-            Wzor("Zt", "opór w trójniku, cel 50 Ω", "Z = (75² / 50) / 2", "112,5 / 2", 56.25, "Ω", "cross")]
+            Wzor("Za", "docelowy opór jednej gałęzi przy pomijalnym sprzężeniu", "Za = 75² / (2 · 50)", "112,5 / 2", 56.25, "Ω", "cross")]
 
     def przewody(self, p, w):
         poziome = super().przewody(p, w)
@@ -205,24 +242,31 @@ class YagiKrzyzowa(Yagi):
     def przewody_przy_nosniku(self, p, w, walce):
         """Pionowe elementy stoją z boku nośnika, tak samo daleko od jego osi jak poziome nad nim."""
         przewody = self.przewody(p, w)
-        if not walce:
-            return przewody
-        z = walce[0].z
+        # Izolator również ma oś geometryczną; brak walców nie oznacza z=0.
+        plan = nosnik.Plan(self, p, w, rf.DOPASOWANIA["wprost"])
+        z = nosnik.nosnik(plan).z
         return [_obok(x, z) if x.znak.endswith("v") else x for x in przewody]
 
     def napiecia(self, p):
-        # Przód pionowej Yagi widzi falę poziomej opóźnioną o 90°. O skrętności decyduje znak napięcia.
+        # Znak odpowiada odwróceniu żyły i ekranu na drugim porcie.
         return (1.0, -1.0 if p["skretnosc"] == "RHCP" else 1.0)
 
+    def zasilanie(self, uklad, f, p):
+        return rf.trojnik_cwiercfalowy(uklad.admitancja(f), f, p["f"], self.napiecia(p))
+
+    def pobudzenie(self, uklad, f, p):
+        return self.zasilanie(uklad, f, p)[0]
+
     def punkt(self, uklad, f, p, d):
-        y = uklad.admitancja(f)
-        z = 1 / (y @ np.array(self.napiecia(p)))[0] * self.napiecia(p)[0]
-        if z.real <= 0:
-            return rf.Punkt(f, complex(z), complex(z), nan, nan)
-        prady = uklad.prady(f, self.napiecia(p))
-        moc = sum((prady[i] * u).real / 2 for i, u in zip(uklad.model.wejscia, self.napiecia(p)))
+        napiecia, z_we = self.zasilanie(uklad, f, p)
+        prady = uklad.prady(f, napiecia)
+        wejscia = prady[uklad.model.wejscia]
+        z = complex(napiecia[0] / wejscia[0]) if abs(wejscia[0]) > 1e-15 else complex(inf)
+        moc = float(np.vdot(napiecia, wejscia).real / 2)
+        if moc <= 0 or z_we.real <= 0:
+            return rf.Punkt(f, z, z_we, nan, nan)
         przod, tyl = uklad.zysk(f, prady, moc, (1, 0, 0)), uklad.zysk(f, prady, moc, (-1, 0, 0))
-        return rf.Punkt(f, complex(z), rf.za_linia(complex(z), d, f, p["f"]), przod, tyl, self.osiowosc(uklad, f, prady)[0])
+        return rf.Punkt(f, z, z_we, przod, tyl, self.osiowosc(uklad, f, prady)[0])
 
     @staticmethod
     def osiowosc(uklad, f, prady):
@@ -257,16 +301,18 @@ MOXON = {"A": (-0.0008571428571, -0.009571428571, 0.3398571429), "B": (-0.002142
 class Moxon(Rodzina):
     KLUCZ, NAZWA = "moxon", "Moxon (prostokąt)"
     MIEJSCA, SREDNICA = ("wibrator", "koniec"), 0.005
-    OPIS = "Dwa elementy z zagiętymi końcami. Mały, bardzo dobre tłumienie tyłu i 50 Ω bez dopasowania."
+    OPIS = "Dwa elementy z zagiętymi końcami. Mały; prawidłowo dobrany może mieć dobre tłumienie tyłu i wejście bliskie 50 Ω."
     ZAKRES, PASMO = (45.0, 1500.0), 0.04
     STROJONE = {"A": (0.01, 0.9, 1.1), "C": (0.05, 0.6, 1.5)}
     WAGA_ZYSKU, WAGA_TYLU = 0.1, 0.02
     ZALOZENIA = "Wzory dotyczą jednej średnicy drutu od 1e-5 do 1e-2 λ i ostrych zagięć. Wymiary mierz między osiami drutu."
 
     def pola(self):
-        return (SZCZELINA,)
+        return (SZCZELINA, wzorce.pole_geometrii("moxon"))
 
     def wzory(self, p):
+        if ref := wzorce.wzory_geometrii(self.KLUCZ,p):
+            return ref
         lam = fala(p["f"])
         x = log10(p["drut"] / lam)
         opisy = {"A": "szerokość", "B": "końcówki wibratora", "C": "przerwa między końcówkami", "D": "końcówki reflektora"}
@@ -314,16 +360,23 @@ class Lpda(Rodzina):
         bs = gora / dol * bar
         ile = 1 + log(bs) / log(1 / t)
         l1 = fala(dol) / 2
-        zcn = 120 * (log(l1 / p["drut"]) - 2.25)
+        n = int(np.ceil(ile - 1e-12))
+        ln = l1 * t ** (n - 1)
+        # Hamwaves, równanie (12): stosunek długości i średnicy NAJKRÓTSZEGO dipola.
+        # Przy stałej średnicy wszystkich prętów nie jest równy stosunkowi najdłuższego.
+        zcn = 120 * (log(ln / p["drut"]) - 2.25)
+        if zcn <= 0:
+            raise ValueError("LPDA: najkrótszy dipol jest zbyt gruby dla wzoru na impedancję. Zmniejsz średnicę pręta lub zakres częstotliwości.")
         u = rf.KABEL * sqrt(t) / (8 * s * zcn)
         z0 = rf.KABEL * (u + sqrt(u * u + 1))
         return [Wzor("σopt", "odstęp największego zysku", "σopt = 0,243 · τ - 0,051", f"0,243 · {t:g} - 0,051", 0.243 * t - 0.051, "", "hamwaves"),
                 Wzor("ctg α", "kąt rozwarcia", "ctg α = 4σ / (1 - τ)", f"4 · {s:g} / (1 - {t:g})", kot, "", "hamwaves"),
                 Wzor("Bar", "szerokość obszaru czynnego", "Bar = 1,1 + 7,7 (1 - τ)² ctg α", f"1,1 + 7,7 · {(1 - t) ** 2:.4f} · {kot:.2f}", bar, "", "carrel"),
                 Wzor("Bs", "pasmo struktury", "Bs = (fmax / fmin) · Bar", f"{gora / dol:.3f} · {bar:.3f}", bs, "", "carrel"),
-                Wzor("N", "liczba dipoli, w górę", "N = 1 + ln Bs / ln(1/τ)", f"1 + {log(bs):.3f} / {log(1 / t):.3f}", float(np.ceil(ile - 0.05)), "szt.", "carrel", "N"),
+                Wzor("N", "liczba dipoli, w górę", "N = 1 + ln Bs / ln(1/τ)", f"1 + {log(bs):.3f} / {log(1 / t):.3f}", float(n), "szt.", "carrel", "N"),
                 Wzor("L1", "najdłuższy dipol", "L1 = λmax / 2", f"{fala(dol):.1f} / 2", l1, "mm", "carrel", "L1"),
-                Wzor("ZN", "średnia impedancja dipola", "ZN = 120 [ln(L / d) - 2,25]", f"120 [ln({l1:.1f} / {p['drut']:g}) - 2,25]", zcn, "Ω", "hamwaves"),
+                Wzor("LN", "najkrótszy dipol", "LN = L1 · τ^(N−1)", f"{l1:.1f} · {t:g}^({n}−1)", ln, "mm", "hamwaves"),
+                Wzor("ZN", "impedancja charakterystyczna najkrótszego dipola", "ZN = 120 [ln(LN / d) - 2,25]", f"120 [ln({ln:.1f} / {p['drut']:g}) - 2,25]", zcn, "Ω", "hamwaves"),
                 Wzor("Z0", "impedancja linii z rurek", "Z0 = R0 [u + √(u² + 1)], u = R0 √τ / (8 σ ZN)", f"u = {u:.4f}", z0, "Ω", "hamwaves", "Z0"),
                 Wzor("S", "odstęp osi rurek", "S = D · cosh(Z0 / 120)", f"{p['fi_linii']:g} · cosh({z0:.1f} / 120)", p["fi_linii"] * cosh(z0 / 120), "mm", "hamwaves"),
                 Wzor("stub", "zwarcie linii za najdłuższym dipolem", "stub = λmax / 8", f"{fala(dol):.1f} / 8", fala(dol) / 8, "mm", "hamwaves", "stub")]

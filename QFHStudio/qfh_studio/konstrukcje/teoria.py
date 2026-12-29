@@ -3,7 +3,7 @@
 import re
 from html import escape
 
-from . import nosnik
+from . import nosnik, literatura
 from .podstawy import ZRODLA, Wzor, fala
 from .rf import swr
 from .rodzina import linia_cwiercfalowa
@@ -64,16 +64,16 @@ def wzory_zasilania(p, d, wynik):
     return [*linia_cwiercfalowa(p, d, r), uzyta]
 
 
-# Dlaczego metal w tym miejscu nie prowadzi prądu wzdłuż nośnika.
+# Aproksymacja wynikająca z symetrii idealnego modelu.
 ZERO_POLA = {
-    "pod": "Elementy są poziome i symetryczne, a nośnik leży dokładnie pod ich środkami. W tej pionowej płaszczyźnie nie ma pola elektrycznego wzdłuż nośnika, więc nie płynie w nim prąd podłużny.",
-    "os": "Pętla jest zasilana w środku dolnego boku, a nośnik leży w pionowej płaszczyźnie symetrii. Nie ma tam pola elektrycznego wzdłuż nośnika, więc nie płynie w nim prąd podłużny.",
-    "osemki": "P1 i P2 leżą tak samo daleko nad i pod środkiem ósemki. Dlatego na wysokości środka, czyli tam, gdzie biegną pręty, nie ma pola elektrycznego wzdłuż pręta i nie płynie w nim prąd podłużny."}
-GRUBOSC = ("Zostaje grubość metalu: pole magnetyczne nie wchodzi do środka, więc indukcyjność elementów maleje, a nie rośnie. Stal zachowuje się tu jak każdy metal, "
-           "bo prąd płynie przy samej powierzchni. Ten wpływ jest policzony i wymiary są do niego dobrane.")
-TOLERANCJA = " Kilka milimetrów wyżej lub niżej to pole już jest: trzymaj pręty na wysokości środka z dokładnością do {:.1f} mm (λ/60)."
+    "pod": "Symetryczne elementy i idealnie symetryczne zasilanie ograniczają niektóre składowe pola w płaszczyźnie nośnika.",
+    "os": "Pętla i nośnik leżą w płaszczyźnie symetrii idealnego zasilania; rzeczywisty kabel i mocowania mogą tę symetrię zaburzyć.",
+    "osemki": "Pręty przechodzą przez środki pętli. W idealnym modelu symetria ogranicza sprzężenie podłużne, lecz nie gwarantuje braku prądu w rzeczywistej konstrukcji."}
+GRUBOSC = ("Symulacja przybliża metal nośnika walcami. Nie obejmuje szczegółów gwintu, śrub, strat materiałowych "
+           "ani wszystkich prądów wspólnych; wynik wymaga pomiaru.")
+TOLERANCJA = " Utrzymuj symetrię i sprawdź wpływ przesunięć doświadczalnie; nie ma uniwersalnej tolerancji dla każdego pasma."
 IZOLUJE = "Nośnik nie przewodzi, ale jest dielektrykiem. Symulacja nie uwzględnia jego przenikalności ani strat; zmierz gotową antenę. Nie zastępuj go metalem bez ponownego liczenia."
-POD_OSEMKAMI = "Nośnik biegnie pod środkiem ósemek, gdzie pole wzdłuż niego jest silne. Metal dałby tam SWR ok. 3 i 3 dB mniej zysku, dlatego użyj laminatu, PVC albo drewna. Wpływ dielektryka nie jest liczony."
+POD_OSEMKAMI = "Nośnik biegnie pod środkiem ósemek, gdzie pole wzdłuż niego jest silne. Metal w tym miejscu może istotnie zmienić dopasowanie i charakterystykę; użyj laminatu, PVC albo drewna. Wpływ dielektryka nie jest liczony."
 BEZ_NOSNIKA = "Ten projekt policzyła starsza wersja programu, która nie widziała metalowego nośnika. Kliknij „Zbuduj antenę”, żeby policzyć go na nowo."
 
 
@@ -89,7 +89,7 @@ def _nosnik(rodzina, p, w, d, wynik):
         return BEZ_NOSNIKA, [], [], []
     opis = f"{ZERO_POLA[rodzina.UKLAD_NOSNIKA]} {GRUBOSC}"
     if rodzina.UKLAD_NOSNIKA == "osemki":
-        opis += TOLERANCJA.format(fala(p["f"]) / 60)
+        opis += TOLERANCJA
     rownanie = ("r = Ø / 2", f"{n.szer:g} / 2") if n.okragly else ("r = 0,58 · √(a · b)", f"0,58 · √({n.szer:g} · {n.wys:g})")
     wzory = [Wzor("r", "promień walca o tym samym wpływie", *rownanie, n.promien_zastepczy, "mm", "walec")]
     zrodla = ["vk2ku"] if rodzina.UKLAD_NOSNIKA == "pod" else ["plaszczyzna_h", "vk2ku"]
@@ -100,11 +100,28 @@ def _nosnik(rodzina, p, w, d, wynik):
 def strona(rodzina, p, w=None, d=None, wynik=None):
     """Treść okna dla konstrukcji z tego pakietu. Przed obliczeniem pokazuje samą teorię."""
     warunki = f"Pasmo {p['dol']:g}-{p['gora']:g} MHz, środek {p['f']:g} MHz, przewodnik Ø {p['drut']:g} mm."
+    if rodzina.KLUCZ == "moxon" and not 1e-5 <= p["drut"] / fala(p["f"]) <= 1e-2:
+        warunki += " UWAGA: średnica poza zakresem równań MoxGen; wymiar startowy ekstrapolowany."
+    try:
+        wzory = rodzina.wzory(p)
+        wym = w or {x.wymiar:x.wartosc for x in wzory if x.wymiar}
+    except ValueError as e:
+        if rodzina.KLUCZ != "lpda":
+            raise
+        return STYL + "<h2>LPDA — nieprawidłowe dane teorii</h2><p>" + escape(str(e)) + "</p>" + (
+            "<p>Zapisane wymiary pozostają w dokumencie; popraw dane przed ponownym obliczeniem.</p>" if w else "")
+    porownanie = literatura.strona(rodzina.KLUCZ, p["f"], wym, p=p,
+        polozenia=rodzina.polozenia(p,wym) if rodzina.KLUCZ=="yagi" else None,
+        blacha=rodzina.reflektor(p,wym))
+    if rodzina.KLUCZ == "lpda":
+        porownanie += literatura.porownanie_lpda(p,wym,rodzina.dipole(p,wym))
     if not wynik:
-        return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, rodzina.wzory(p), rodzina.ZALOZENIA)
+        return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, wzory, rodzina.ZALOZENIA) + porownanie
     opis = f"{d.nazwa}. Antena w środku pasma ma {zespolona(wynik.srodek.z)} Ω."
-    return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, rodzina.wzory(p), rodzina.ZALOZENIA, w, (opis, wzory_zasilania(p, d, wynik)), _wyniki(wynik),
-                _nosnik(rodzina, p, w, d, wynik))
+    if rodzina.KLUCZ == "krzyzowa":
+        opis = f"Trójnik z dwiema liniami λ/4 75 Ω: wspólne wejście {zespolona(wynik.srodek.z_gniazda)} Ω; pierwsza gałąź {zespolona(wynik.srodek.z)} Ω."
+    return zloz(rodzina.NAZWA, rodzina.OPIS, warunki, wzory, rodzina.ZALOZENIA, w, (opis, wzory_zasilania(p, d, wynik)), _wyniki(wynik),
+                _nosnik(rodzina, p, w, d, wynik)) + porownanie
 
 
 def zloz(nazwa, opis, warunki, wzory, zalozenia, w=None, dopasowanie=None, wyniki=(), nosnik_anteny=None):
@@ -161,15 +178,19 @@ def _wyniki(o):
         wiersze.append(("Przód do tyłu", f"{s.przod_tyl:.0f} dB"))
     if s.ar == s.ar:
         wiersze.append(("Współczynnik osiowy", f"{s.ar:.1f} dB"))
+    if not o.aktualny_model:
+        wiersze.append(("Stan modelu", "Wynik starszego modelu RF – zbuduj antenę ponownie."))
     wiersze.append(("Zmiana odbicia na gęstszej siatce", f"{o.zmiana_odbicia:.3f}, " + ("wynik zbieżny" if o.zbiezny else "wynik niepewny")))
     return wiersze
 
 
 def ocena(o, cel):
     """(znak, zdanie, poziom) do komunikatu."""
+    if not o.aktualny_model:
+        return "▲", "Wynik starszego modelu RF: zbuduj antenę ponownie, aby wykonać poprawione obliczenia", "uwaga"
     if not o.zbiezny:
-        return "▲", (f"SWR do {min(o.swr, 99):.2f}, ale reaktancja wibratora zależy tu od gęstości siatki. "
-                     "Zostaw wibratorowi po kilka milimetrów zapasu i przytnij go według pomiaru"), "uwaga"
+        return "▲", (f"SWR do {min(o.swr, 99):.2f}, ale wynik zależy tu od gęstości siatki (przewody lub reflektor). "
+                     "Zweryfikuj model pomiarem. Dobierz zapas technologiczny do długości fali i zmieniaj wymiary symetrycznie, małymi krokami"), "uwaga"
     if o.swr <= cel:
         return "●", f"SWR do {o.swr:.2f} w całym paśmie, cel {cel:g}", "ok"
     if o.srodek.swr <= cel:

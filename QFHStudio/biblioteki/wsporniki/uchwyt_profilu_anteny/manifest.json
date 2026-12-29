@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "id": "uchwyt_profilu_anteny",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Kostka antenowa na profil kwadratowy lub prostokątny",
+  "zrodlo": "Własna konstrukcja parametryczna. Porównanie rozwiązań: DG7YBN / SM7DTT, https://dg7ybn.de/Building/Building.htm; DG7YBN Element Configuration Tool, https://www.dg7ybn.de/Yagi_Ele_Conf_Tool/Pics/Yagi_Element_Conf_Manual_v1_51.pdf. Nie kopiujemy modeli autorów i nie wyznaczamy korekty RF.",
+  "zasilanie": "Część mechaniczna. Wariant z centralną śrubą przeznaczony dla reflektora i direktorów, nie dla rozciętego wibratora. Połączenie przewodzące wymaga osobnego obliczenia i pomiaru.",
+  "pola": {
+    "szer_bomu": ["Szerokość boomu", "mm", 10, 60, 20, "Wymiar zewnętrzny profilu w osi elementu antenowego."],
+    "wys_bomu": ["Wysokość boomu", "mm", 10, 60, 20, "Niezależna od szerokości; wpływa na długość śruby i podgląd profilu."],
+    "scianka_bomu": ["Ścianka profilu Al", "mm", 0.8, 5, 2, "Wymiar do podglądu profilu. Zmierz przed wierceniem."],
+    "element": ["Średnica zewnętrzna elementu", "mm", 2, 20, 8, "Pręt lub rurka aluminiowa. Przy rurce wprowadź także jej ściankę."],
+    "scianka_elementu": ["Ścianka rurki Al (0 = pręt)", "mm", 0, 5, 1, "Wartość 0 oznacza pełny pręt. Zbyt cienkiej rurki nie przewiercaj bez weryfikacji mechanicznej."],
+    "odstep": ["Odstęp powierzchni element–boom", "mm", 2.5, 25, 7.5, "Pomiędzy zewnętrzną powierzchnią aluminium a górą boomu, nie od osi."],
+    "przelot": ["Śruba centralna przez element i boom", "szt.", 0, 1, 0, "Wyłączone: szczęki izolacyjne, dwa otwory mocujące poza rurką. Włączone: pojedyncza śruba przez oba metale, kostkę i docisk."],
+    "sruba_bomu": ["Średnica śruby mocującej M", "szt.", 3, 6, 4, "W wariancie izolowanym dwie śruby do boomu, w wariancie centralnym jedna."],
+    "sruba_docisku": ["Średnica śruby szczęki M", "szt.", 3, 5, 3, "Tylko wariant izolowany. Dwie śruby, z wkładkami gwintowanymi albo gwintem po próbie."],
+    "otwor_wkladki": ["Średnica otworu pod wkładkę", "mm", 2.5, 8, 4.2, "Ustaw według rzeczywistej wkładki termicznej albo gwintowania. Tylko wariant izolowany."],
+    "glebokosc_wkladki": ["Głębokość wkładki", "mm", 2.5, 10, 5, "Otwór ślepy; pod nim musi pozostać warstwa tworzywa."],
+    "scianka": ["Minimalna grubość konstrukcyjna", "mm", 2, 5, 3, "Minimalna grubość przy otworach i obwodzie szczęki; nie jest to obliczenie wytrzymałości."],
+    "luz_elementu": ["Luz średnicowy elementu", "mm", 0, 1, 0.3, "Dobierz na próbce. Szczelina między szczękami umożliwia dociśnięcie."],
+    "luz_bomu": ["Luz szerokości profilu", "mm", 0, 2, 0.4, "Całkowity luz pomiędzy rantami centrującymi a bokami boomu."],
+    "prowadzenie": ["Głębokość rantów bocznych", "mm", 0, 10, 3, "Zapobiega obrotowi klocka na profilu. 0 oznacza płaski spód."],
+    "podglad": ["Pokaż rurkę i boom z otworami", "szt.", 0, 1, 1, "Próbki materiału do podglądu montażu, nie są częściami do druku."]
+  }
+}

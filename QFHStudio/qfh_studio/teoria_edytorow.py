@@ -3,7 +3,7 @@
 from math import hypot, pi, radians, tan
 
 from . import druty, krzywe, obliczenia as obl, wifi
-from .konstrukcje import teoria
+from .konstrukcje import teoria, literatura
 from .konstrukcje.podstawy import Wzor
 from .konstrukcje.zlacza import LINIE_75, domyslna_linia
 
@@ -18,15 +18,45 @@ def strona_qfh(p, wyniki=()):
     for i, b in enumerate(p.pasma):
         warunki = f"Pasmo {b.dol:g}-{b.gora:g} MHz, środek {b.f:g} MHz, drut Ø {p.drut:g} mm."
         wynik = wyniki[i] if i < len(wyniki) else None
-        budowa = _strona_helisy if p.topologia == obl.HELISA else _strona_petli
+        budowa = {obl.HELISA: _strona_helisy, obl.SPIRALA: _strona_spirali, obl.KEEN: _strona_keena}.get(p.topologia, _strona_petli)
         strony.append(budowa(p, b, warunki, wynik))
-    return "<hr>".join(strony)
+    klucz = p.topologia
+    tresc = "<hr>".join(strony) + literatura.strona(klucz)
+    if len(p.pasma) > 1:
+        tresc += literatura.strona("qfh_podwojna")
+    return tresc
+
+
+def _strona_keena(p, b, warunki, wynik):
+    m = obl.petle_w_powietrzu(p, b)
+    lam = obl.dlugosc_fali(b.f)
+    dl = b.dlugosc or 1.0
+    wzory = [_dlugosc_fali(b.f),
+             Wzor("L", "długość ramienia bez korekty gięcia", "L = 0,75 · k · λ", f"k = {dl:.4f}", 0.75 * dl * lam, "mm", "keen_roboczy"),
+             Wzor("D", "średnica walca", "D = (D/H) · H", f"D/H = {p.smuklosc:.3f}", 2*m.promien, "mm", "keen_roboczy"),
+             Wzor("H", "wysokość ramienia", "L = D/2 + √(H² + (πD/2)²)", "rozwiązanie równania dla D/H", m.duza, "mm", "keen_roboczy")]
+    return teoria.zloz(obl.NAZWY_ANTEN[p.topologia], "Cztery ramiona o jednakowej długości. To nie klasyczna QFH z dwiema nierównymi pętlami.",
+                       warunki, wzory, "Wzór pasma Keena i zakres stosowalności nie zostały niezależnie potwierdzone z pełnego tekstu. Wariant eksperymentalny.",
+                       wyniki=_wyniki_kolowe(wynik, b))
+
+
+def _strona_spirali(p, b, warunki, wynik):
+    m = krzywe.spirala(p)
+    logarytmiczna = m.rodzaj == krzywe.LOGARYTMICZNA
+    wzory = [_dlugosc_fali(b.f),
+             Wzor("r1", "promień wewnętrzny", "r1 = d_wewn · λ_min / 2", f"d_wewn = {p.krzywa.srednica_wewn:.4f}", m.r_wewn, "mm", "spirala_geo"),
+             Wzor("r2", "promień zewnętrzny", "r2 = max(c_zewn · λ_max / 2π, 1,5 r1)", f"c_zewn = {p.krzywa.obwod_zewn:.4f}", m.r_zewn, "mm", "spirala_geo"),
+             Wzor("b", "wzrost promienia", "b = ln(r2/r1)/(2πN)" if logarytmiczna else "b = (r2-r1)/(2πN)", f"N = {m.zwoje:g}", m.wzrost, "" if logarytmiczna else "mm/rad", "spirala_geo"),
+             Wzor("L", "długość ramienia", "L = ∫ √(r²+(dr/dφ)²) dφ", f"φ = 0…{2*pi*m.zwoje:.3f}", m.dlugosc, "mm", "spirala_geo")]
+    return teoria.zloz(obl.NAZWY_ANTEN[p.topologia], f"Spirala {m.rodzaj}, ramion: {m.ramiona}. " + ("r = r1 · exp(bφ)." if logarytmiczna else "r = r1 + bφ."),
+                       warunki, wzory, "Drutowa spirala nie jest samokomplementarną spiralą drukowaną. Rzeczywisty balun, podłoże i reflektor wymagają walidacji.",
+                       wyniki=_wyniki_kolowe(wynik, b))
 
 
 def _strona_petli(p, b, warunki, wynik):
     opis = ("Dwie skręcone pętle, każda o obwodzie ok. jednej fali. Większa jest trochę za długa, mniejsza za krótka, więc ich prądy różnią się w fazie o ok. 90° "
-            "i razem dają polaryzację kołową z całego nieba. Zasilanie jest u góry, a kabel biegnie osią w dół.")
-    dopasowanie = ("Wprost, 50 Ω: przy przesunięciu faz ±45° reaktancje obu pętli znoszą się nawzajem. Kabel w osi leży w płaszczyźnie symetrii obu pętli.", [])
+            "co może dać polaryzację kołową w szerokim zakresie elewacji. Zasilanie jest u góry, a kabel biegnie osią w dół.")
+    dopasowanie = ("Wprost, 50 Ω: docelowo reaktancje obu pętli częściowo się znoszą. Rzeczywista faza, dopasowanie i prądy wspólne wymagają weryfikacji.", [])
     return teoria.zloz(obl.NAZWY_ANTEN[p.topologia], opis, warunki, _wzory_petli(p, b), "Kalkulator jest wzorem empirycznym i służy tylko jako punkt startowy.",
                        _petle_po_strojeniu(p, b) if wynik else None, dopasowanie if wynik else None, _wyniki_kolowe(wynik, b))
 
@@ -59,25 +89,32 @@ def _petle_po_strojeniu(p, b):
 
 def _strona_helisy(p, b, warunki, wynik):
     opis = ("Drut zwinięty w spiralę o obwodzie ok. jednej fali nad reflektorem. Fala biegnie wzdłuż zwojów i promieniuje do przodu, z polaryzacją kołową zgodną z kierunkiem nawinięcia.")
-    zalozenia = "Wzory Krausa obowiązują dla pochylenia 12-15° i więcej niż 3 zwojów. Kierunkowość z nich bywa o 2-4 dB za duża."
+    zalozenia = "Wzory Krausa dotyczą pojedynczej helisy walcowej, pochylenia 12-15° i więcej niż 3 zwojów. Kierunkowość jest oszacowaniem."
+    k = p.krzywa
+    szacunek = krzywe.szacunek_krausa(k.obwod, k.kat, k.zwoje, k.ramiona, k.stozek)
+    if szacunek.poza_zakresem:
+        zalozenia += " Poza zakresem: " + "; ".join(szacunek.poza_zakresem) + ". Nie stosujemy wzorów zysku i impedancji."
     h = krzywe.helisa(p)
     w = {"C": 2 * pi * h.r_dol, "D": 2 * h.r_dol, "S": h.skok, "G": None} if wynik else None
     if w:
         w["G"] = _srodek(wynik, b).zysk_zgodny
     return teoria.zloz(obl.NAZWY_ANTEN[p.topologia], opis, warunki, _wzory_helisy(p, b), zalozenia, w,
-                       _dopasowanie_helisy(p, b) if wynik else None, _wyniki_kolowe(wynik, b))
+                       _dopasowanie_helisy(p, b) if wynik else None, _wyniki_kolowe(wynik, b)) + literatura.porownanie_helisy(
+                           b.f, 2*h.r_dol, h.skok, k.zwoje, p.drut, k.ramiona, k.stozek)
 
 
 def _wzory_helisy(p, b):
     lam, k = obl.dlugosc_fali(b.f), p.krzywa
-    start = krzywe.Krzywa()
-    s = krzywe.szacunek_krausa(start.obwod, start.kat, k.zwoje)
+    start = k
+    s = krzywe.szacunek_krausa(k.obwod, k.kat, k.zwoje, k.ramiona, k.stozek)
     skok = start.obwod * tan(radians(start.kat))
-    return [_dlugosc_fali(b.f),
+    geometria = [_dlugosc_fali(b.f),
             Wzor("C", "obwód zwoju", "C = c · λ", f"{start.obwod:g} · {lam:.1f}", start.obwod * lam, "mm", "kraus", "C"),
             Wzor("D", "średnica w osi drutu", "D = C / π", f"{start.obwod * lam:.1f} / π", start.obwod * lam / pi, "mm", "kraus", "D"),
-            Wzor("S", "skok zwoju", "S = C · tan α", f"{start.obwod * lam:.1f} · tan {start.kat:g}°", skok * lam, "mm", "kraus", "S"),
-            Wzor("R", "opór wejściowy", "R = 140 · C / λ", f"140 · {start.obwod:g}", s.opor, "Ω", "kraus"),
+            Wzor("S", "skok zwoju", "S = C · tan α", f"{start.obwod * lam:.1f} · tan {start.kat:g}°", skok * lam, "mm", "kraus", "S")]
+    if s.poza_zakresem:
+        return geometria
+    return geometria + [Wzor("R", "opór wejściowy", "R = 140 · C / λ", f"140 · {start.obwod:g}", s.opor, "Ω", "kraus"),
             Wzor("G", "kierunkowość, polaryzacja zgodna", "G = 10 log (15 · (C/λ)² · N · S/λ)", f"N = {k.zwoje:g}, S/λ = {skok:.3f}", s.kierunkowosc, "dBi", "kraus", "G"),
             Wzor("Θ", "szerokość wiązki połowy mocy", "Θ = 52 / (C/λ · √(N · S/λ))", f"C/λ = {start.obwod:g}", s.wiazka, "°", "kraus")]
 
@@ -124,7 +161,9 @@ def strona_wifi(a, wyniki=None):
     w = {x.wymiar: getattr(a, x.wymiar) * a.fala for x in wzory if x.wymiar} if wyniki else None
     warunki = f"Pasmo {a.dol:g}-{a.gora:g} MHz, środek {a.f:g} MHz, drut Ø {a.drut:g} mm."
     return teoria.zloz(wifi.NAZWY[a.topologia], OPISY_WIFI[a.topologia], warunki, wzory, ZALOZENIA_WIFI, w,
-                       ("Wprost, 50 Ω. Dopasowanie daje sam dobór długości.", []) if wyniki else None, _wyniki_wifi(a, wyniki))
+                       ("Wprost, 50 Ω. Dopasowanie daje sam dobór długości.", []) if wyniki else None, _wyniki_wifi(a, wyniki)) + literatura.strona(
+                           {"monopol": "monopol_wifi", "dipol": "dipol_wifi"}.get(a.topologia, a.topologia), a.f,
+                           {"bok": a.bok * a.fala, "h": a.odstep * a.fala} if a.topologia == wifi.BIQUAD else None)
 
 
 def _wzory_wifi(a):

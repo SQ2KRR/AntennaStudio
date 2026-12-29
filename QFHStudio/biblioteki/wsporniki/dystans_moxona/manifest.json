@@ -1,0 +1,51 @@
+{
+  "api": 1,
+  "id": "dystans_moxona",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Izolator końcówek Moxona",
+  "zrodlo": "Inspiracja: N4CF, https://mdodd.com/n4cf/moxon_4u.html; szczelina zależy od projektu RF.",
+  "zasilanie": "Część mechaniczna; nie wyznacza wymiarów RF.",
+  "pola": {
+    "element": [
+      "Ø przewodnika",
+      "mm",
+      0.5,
+      12,
+      2,
+      "Średnica rzeczywista przewodnika."
+    ],
+    "szczelina": [
+      "Odstęp metal–metal",
+      "mm",
+      1,
+      80,
+      10,
+      "Odległość końcówek według projektu anteny."
+    ],
+    "glebokosc": [
+      "Głębokość wsunięcia końcówki",
+      "mm",
+      3,
+      40,
+      12,
+      "Na każdą stronę, aż do dna."
+    ],
+    "scianka": [
+      "Grubość promieniowa",
+      "mm",
+      1.2,
+      8,
+      2,
+      "Materiał otaczający otwory."
+    ],
+    "luz": [
+      "Luz średnicowy",
+      "mm",
+      0.05,
+      1.5,
+      0.2,
+      "Luz ułatwiający wsunięcie."
+    ]
+  }
+}

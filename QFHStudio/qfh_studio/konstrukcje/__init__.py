@@ -50,7 +50,23 @@ def pola_konstrukcji(rodzina, f):
                           "Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno.",
                           grupa=pola.ZASILANIE, opcje=(("wkrety", "Na wkręty"), ("tpu", "Na wkręty z uszczelką TPU"), ("zatrzask", "Zatrzaskowa"))))
     maszt = pola.pola_masztu(f)
-    return tuple(lista + list(maszt[1:] if rodzina.KLUCZ == "gp" else maszt))
+    if rodzina.KLUCZ == "gp":
+        maszt = tuple(replace(x, gdy=None) for x in maszt if x.klucz in ("maszt_fi", "material_masztu"))
+    return tuple(lista + list(maszt))
+
+
+def pola_nowego_projektu(rodzina, f):
+    """Praktyczne wartości startowe formularza, bez zmiany migracji starszych zapisów."""
+    lista = pola_konstrukcji(rodzina, f)
+    nowe = {}
+    if rodzina.KLUCZ in ("yagi", "krzyzowa", "biquad_yagi"):
+        nowe.update(nosnik="rurka_izol", obejmy_n="dzielone" if f > 300 else "wsuwane")
+    if f > 800:
+        nowe.update(material_masztu="gfrp", material_srub_masztu="pa")
+        # Ground Plane ma rurę mieszczącą wtyk; nie zmniejszamy jej w ciemno.
+        if rodzina.KLUCZ != "gp":
+            nowe["maszt_fi"] = 12.0 if f > 1000 else 16.0
+    return tuple(replace(x, domyslna=nowe[x.klucz]) if x.klucz in nowe else x for x in lista)
 
 
 def _nosnik_rodziny(rodzina, lista):
@@ -65,11 +81,11 @@ def _dla_krzyzowej(x):
 
 
 def _dla_osemek(x):
-    """Pręty idą przez środki pętli i mogą być stalowe. Nośnik pod środkiem ósemek nie może przewodzić."""
+    """Pręty przez środki pętli wykorzystują symetrię modelu. Pozostałe nośniki są izolacyjne."""
     if x.klucz == "nosnik":
         nazwy = {"szpilka": "Dwa pręty przez środki pętli", "profil": "Profil pod środkiem, laminat albo drewno", "rurka": "Rurka pod środkiem, laminat albo PVC"}
         return replace(x, opcje=tuple((k, nazwy.get(k, n)) for k, n in x.opcje),
-                       podpowiedz="W środku pętli pręt może być stalowy, bo nie ma tam pola wzdłuż niego. Wyżej i niżej metal psuje SWR, dlatego tam tylko materiał, który nie przewodzi.")
+                       podpowiedz="Pręty w środkach pętli wykorzystują symetrię modelu, lecz rzeczywiste prądy mogą się różnić. Nośnik poza środkami wybierz izolacyjny. Wymagany pomiar.")
     return replace(x, gdy=("nosnik", ("szpilka",))) if x.klucz == "material_n" else x
 
 
@@ -94,7 +110,7 @@ def uzupelnij(rodzina, p):
 def klucz_obliczen(rodzina, p):
     """Dwa projekty o tym samym kluczu mają te same prądy, więc wystarczy złożyć model od nowa."""
     metal = bool(rodzina.NOSNIK) and nosnik.material(rodzina, p) == nosnik.METAL
-    pomijane = set(pola.MECHANICZNE) - set(pola.PRZY_METALU if metal else ())
+    pomijane = set(pola.MECHANICZNE) - set(pola.PRZY_METALU if metal or rodzina.KLUCZ == "krzyzowa" else ())
     return rodzina.KLUCZ, metal, tuple(sorted((k, v) for k, v in p.items() if k not in pomijane))
 
 
@@ -112,6 +128,10 @@ def zloz(rodzina, p, w, d):
               "biquad_yagi": montaz.buduj_biquad_yagi, "gp": montaz.buduj_gp, "lpda": montaz.buduj_lpda}[rodzina.KLUCZ]
     q = montaz.Projekt(rodzina, p, rodzina.wykonanie(p, w), d)
     budowa(q)
+    from .audyt_montazu import uwagi_rf
+    q.uwagi.extend(uwagi_rf(q))
+    from .wzorce import uwagi_projektu
+    q.uwagi.extend(uwagi_projektu(rodzina.KLUCZ,p))
     return q
 
 

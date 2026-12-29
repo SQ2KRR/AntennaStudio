@@ -98,11 +98,23 @@ def katalog(dom):
             try:
                 m = wczytaj(plik.parent)
                 if m["id"] in wyniki:
-                    raise ValueError("Powtórzony identyfikator")
+                    poprzedni = wyniki[m["id"]]
+                    if poprzedni["folder"].is_relative_to(FABRYKA) and _ten_sam_modul(poprzedni, m):
+                        # Moduł wcześniej doinstalowany przez użytkownika wszedł do pakietu.
+                        # Nie usuwamy jego kopii i nie zgłaszamy fałszywego konfliktu.
+                        continue
+                    raise ValueError("Powtórzony identyfikator — pozostawiono pierwszą wersję; kopia na dysku bez zmian")
                 wyniki[m["id"]] = m
             except Exception as blad:
                 bledy.append(f"{plik.parent.name}: {blad}")
     return wyniki, bledy
+
+
+def _ten_sam_modul(a, b):
+    """Tożsamość manifestu i wykonywanego kodu, niezależnie od dokumentacji."""
+    if {k: v for k, v in a.items() if k != "folder"} != {k: v for k, v in b.items() if k != "folder"}:
+        return False
+    return a["silnik"] != "python" or (a["folder"] / "model.py").read_bytes() == (b["folder"] / "model.py").read_bytes()
 
 
 # --- Instalacja ----------------------------------------------------------

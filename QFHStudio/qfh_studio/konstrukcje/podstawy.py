@@ -82,6 +82,14 @@ class Wzor:
 
 
 ZRODLA = {
+    "marty_2400": Zrodlo("Martybugs, Biquad Antenna Construction", "bok i przybliżony odstęp przy 2,4 GHz", "https://martybugs.net/wireless/biquad/"),
+    "dg5ygi_2442": Zrodlo("DG5YGI, Doppelquad", "wymiary dla 2442 MHz", "https://subd.de/13cm_dquad.html"),
+    "kraus_5750": Zrodlo("G. Kraus (DG8GB), UKW-Berichte 4/2020", "s. 203–204, kalkulator przed dostrojeniem", "https://www.gunthard-kraus.de/CD_Kraus-Publications/Alle_Publikationen/2020-4_Entwurf%20einer%20Biquad-Antenne%20f%C3%BCr%205%2C8%20GHz/04_UKW_S203_210.pdf"),
+
+    "dk7zb_4": Zrodlo("DK7ZB, 5-elementowa Yagi 50 Ω", "tabela 430–440 MHz, kolumna 4 mm", "https://dk7zb.darc.de/70cm/5.htm"),
+    "dk7zb_6": Zrodlo("DK7ZB, 5-elementowa Yagi 50 Ω", "tabela 430–440 MHz, kolumna 6 mm", "https://dk7zb.darc.de/70cm/5.htm"),
+    "dg7ybn_6": Zrodlo("DG7YBN, YBN 70-5m", "Geometria, kolumna Plastic Boom & Insulators, 6 mm", "https://www.dg7ybn.de/432MHz/70_5.htm"),
+
     "arrl_dipol": Zrodlo("ARRL, Single Band Dipoles", "L [ft] = 468 / f [MHz]", "https://www.arrl.org/single-band-dipoles"),
     "nbs688": Zrodlo("P. P. Viezbicke, Yagi Antenna Design, NBS Technical Note 688 (1976)", "tabela 1 i rozdz. 3.3-3.4",
                      "https://www.nist.gov/publications/yagi-antenna-design"),
@@ -116,9 +124,16 @@ ZRODLA = {
     "monopol": Zrodlo("Teoria obrazu: monopol λ/4 nad masą to połowa dipola", "Rm = 73 / 2 Ω; opuszczenie przeciwwag podnosi R"),
     "coppens": Zrodlo("J. Coppens (ON6JC), kalkulator QFH", "mnożniki 1,026 i 0,975, tabela skrócenia według średnicy drutu", "https://jcoppens.com/ant/qfh/calc.en.php"),
     "kilgus": Zrodlo("C. C. Kilgus, Resonant quadrifilar helix design (1970)", "geometria pętli skręconej na walcu"),
+    "keen_roboczy": Zrodlo("K. Keen, Electronics Letters 46(8), 550–552 (2010)", "wariant roboczy: pełnego tekstu i wzorów nie zweryfikowano; poniżej podano geometrię implementacji",
+                         "https://www.researchgate.net/publication/224132403_Bandwidth_dependence_of_resonant_quadrifilar_helix_antenna"),
+    "spirala_geo": Zrodlo("Geometria spirali Archimedesa i logarytmicznej", "równania parametryczne krzywej; długość jest całką z ds, bez obietnicy parametrów RF"),
     "kraus": Zrodlo("J. D. Kraus, helisa osiowa; Circularly Polarized Antenna Technology, rozdz. 5", "równania 5.9-5.12"),
     "andrews": Zrodlo("H. W. Andrews, The Collinear Antenna Array, Cruft Laboratory TR 178 (1953), DTIC AD0027101",
                       "odcinki półfalowe łączy odcinek odwracający fazę"),
     "petla": Zrodlo("C. Moore (W9LZX) / ARRL Antenna Book, rozdz. 12", "pętla o obwodzie jednej fali",
                     "https://www.qrz.ru/schemes/contribute/arrl/chap12.pdf"),
 }
+
+# Rejestr źródeł dodatkowych wzorców, wspólny dla tabeli i bibliografii.
+from .wzorce import GEOMETRIE
+ZRODLA.update({k: Zrodlo(r.nazwa, r.uwaga, r.url) for k,r in GEOMETRIE.items()})
