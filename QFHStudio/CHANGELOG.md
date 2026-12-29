@@ -1,5 +1,10 @@
 # Historia zmian • 4.0
 
+## Następne wydanie — poprawka sanek BS (29.12.2026)
+
+- Wymiary zmierzonej płytki NodeMCU: 25,6 × 48,3 mm; boczne ograniczniki i luz 0,2 mm na stronę.
+- Rzeczywista geometria CAD zweryfikowana; oczekuje na próbę wydruku.
+
 27 grudnia 2026. Nowa duża możliwość — warianty montażu wybierane w projekcie anteny, a nie tylko jako niezależne moduły. Nowy numer główny; stare projekty zachowują domyślne wsuwane uchwyty i skręcane pokrywy.
 
 - Dzielone obejmy z dwiema śrubami nylonowymi M3 × 12 w Yagi-Uda, Moxon, dipolu sztywnym, Yagi krzyżowej i Biquad Yagi; średnice izolacyjne Ø4–12 mm sprawdzane w CAD.
