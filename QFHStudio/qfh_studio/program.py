@@ -6,5 +6,6 @@ from xml.etree import ElementTree
 KATALOG = Path(__file__).resolve().parents[1]
 _opis = ElementTree.parse(KATALOG / "package.xml")
 NAZWA = _opis.findtext("{*}name")
-WERSJA = _opis.findtext("{*}version")
+# Menedżer dodatków wymaga trzech liczb (7.2.0), a użytkownik widzi dwie.
+WERSJA = _opis.findtext("{*}version").removesuffix(".0")
 PODPIS = f"{NAZWA} {WERSJA}"

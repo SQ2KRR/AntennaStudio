@@ -3,9 +3,9 @@
 from math import log
 
 try:
+    from PySide import QtCore, QtGui, QtWidgets
+except ImportError:  # poza FreeCADem (testy, składanie PDF)
     from PySide6 import QtCore, QtGui, QtWidgets
-except ImportError:   # FreeCAD 1.0 bywa zbudowany z Qt 5
-    from PySide2 import QtCore, QtGui, QtWidgets
 
 BARWY = dict(base="#121418", panel="#1b1e23", raised="#23272d", sunken="#0d0f12", line="#30353d",
              field="#69727e", ink="#e9ecf0", muted="#b3bac4", faint="#959eaa", on="#0d0f12",

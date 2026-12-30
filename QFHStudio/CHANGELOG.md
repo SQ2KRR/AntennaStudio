@@ -1,5 +1,11 @@
 # Historia zmian • 7.1
 
+## 7.2 — 30.12.2026
+
+- Dodatek można zainstalować i aktualizować z menedżera dodatków FreeCAD. Adres repozytorium podajesz raz w ustawieniach menedżera.
+- Program korzysta z warstwy Qt dostarczanej przez FreeCAD.
+- Instrukcja stacji BS opisuje dwa znane błędy obudowy. Geometria nie zmieniła się.
+
 ## Nowości 7.1 — kompletna biblioteka mechaniczna
 
 - Fabryczna biblioteka zawiera dziesięć modułów, w tym nową kostkę antenową na profil kwadratowy lub prostokątny (10–60 mm) dla rurki lub pręta Ø2–20 mm. Dwa sposoby mocowania: izolowany bez wiercenia elementu i centralny z jedną śrubą. Wymiary, ranty, luzy, wkładki i śruby regulowane.

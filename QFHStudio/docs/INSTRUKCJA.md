@@ -1,4 +1,4 @@
-# Generator Anten 7.1
+# Generator Anten 7.2
 
 ## Nowości 7.1 — kompletna biblioteka mechaniczna
 

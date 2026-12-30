@@ -5,7 +5,7 @@ Całość ma ok. 380 mm wysokości. Rura ma Ø 65 mm, a z uszami na wkręty 83 m
 
 **Obudowę wydrukowano i złożono częściowo.** Wyniki radiowe są symulacją gołego drutu. Szczelność i SWR trzeba sprawdzić.
 
-## Znane błędy wersji 7.1
+## Znane błędy obudowy
 
 Nie drukuj całej obudowy, dopóki te błędy nie są poprawione:
 

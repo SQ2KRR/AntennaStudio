@@ -1,4 +1,4 @@
-# Stan projektu, 7.1
+# Stan projektu, 7.2
 
 ## Znane błędy — stacja BS w rurze
 

@@ -1,9 +1,9 @@
 """PDF i PNG z tego samego Markdownu i tych samych rysunków SVG, które trafiają do katalogu raportu. Tylko Qt."""
 
 try:
+    from PySide import QtCore, QtGui, QtSvg
+except ImportError:  # poza FreeCADem (testy, składanie PDF)
     from PySide6 import QtCore, QtGui, QtSvg
-except ImportError:
-    from PySide2 import QtCore, QtGui, QtSvg
 
 from .program import PODPIS
 

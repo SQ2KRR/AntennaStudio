@@ -1,3 +1,9 @@
+# Raport 7.2 — 30 grudnia 2026
+
+- Zmieniono tylko sposób instalacji i import Qt. Obliczenia i geometria są takie same jak w 7.1.
+- Dodatek zainstalowany z repozytorium uruchamia się w FreeCAD 26.3 pod Linuksem, a panel się otwiera.
+- Testy jednostkowe: zaliczone. Prób brył w FreeCAD nie powtarzano.
+
 # Raport 7.1 — 28 grudnia 2026
 
 Integracja kostki z pełną paczką 7.0 (SHA-256 `3fb841c77bed800021d2fcf8b19f7c93f78431b21e441b6d15b1b642f475d52b`). Moduł 1.0 zachował manifest i kod. Format 4, obliczenia oraz mechanika wcześniejszych anten bez zmian.

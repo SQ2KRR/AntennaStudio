@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 7.1
+# Generator Anten 7.2
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 7.1 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 7.2 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 7.1](https://github.com/SQ2KRR/GeneratorAnten/releases/tag/v7.1)
+### [⬇ Скачать версию 7.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.2.zip)
 
 <table>
 <tr>
@@ -32,6 +32,10 @@
 - Экспорт в STL, 3MF, STEP, PDF, SVG и CSV
 
 ## Установка
+
+**Через менеджер дополнений FreeCAD.** Удалите из папки `Mod` копию, установленную вручную. В настройках менеджера, в таблице **Custom repositories**, добавьте адрес `https://github.com/SQ2KRR/GeneratorAnten` и ветку `main`. Затем найдите дополнение в списке и установите его.
+
+**Вручную из пакета:**
 
 1. Скачайте архив и извлеките из него `QFHStudio/Instaluj.FCMacro`.
 2. Запустите макрос в FreeCAD и укажите скачанный ZIP-файл.
