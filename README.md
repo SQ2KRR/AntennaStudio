@@ -37,6 +37,13 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 2. Uruchom makro w FreeCAD i wskaż pobrany plik ZIP.
 3. Uruchom FreeCAD ponownie i wybierz środowisko **Generator Anten**.
 
+## Pierwsze kroki
+
+1. W karcie **Projekt** wybierz rodzaj anteny, na przykład **QFH klasyczna**, i wpisz pasmo oraz średnicę drutu.
+2. Naciśnij **Zbuduj antenę**. Obejrzyj wyniki oraz okno **Teoria i wzory**.
+3. Zapisz części do STL lub 3MF, a rysunek złożeniowy i wykaz części do PDF.
+4. Zbuduj antenę według wykazu i zmierz ją. Przykład z długościami drutów: [antena QFH krok po kroku](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md).
+
 ## Zanim użyjesz
 
 - Wyniki RF pochodzą z modelu obliczeniowego. Parametry gotowej anteny trzeba zmierzyć.
@@ -45,6 +52,8 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 
 ## Dokumentacja
 
+- [Antena QFH krok po kroku](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md)
+- [Jak zbudować stację bazową RTK](QFHStudio/docs/STACJA_BS.md)
 - [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Lista anten](QFHStudio/README.md)
 - [Raport testów](QFHStudio/RAPORT_TESTOW.md)

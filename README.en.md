@@ -37,6 +37,13 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 2. Run the macro in FreeCAD and select the downloaded ZIP file.
 3. Restart FreeCAD and select the **Generator Anten** workbench.
 
+## First steps
+
+1. On the **Projekt** tab, choose an antenna type such as **QFH klasyczna** (classic QFH) and enter the band and wire diameter.
+2. Press **Zbuduj antenę** (build antenna). Check the results and the **Teoria i wzory** (theory and formulas) window.
+3. Save the parts as STL or 3MF, and the assembly drawing and parts list as PDF.
+4. Build the antenna from the parts list and measure it. An example with wire lengths: [QFH antenna step by step (Polish)](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md).
+
 ## Before you use it
 
 - RF results come from a computational model. A finished antenna must be measured.
@@ -45,6 +52,8 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 ## Documentation
 
+- [QFH antenna step by step (Polish)](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md)
+- [How to build the RTK base station (Polish)](QFHStudio/docs/STACJA_BS.md)
 - [User guide, PDF (Polish)](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Antenna list (Polish)](QFHStudio/README.md)
 - [Test report (Polish)](QFHStudio/RAPORT_TESTOW.md)
