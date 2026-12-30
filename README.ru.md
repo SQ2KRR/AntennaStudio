@@ -1,0 +1,61 @@
+<!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
+<p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
+
+# Generator Anten 7.1
+
+[Polski](README.md) · [English](README.en.md) · **Русский**
+
+**Проектирование антенн: размеры, моделирование и детали для 3D-печати.**
+
+Укажите частоту и тип антенны. Дополнение подберёт размеры, рассчитает параметры и построит модель с креплениями. Работает без интернета. Прежние названия — Antenna Studio и QFH Studio.
+
+| Версия | Состояние | Требования | Лицензия |
+|:---:|:---:|:---:|:---:|
+| 7.1 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+
+### [⬇ Скачать версию 7.1](https://github.com/SQ2KRR/GeneratorAnten/releases/tag/v7.1)
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="grafiki/prototyp/qfh-rtk-fix.webp" alt="Напечатанная антенна QFH с приёмником RTK"><br><sub>Напечатанная антенна QFH с приёмником RTK</sub></td>
+<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n1_panel.png" alt="Панель дополнения, более ранняя версия"><br><sub>Панель дополнения, более ранняя версия</sub></td>
+<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n5_zlozenie.png" alt="Сборочный чертёж"><br><sub>Сборочный чертёж</sub></td>
+</tr>
+</table>
+
+## Возможности
+
+- Уда — Яги, Moxon, Delta Loop, биквадрат, LPDA, диполь, GP, QFH, спиральные и Wi-Fi антенны
+- Формулы с источниками, подбор размеров и моделирование параметров
+- Крепления к траверсе и мачте, разъёмы, коробки и кожухи
+- Сборочные чертежи и перечень деталей
+- Экспорт в STL, 3MF, STEP, PDF, SVG и CSV
+
+## Установка
+
+1. Скачайте архив и извлеките из него `QFHStudio/Instaluj.FCMacro`.
+2. Запустите макрос в FreeCAD и укажите скачанный ZIP-файл.
+3. Перезапустите FreeCAD и выберите верстак **Generator Anten**.
+
+## Перед использованием
+
+- Радиочастотные параметры получены расчётом. Готовую антенну нужно измерить.
+- Прототип QFH получил RTK FIX, но его усиление и диаграмма направленности не измерены.
+- Папка `QFHStudio` сохраняет старое имя, чтобы открывались прежние проекты.
+
+## Документация
+
+- [Инструкция, PDF (на польском)](QFHStudio/docs/INSTRUKCJA.pdf)
+- [Список антенн (на польском)](QFHStudio/README.md)
+- [Отчёт об испытаниях (на польском)](QFHStudio/RAPORT_TESTOW.md)
+- [История изменений (на польском)](QFHStudio/CHANGELOG.md)
+- [Подробное описание (на польском)](dokumentacja/OPIS_SZCZEGOLOWY.md)
+- [Сообщить об ошибке](https://github.com/SQ2KRR/GeneratorAnten/issues)
+
+## Лицензия
+
+Код и документация проекта: [MIT](LICENSE). Библиотеки и материалы других авторов сохраняют свои лицензии.
+
+---
+
+<p align="center"><a href="https://github.com/SQ2KRR">Все проекты</a> · <a href="https://github.com/SQ2KRR/SQ2KRR/blob/main/KONSTYTUCJA.md">Правила проектов (на польском)</a></p>

@@ -1,0 +1,61 @@
+<!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
+<p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
+
+# Generator Anten 7.1
+
+[Polski](README.md) · **English** · [Русский](README.ru.md)
+
+**Antenna design: dimensions, simulation and 3D-printable parts.**
+
+Enter a frequency and antenna type. The add-on works out the dimensions and performance, then builds a model with its mounts. It works offline. Formerly Antenna Studio and QFH Studio.
+
+| Version | Status | Requires | Licence |
+|:---:|:---:|:---:|:---:|
+| 7.1 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+
+### [⬇ Download version 7.1](https://github.com/SQ2KRR/GeneratorAnten/releases/tag/v7.1)
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="grafiki/prototyp/qfh-rtk-fix.webp" alt="Printed QFH antenna with an RTK receiver"><br><sub>Printed QFH antenna with an RTK receiver</sub></td>
+<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n1_panel.png" alt="Add-on panel, earlier version"><br><sub>Add-on panel, earlier version</sub></td>
+<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n5_zlozenie.png" alt="Assembly drawing"><br><sub>Assembly drawing</sub></td>
+</tr>
+</table>
+
+## Features
+
+- Yagi-Uda, Moxon, Delta Loop, biquad, LPDA, dipole, GP, QFH, helical and Wi-Fi antennas
+- Formulas with sources, sizing and performance simulation
+- Boom and mast mounts, connectors, junction boxes and covers
+- Assembly drawings and parts lists
+- STL, 3MF, STEP, PDF, SVG and CSV export
+
+## Installation
+
+1. Download the package and extract `QFHStudio/Instaluj.FCMacro` from it.
+2. Run the macro in FreeCAD and select the downloaded ZIP file.
+3. Restart FreeCAD and select the **Generator Anten** workbench.
+
+## Before you use it
+
+- RF results come from a computational model. A finished antenna must be measured.
+- The QFH prototype reached RTK FIX, but its gain and radiation pattern have not been measured.
+- The `QFHStudio` folder keeps its old name so that earlier projects still open.
+
+## Documentation
+
+- [User guide, PDF (Polish)](QFHStudio/docs/INSTRUKCJA.pdf)
+- [Antenna list (Polish)](QFHStudio/README.md)
+- [Test report (Polish)](QFHStudio/RAPORT_TESTOW.md)
+- [Changelog (Polish)](QFHStudio/CHANGELOG.md)
+- [Detailed description (Polish)](dokumentacja/OPIS_SZCZEGOLOWY.md)
+- [Report a problem](https://github.com/SQ2KRR/GeneratorAnten/issues)
+
+## Licence
+
+Project code and documentation: [MIT](LICENSE). Third-party libraries and materials keep their own licences.
+
+---
+
+<p align="center"><a href="https://github.com/SQ2KRR">All projects</a> · <a href="https://github.com/SQ2KRR/SQ2KRR/blob/main/KONSTYTUCJA.md">Project standard (Polish)</a></p>
