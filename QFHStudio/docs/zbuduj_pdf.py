@@ -15,5 +15,5 @@ aplikacja = dokument.QtGui.QGuiApplication([])
 for nazwa_pliku, tytul in (("INSTRUKCJA", PODPIS), ("STACJA_BS", f"{PODPIS}: stacja BS")):
     with open(os.path.join(KATALOG, f"{nazwa_pliku}.md"), encoding="utf-8") as f:
         tekst = f.read()
-    obrazy = {nazwa: dokument.QtGui.QImage(os.path.join(KATALOG, "obrazy", nazwa)) for nazwa in re.findall(r"\]\((\w+\.png)\)", tekst)}
+    obrazy = {nazwa: dokument.QtGui.QImage(os.path.join(KATALOG, nazwa)) for nazwa in re.findall(r"\]\((obrazy/\w+\.png)\)", tekst)}
     dokument.zapisz_pdf(os.path.join(KATALOG, f"{nazwa_pliku}.pdf"), tekst, obrazy, tytul)

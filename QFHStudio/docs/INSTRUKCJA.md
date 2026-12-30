@@ -60,7 +60,7 @@ Po złożeniu audyt ostrzega o pominiętych metalowych elementach, maszcie, zł�
 2. We FreeCAD-zie: **Makro > Makra…**, wskaż folder z tym plikiem, wybierz go i kliknij **Wykonaj**.
 3. Kliknij **Wybierz ZIP i zainstaluj…**, wskaż ZIP i uruchom FreeCAD ponownie.
 
-![Okno instalatora](m0_instalator.png)
+![Okno instalatora](obrazy/m0_instalator.png)
 
 Makro zmienia tylko folder `QFHStudio`. Poprzednia wersja trafia do kopii obok folderu `Mod`, a przycisk
 **Przywróć poprzednią wersję** ją odzyska. Uszkodzona paczka niczego nie zmienia.
@@ -73,7 +73,7 @@ Przed aktualizacją zrób kopię plików FCStd: starsza wersja nie przeczyta now
 
 ## 2. Pierwsza antena
 
-![Panel z gotową anteną](n1_panel.png)
+![Panel z gotową anteną](obrazy/n1_panel.png)
 
 1. Wybierz środowisko **Generator Anten**. Panel otworzy się po prawej.
 2. Ustaw **Zastosowanie** i **Pasmo**. Możesz też wpisać własny zakres **Od** i **Do**: w całym tym zakresie program pilnuje SWR.
@@ -94,7 +94,7 @@ QFH, helisa i anteny Wi-Fi mają osobny edytor. Otwiera go przycisk **Ustawienia
 
 ## 3. Teoria i wzory
 
-![Okno z teorią](n3_teoria.png)
+![Okno z teorią](obrazy/n3_teoria.png)
 
 **Teoria i wzory…** pokazuje, skąd jest każdy wymiar: wzór z podstawionymi liczbami, wartość z teorii, wartość po symulacji, różnicę w procentach
 i źródło. Niżej są dopasowanie do 50 Ω, wynik, powody poprawek i to, czego model nie obejmuje. **Zapisz PDF…** zachowuje całą stronę.
@@ -104,7 +104,7 @@ i poprawia kilka wymiarów. Jeśli chcesz wymiarów prosto ze wzorów, wyłącz 
 
 ## 4. Złącze
 
-![Podgląd złącza w modelu](n2_zlacze.png)
+![Podgląd złącza w modelu](obrazy/n2_zlacze.png)
 
 Sekcja **Złącze i zasilanie** ma trzy rzeczy: rodzaj, miejsce i podgląd z rozstawem otworów.
 
@@ -176,12 +176,12 @@ obrócone uchwyty trzeba osadzić na wspólnym profilu.
 
 ## 6. Rysunki i dokumentacja
 
-![Rysunek złożeniowy](n5_zlozenie.png)
+![Rysunek złożeniowy](obrazy/n5_zlozenie.png)
 
 Karta **Rysunki** ma cztery arkusze: **Złożenie** z numerami i wykazem części, **Zasilanie** z punktami P1 i P2 oraz linią dopasowującą,
 **Elementy** z długościami i gięciami, **Złącze** z otworami. **Powiększ…** otwiera arkusz w osobnym oknie.
 
-![Zasilanie wibratora](n5_zasilanie.png)
+![Zasilanie wibratora](obrazy/n5_zasilanie.png)
 
 **Zapisz dokumentację…** tworzy:
 
@@ -198,7 +198,7 @@ Drukuj szablon w skali 100% i sprawdź linijką wymiar kontrolny. **STEP całego
 
 ## 7. Wyniki
 
-![Wyniki](n4_wyniki.png)
+![Wyniki](obrazy/n4_wyniki.png)
 
 Karta **Wyniki** pokazuje SWR na gnieździe, impedancję samej anteny i charakterystykę. Pas w tle to twoje pasmo.
 To symulacja metalu w powietrzu. Plastik zwykle obniża rezonans, dlatego zostaw zapas na elemencie zasilanym i przytnij go według pomiaru.
@@ -207,12 +207,12 @@ Program liczy każdą antenę na dwóch siatkach. Gdy wyniki się różnią, pis
 
 ## 8. Edytor QFH i helisy
 
-![QFH w edytorze](m2_antena.png)
+![QFH w edytorze](obrazy/m2_antena.png)
 
 Kliknij zestaw, na przykład **L1 + L5, jedna QFH**, i **Zbuduj antenę**. Edytor ma te same przyciski: **Teoria i wzory…**, **Pokaż złącze** i kartę **Rysunki**.
 Helisa ma pod reflektorem linię λ/4 z kabla 75 Ω, która zamienia jej ok. 140 Ω na 50 Ω.
 
-![Wyniki QFH](m3_wyniki.png)
+![Wyniki QFH](obrazy/m3_wyniki.png)
 
 **Zapisz raport, rysunki i instrukcję PDF…** w karcie **Wyniki** dodaje wykaz drutów, wyniki CSV i model `QFH_model.s1p` do porównania z VNA.
 **Zapisz serię długości** liczy antenę dla drutów od -10 do +10%. To plan próby warsztatowej, a nie jej wynik.
@@ -228,7 +228,7 @@ Helisa ma pod reflektorem linię λ/4 z kabla 75 Ω, która zamienia jej ok. 140
 
 ## 10. Podstawa i osłona QFH
 
-![Mocowanie](m4_mocowanie.png)
+![Mocowanie](obrazy/m4_mocowanie.png)
 
 **Złącze Studio** to wspólny opis dla anteny i obudowy: gwint G 1/2 z kanałem w osi, inne gwinty, kołnierz na 2 albo 4 wkręty, bagnet i obejma.
 
@@ -244,7 +244,7 @@ a wpływ osłony na rezonans trzeba zmierzyć.
 
 ## 11. Połączenie z obudową
 
-![Stacja](m9_stacja.png)
+![Stacja](obrazy/m9_stacja.png)
 
 1. Zbuduj antenę ze **Złączem Studio** w tym samym dokumencie co obudowa.
 2. Otwórz **Połącz antenę z obudową** i kliknij **Weź złącze z zaznaczonej anteny**.
@@ -259,7 +259,7 @@ Gdy obudowa ma już inne złącze, użyj sekcji **Przejściówka do innego złą
 
 ## 12. Anteny Wi-Fi 2,4 GHz
 
-![Wi-Fi](m6_wifi.png)
+![Wi-Fi](obrazy/m6_wifi.png)
 
 | Antena | Kierunek | SWR w modelu | Zysk w modelu | Trudność |
 |---|---|---|---|---|
@@ -280,7 +280,7 @@ W Biquadach opcja zaawansowana „Dostrój z rzeczywistą blachą” dodaje loka
 
 ## 13. Uchwyty SMA
 
-![Uchwyt SMA](m7_uchwyt.png)
+![Uchwyt SMA](obrazy/m7_uchwyt.png)
 
 1. Wybierz złącze i **zmierz je suwmiarką**. Liczby z kart katalogowych są punktem startowym, a grubość kołnierza zawsze zmierz.
 2. Wybierz konstrukcję: wsuwany od góry lub z boku, dzielony z pokrywą, wspornik na nakrętkę albo na kołnierz.
@@ -292,7 +292,7 @@ Pilot 1,8 mm pod wkręt 2 mm sprawdził się w praktyce; 2,4 i 2,7 mm to propozy
 
 ## 14. Kanał na przewód
 
-![Kanał](m8_kanal.png)
+![Kanał](obrazy/m8_kanal.png)
 
 Wpisz punkty trasy, po jednym w wierszu, albo zaznacz wierzchołki modelu. Zakręty dostają łuki o podanym promieniu gięcia.
 **Sam znajdź drogę** omija zaznaczone bryły trasą z najwyżej dwoma załamaniami. Kanał otwarty i z pokrywą musi być płaski,
@@ -300,7 +300,7 @@ a rurka może iść w trzech wymiarach.
 
 ## 15. Stacja BS w obudowie rurowej
 
-![Stacja BS](m10_rura.png)
+![Stacja BS](obrazy/m10_rura.png)
 
 Ikona z rurą i dwiema antenami albo **Generator Anten > Stacja BS w obudowie rurowej**. Przycisk **Zbuduj stację** tworzy rurę na LC29H-BS
 i NodeMCU-32, QFH L1 + L5 na górze i QFH Wi-Fi pod spodem.

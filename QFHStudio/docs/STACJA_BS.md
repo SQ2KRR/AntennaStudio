@@ -3,9 +3,16 @@
 Rura mieści odbiornik LC29H-BS i NodeMCU-32. Na górze stoi QFH dla L1 i L5, pod spodem wisi taka sama QFH dla Wi-Fi 2,4 GHz.
 Całość ma ok. 380 mm wysokości. Rura ma Ø 65 mm, a z uszami na wkręty 83 mm.
 
-**To projekt przed pierwszym wydrukiem.** Wyniki radiowe są symulacją gołego drutu. Pasowanie, szczelność i SWR trzeba sprawdzić.
+**Obudowę wydrukowano i złożono częściowo.** Wyniki radiowe są symulacją gołego drutu. Szczelność i SWR trzeba sprawdzić.
 
-![Przekrój](bs_przekroj.png)
+## Znane błędy wersji 7.1
+
+Nie drukuj całej obudowy, dopóki te błędy nie są poprawione:
+
+- **Dławik wychodzi po tej samej stronie co siodło masztu.** Dławik z kablem trafia w maszt, więc obudowy nie da się przypiąć do prostego masztu.
+- **Sanki sięgają samych głowic.** Głowice mają otwory na przewody anten, ale między nimi a sankami nie ma miejsca, żeby przewód wyprowadzić.
+
+![Przekrój](obrazy/bs_przekroj.png)
 
 ## 1. Zanim wydrukujesz całość
 
@@ -79,7 +86,7 @@ Zapas to 5 mm na każdym końcu, tylko na lutowanie. Gięcia, schemat połącze�
 
 ## 5. Składanie
 
-![Kolejność części](bs_calosc.png)
+![Kolejność części](obrazy/bs_calosc.png)
 
 1. Włóż rurkę każdej anteny w gniazdo głowicy. Przez dwa otwory gniazda nawierć ją wiertłem 2,5 mm i wkręć wkręty M3 × 6.
 2. Wsuń przewody wolnym końcem przez głowice, przylutuj druty i zmierz SWR. Pod głowicą GNSS zostaw 60 mm przewodu z wtykiem SMA,

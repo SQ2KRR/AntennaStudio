@@ -1,5 +1,14 @@
 # Stan projektu, 7.1
 
+## Znane błędy — stacja BS w rurze
+
+Wyszły przy składaniu prawdziwej obudowy, 30.12.2026. Do poprawy w następnej wersji:
+
+- dławik jest po tej samej stronie co siodło i zderza się z prostym masztem,
+- między sankami a głowicami brakuje miejsca na przewód anteny.
+
+Próby do dopisania: złożenie z pionowym masztem, z dławikiem i kablem oraz z przewodami obu anten.
+
 ## Nowości 7.1 — kompletna biblioteka mechaniczna
 
 - Fabryczna biblioteka zawiera dziesięć modułów, w tym nową kostkę antenową na profil kwadratowy lub prostokątny (10–60 mm) dla rurki lub pręta Ø2–20 mm. Dwa sposoby mocowania: izolowany bez wiercenia elementu i centralny z jedną śrubą. Wymiary, ranty, luzy, wkładki i śruby regulowane.
