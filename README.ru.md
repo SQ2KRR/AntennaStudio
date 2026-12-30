@@ -18,7 +18,7 @@
 <table>
 <tr>
 <td width="33%" align="center"><img src="grafiki/prototyp/qfh-rtk-fix.webp" alt="Напечатанная антенна QFH с приёмником RTK"><br><sub>Напечатанная антенна QFH с приёмником RTK</sub></td>
-<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n1_panel.png" alt="Панель дополнения, более ранняя версия"><br><sub>Панель дополнения, более ранняя версия</sub></td>
+<td width="33%" align="center"><img src="grafiki/prototyp/qfh-oslona-statyw-marmur.webp" alt="Антенна QFH в обтекателе на штативе, фон заменён"><br><sub>Антенна QFH в обтекателе на штативе, фон заменён</sub></td>
 <td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n5_zlozenie.png" alt="Сборочный чертёж"><br><sub>Сборочный чертёж</sub></td>
 </tr>
 </table>
@@ -61,6 +61,7 @@
 - [Инструкция, PDF (на польском)](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Список антенн (на польском)](QFHStudio/README.md)
 - [Отчёт об испытаниях (на польском)](QFHStudio/RAPORT_TESTOW.md)
+- [Галерея базовой станции (на польском)](https://github.com/SQ2KRR/GeneratorPudelek/blob/main/grafiki/prototyp/bs/README.md)
 - [История изменений (на польском)](QFHStudio/CHANGELOG.md)
 - [Подробное описание (на польском)](dokumentacja/OPIS_SZCZEGOLOWY.md)
 - [Сообщить об ошибке](https://github.com/SQ2KRR/GeneratorAnten/issues)

@@ -18,7 +18,7 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 <table>
 <tr>
 <td width="33%" align="center"><img src="grafiki/prototyp/qfh-rtk-fix.webp" alt="Wydrukowana antena QFH z odbiornikiem RTK"><br><sub>Wydrukowana antena QFH z odbiornikiem RTK</sub></td>
-<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n1_panel.png" alt="Panel dodatku, wcześniejsza wersja"><br><sub>Panel dodatku, wcześniejsza wersja</sub></td>
+<td width="33%" align="center"><img src="grafiki/prototyp/qfh-oslona-statyw-marmur.webp" alt="Antena QFH w osłonie na statywie, tło zmienione"><br><sub>Antena QFH w osłonie na statywie, tło zmienione</sub></td>
 <td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n5_zlozenie.png" alt="Rysunek złożeniowy"><br><sub>Rysunek złożeniowy</sub></td>
 </tr>
 </table>
@@ -61,6 +61,7 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 - [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Lista anten](QFHStudio/README.md)
 - [Raport testów](QFHStudio/RAPORT_TESTOW.md)
+- [Galeria stacji bazowej](https://github.com/SQ2KRR/GeneratorPudelek/blob/main/grafiki/prototyp/bs/README.md)
 - [Historia zmian](QFHStudio/CHANGELOG.md)
 - [Szczegółowy opis](dokumentacja/OPIS_SZCZEGOLOWY.md)
 - [Zgłoś błąd](https://github.com/SQ2KRR/GeneratorAnten/issues)

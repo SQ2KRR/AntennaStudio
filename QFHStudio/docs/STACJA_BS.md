@@ -16,6 +16,10 @@ Poprawki sprawdzono tylko w programie, razem z masztem Ø 25, 32 i 48 mm, dławi
 
 ![Przekrój](obrazy/bs_przekroj.png)
 
+<p align="center"><img src="https://raw.githubusercontent.com/SQ2KRR/GeneratorAnten/main/grafiki/prototyp/stacja-bs-na-maszcie.webp" height="560" alt="Złożony prototyp stacji BS przypięty do anteny samochodowej"></p>
+
+Złożony prototyp autora, wydrukowany przed wersją 7.3 i przypięty do anteny na dachu samochodu. Tło nad dachem zmieniono cyfrowo.
+
 ## 1. Zanim wydrukujesz całość
 
 Wydrukuj **Próbkę gwintu dławika i wkręta** oraz oba rodzaje sanek. Zmierz na swoich płytkach wymiary, których nie znam dokładnie:

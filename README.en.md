@@ -18,7 +18,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 <table>
 <tr>
 <td width="33%" align="center"><img src="grafiki/prototyp/qfh-rtk-fix.webp" alt="Printed QFH antenna with an RTK receiver"><br><sub>Printed QFH antenna with an RTK receiver</sub></td>
-<td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n1_panel.png" alt="Add-on panel, earlier version"><br><sub>Add-on panel, earlier version</sub></td>
+<td width="33%" align="center"><img src="grafiki/prototyp/qfh-oslona-statyw-marmur.webp" alt="QFH antenna in its radome on a tripod, background replaced"><br><sub>QFH antenna in its radome on a tripod, background replaced</sub></td>
 <td width="33%" align="center"><img src="QFHStudio/docs/obrazy/n5_zlozenie.png" alt="Assembly drawing"><br><sub>Assembly drawing</sub></td>
 </tr>
 </table>
@@ -61,6 +61,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 - [User guide, PDF (Polish)](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Antenna list (Polish)](QFHStudio/README.md)
 - [Test report (Polish)](QFHStudio/RAPORT_TESTOW.md)
+- [Base station gallery (Polish)](https://github.com/SQ2KRR/GeneratorPudelek/blob/main/grafiki/prototyp/bs/README.md)
 - [Changelog (Polish)](QFHStudio/CHANGELOG.md)
 - [Detailed description (Polish)](dokumentacja/OPIS_SZCZEGOLOWY.md)
 - [Report a problem](https://github.com/SQ2KRR/GeneratorAnten/issues)
