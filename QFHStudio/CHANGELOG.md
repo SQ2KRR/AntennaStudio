@@ -1,4 +1,12 @@
-# Historia zmian • 7.1
+# Historia zmian
+
+## 7.3 — 30.12.2026
+
+- Program, rysunki, instrukcje, teoria i raporty po polsku, angielsku i rosyjsku. Język zmienisz w menu dodatku: „Język”. Po zmianie uruchom FreeCAD ponownie.
+- Stacja BS: dławik wychodzi po stronie przeciwnej do masztu. Wcześniej był pod siodłem i trafiał w prosty maszt.
+- Stacja BS: sanki mają okna otwarte do krawędzi, więc przewód anteny ma gdzie wyjść z głowicy.
+- Sanki NodeMCU pasują do płytki 48,3 × 25,6 mm i mają ograniczniki boczne.
+- Projekty z wersji 7.2 otwierają się bez zmian. Po przebudowie starsza stacja dostaje poprawioną rurę i sanki.
 
 ## 7.2 — 30.12.2026
 

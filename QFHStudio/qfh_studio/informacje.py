@@ -1,4 +1,5 @@
 """Opisy pasm i pomiar ostatniego modelu. Żadnych dodatkowych obiektów w FCStd."""
+from qfh_studio.jezyk import T, znak
 import FreeCAD as App
 from . import gabaryty as gab
 from .program import NAZWA
@@ -6,7 +7,7 @@ from .widzety import QtCore, QtWidgets as W, guzik, etykieta, PoleLiczby
 
 
 def liczba(f):
-    return f'{f:.4f}'.rstrip('0').rstrip('.').replace('.', ',')
+    return f'{f:.4f}'.rstrip('0').rstrip('.').replace(".", znak())
 
 
 def opis_zakresu(dol, gora):
@@ -37,15 +38,15 @@ def odswiez(panel):
     kat, nazwa, poczatkowe = getattr(panel,'dane_pasma',('','',[]))
     if biezace != poczatkowe:
         kat, nazwa = '', 'Własny zakres'
-    naglowek = ' • '.join(x for x in ('Pasmo',kat,nazwa or 'Własny zakres') if x)
+    naglowek = ' • '.join(x for x in (T('Pasmo'),T(kat),T(nazwa) or T('Własny zakres')) if x)
     if hasattr(panel, 'pasma'):
         for pasmo in panel.pasma:
-            pasmo.lista.setItemText(0, (kat+' • '+nazwa) if kat and nazwa else 'Własny zakres')
+            pasmo.lista.setItemText(0, (T(kat)+' • '+T(nazwa)) if kat and nazwa else T('Własny zakres'))
     else:
-        panel.pasmo.setItemText(panel.pasmo.count()-1, (kat+' • '+nazwa) if kat and nazwa else 'Własny zakres')
+        panel.pasmo.setItemText(panel.pasmo.count()-1, (T(kat)+' • '+T(nazwa)) if kat and nazwa else T('Własny zakres'))
     sekcja = panel.sekcja_pasma
     sekcja.naglowek.setToolTip(naglowek)
-    sekcja.tytul = naglowek.replace('Nawigacja satelitarna GNSS','GNSS').replace(' (dwie QFH)','')
+    sekcja.tytul = naglowek.replace(T('Nawigacja satelitarna GNSS'),'GNSS').replace(T(' (dwie QFH)'),'')
     sekcja._pokaz(sekcja.naglowek.isChecked())
     panel.opis_czestotliwosci.setText('  /  '.join(opis_zakresu(*z) for z in biezace))
     return kat, nazwa
@@ -72,7 +73,7 @@ def zapisz(panel):
     projekt = panel.projekt
     for klucz, wartosc in [('ZastosowanieAS',kat),('PasmoAS',nazwa)]:
         if klucz not in projekt.PropertiesList:
-            projekt.addProperty('App::PropertyString',klucz,'Antena')
+            projekt.addProperty('App::PropertyString',klucz,T('Antena'))
             projekt.setEditorMode(klucz,1)
         setattr(projekt,klucz,wartosc)
 
@@ -105,7 +106,7 @@ class Karta(W.QWidget):
         self.tekst = etykieta('','opis')
         self.tekst.setTextFormat(QtCore.Qt.PlainText)
         u.addWidget(self.tekst,1)
-        u.addWidget(guzik('Wymiary…',self.szczegoly))
+        u.addWidget(guzik(T('Wymiary…'),self.szczegoly))
         self.hide()
 
     def wyczysc(self):
@@ -123,28 +124,28 @@ class Karta(W.QWidget):
             self.srednica = gab.srednica_qfh(self.panel.projekt)
             self.odswiez()
         except Exception as blad:
-            App.Console.PrintWarning(''+NAZWA+', pomiar gabarytów: '+str(blad)+'\n')
-            self.tekst.setText('Nie udało się zmierzyć modelu.')
+            App.Console.PrintWarning(''+NAZWA+T(', pomiar gabarytów: ')+str(blad)+'\n')
+            self.tekst.setText(T('Nie udało się zmierzyć modelu.'))
             self.show()
 
     def odswiez(self):
         calosc, czesci = self.dane
         wyniki = [gab.ocena(w,self.pole) for _,w in czesci]
-        poza = sum(x.startswith('Poza') for x in wyniki)
+        poza = sum(x == gab.POZA_POLEM for x in wyniki)
         if not czesci:
-            stan = 'Brak wydruków'
+            stan = T('Brak wydruków')
         elif poza:
-            stan = f'Poza polem w tym ułożeniu • {poza} z {len(czesci)}'
+            stan = T("Poza polem w tym ułożeniu • {0} z {1}").format(poza, len(czesci))
         elif any(x!='OK' for x in wyniki):
-            stan = 'Potrzebny obrót na stole o 90°'
+            stan = T('Potrzebny obrót na stole o 90°')
         else:
-            stan = 'Każda część mieści się osobno'
-        self.wiersze = ['Model XYZ   '+gab.rozmiar(calosc),stan]
+            stan = T('Każda część mieści się osobno')
+        self.wiersze = [T('Model XYZ   ')+gab.rozmiar(calosc),stan]
         if self.srednica:
-            self.wiersze.append(f'QFH z drutem   Ø ≈ {self.srednica:.1f} mm'.replace('.',','))
+            self.wiersze.append(T("QFH z drutem   Ø ≈ {0:.1f} mm").format(self.srednica).replace(".", znak()))
         self.tekst.setText('\n'.join(self.wiersze))
         self.tekst.setStyleSheet('color: #ffbf64;' if poza else 'color: #a4d8ff;')
-        self.tekst.setToolTip('Ostatni zbudowany model. Pole drukarki '+gab.rozmiar(self.pole))
+        self.tekst.setToolTip(T('Ostatni zbudowany model. Pole drukarki ')+gab.rozmiar(self.pole))
         self.show()
         self.pokaz_nakladke()
 
@@ -178,7 +179,7 @@ class Karta(W.QWidget):
         widok = mdi.activeSubWindow().widget()
         if not widok or widok.width()<420:
             return
-        tekst = '\n'.join(self.wiersze)+'\nPole   '+gab.rozmiar(self.pole)
+        tekst = '\n'.join(self.wiersze)+T('\nPole   ')+gab.rozmiar(self.pole)
         self.nakladka = W.QLabel(tekst,widok)
         self.nakladka.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
         self.nakladka.setStyleSheet('background:rgba(22,28,37,220); color:#f3f6fa; padding:9px; border-radius:5px; font-size:13px;')
@@ -193,11 +194,11 @@ class Karta(W.QWidget):
             if not self.dane:
                 return
         okno = W.QDialog(self)
-        okno.setWindowTitle('Gabaryty modelu i pole drukarki')
+        okno.setWindowTitle(T('Gabaryty modelu i pole drukarki'))
         okno.resize(650,390)
         pion = W.QVBoxLayout(okno)
-        pion.addWidget(W.QLabel('Model X × Y × Z   '+gab.rozmiar(self.dane[0])))
-        pion.addWidget(W.QLabel('Dostępne pole druku po odjęciu marginesów'))
+        pion.addWidget(W.QLabel(T('Model X × Y × Z   ')+gab.rozmiar(self.dane[0])))
+        pion.addWidget(W.QLabel(T('Dostępne pole druku po odjęciu marginesów')))
         rzad = W.QHBoxLayout()
         pion.addLayout(rzad)
         pola = []
@@ -207,11 +208,11 @@ class Karta(W.QWidget):
             w.setRange(1,5000)
             w.setValue(wartosc)
             w.setPrefix(os+'  ')
-            w.setSuffix(' mm')
+            w.setSuffix(' '+T('mm'))
             rzad.addWidget(w)
             pola.append(w)
         tabela = W.QTableWidget(len(self.dane[1]),3)
-        tabela.setHorizontalHeaderLabels(['Część','X × Y × Z [mm]','Ocena'])
+        tabela.setHorizontalHeaderLabels([T('Część'),'X × Y × Z [mm]',T('Ocena')])
         tabela.setEditTriggers(W.QAbstractItemView.NoEditTriggers)
         pion.addWidget(tabela)
         def odczytaj():
@@ -224,11 +225,11 @@ class Karta(W.QWidget):
         for w in pola:
             w.valueChanged.connect(przelicz)
         przelicz()
-        pion.addWidget(etykieta('Każda część osobno. Sprawdzamy bieżące ułożenie wydruku i obrót na stole o 90°. Uwzględnij podpory, obrys i strefy wyłączone w slicerze.','opis'))
-        widok = W.QCheckBox('Pokaż wymiary na widoku 3D')
+        pion.addWidget(etykieta(T('Każda część osobno. Sprawdzamy bieżące ułożenie wydruku i obrót na stole o 90°. Uwzględnij podpory, obrys i strefy wyłączone w slicerze.'),'opis'))
+        widok = W.QCheckBox(T('Pokaż wymiary na widoku 3D'))
         widok.setChecked(preferencje().GetBool('Widok',True))
         pion.addWidget(widok)
-        pion.addWidget(guzik('Zastosuj',okno.accept,'glowny'))
+        pion.addWidget(guzik(T('Zastosuj'),okno.accept,'glowny'))
         wykonaj = okno.exec if hasattr(okno,'exec') else okno.exec_
         if wykonaj():
             self.pole = odczytaj()

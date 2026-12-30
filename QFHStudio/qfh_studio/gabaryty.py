@@ -1,4 +1,5 @@
 """Gabaryty rzeczywistych brył. Metal liczy się do złożenia, ale nie do druku."""
+from qfh_studio.jezyk import T, znak
 from . import obiekty
 
 LUZ_NUMERYCZNY = 1e-5
@@ -32,12 +33,15 @@ def pomiar(projekt):
             druk = bryla if grupa else obiekty.bryla_do_druku(czesc)
             wydruki.append((czesc.Label, wymiary(ramka(druk))))
     if calosc is None:
-        raise ValueError('Brak geometrii do pomiaru.')
+        raise ValueError(T('Brak geometrii do pomiaru.'))
     return wymiary(calosc), wydruki
 
 
+POZA_POLEM = T('Poza polem w tym ułożeniu')
+
+
 def rozmiar(liczby):
-    return ' × '.join(f'{x:.2f}'.rstrip('0').rstrip('.').replace('.', ',') for x in liczby) + ' mm'
+    return ' × '.join(f'{x:.2f}'.rstrip('0').rstrip('.').replace(".", znak()) for x in liczby) + ' mm'
 
 
 def ocena(wymiar, pole):
@@ -47,8 +51,8 @@ def ocena(wymiar, pole):
         return 'OK'
     x, y, z = wymiar
     if pasuje((y, x, z)):
-        return 'Obróć na stole o 90°'
-    return 'Poza polem w tym ułożeniu'
+        return T('Obróć na stole o 90°')
+    return POZA_POLEM
 
 
 def srednica_qfh(projekt):

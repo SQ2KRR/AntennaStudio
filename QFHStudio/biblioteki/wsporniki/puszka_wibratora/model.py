@@ -1,4 +1,5 @@
 """Samodzielna puszka wibratora, z otworami na dwie połówki i kabel."""
+from qfh_studio.jezyk import T
 from FreeCAD import Vector as V
 import Part
 
@@ -19,11 +20,11 @@ def buduj(p):
     L,W,H,s = p["dlugosc"], p["szerokosc"], p["wysokosc"], p["scianka"]
     e,k,luz,sr = p["drut"],p["kabel"],p["luz"],p["sruba"]
     if min(L,W) < 2*s+4*sr+10 or H < max(e,k)+2*s+2:
-        raise ValueError("Puszka zbyt mała na przewodniki, ścianki i słupki. Zwiększ wymiary.")
+        raise ValueError(T("Puszka zbyt mała na przewodniki, ścianki i słupki. Zwiększ wymiary."))
     if p["uszczelka"] and p["zatrzask"]:
-        raise ValueError("Uszczelka wymaga równomiernego docisku: wybierz pokrywę na wkręty.")
+        raise ValueError(T("Uszczelka wymaga równomiernego docisku: wybierz pokrywę na wkręty."))
     if p["uszczelka"] and s < 3.2:
-        raise ValueError("Dla rowka na uszczelkę ustaw ściankę co najmniej 3,2 mm.")
+        raise ValueError(T("Dla rowka na uszczelkę ustaw ściankę co najmniej 3,2 mm."))
     dno=s
     korpus=blok(-L/2,-W/2,0,L,W,H).cut(blok(-L/2+s,-W/2+s,dno,L-2*s,W-2*s,H-dno+1))
     r=(e+luz)/2
@@ -32,9 +33,9 @@ def buduj(p):
     rozstaw=p.get("rozstaw_gniazda",0)
     rg=p.get("sruba_gniazda",2)/2 + 0.15
     if rk+s+1 > min(W,H)/2:
-        raise ValueError("Przepust gniazda nie mieści się w ściance.")
+        raise ValueError(T("Przepust gniazda nie mieści się w ściance."))
     if fi_gniazda and rozstaw and (rozstaw/2<rk+rg+0.5 or rozstaw/2+rg+s>W/2):
-        raise ValueError("Otwory kołnierza zachodzą na przepust albo krawędź; zmień rozstaw lub szerokość.")
+        raise ValueError(T("Otwory kołnierza zachodzą na przepust albo krawędź; zmień rozstaw lub szerokość."))
     z_e=H/2
     # Dwie boczne ścianki: szczelina między ramionami wibratora znajduje się we wnętrzu.
     for znak in (-1,1):
@@ -78,8 +79,8 @@ def buduj(p):
         wyniki[0]=(wyniki[0][0],korpus.cut(row).removeSplitter(),True)
         uszcz=pierscien(-L/2+0.85,-W/2+0.85,H-0.8,L-1.7,W-1.7,1.05,1.5)
         wyniki.append(("Uszczelka TPU",uszcz,True))
-    opis=[f"Dwa ramiona Ø{e:g} mm; " + (f"przepust gniazda Ø{fi_gniazda:g} mm, rozstaw {rozstaw:g} mm. " if fi_gniazda else f"kabel Ø{k:g} mm. ") + "Wewnątrz ustal szczelinę zasilania według projektu RF.",
-          "Przewód odciąż osobną obejmą/opaską poza puszką. Nie przenoś sił na lutowanie.",
-          "Zatrzaski wymagają próbki pasowania i trwałości." if p["zatrzask"] else f"Cztery wkręty stalowe Ø{sr:g} mm; dobierz długość do ślepego pilota, nie przebijaj dna.",
-          "Uszczelka tylko pokrywy; przepusty wymagają osobnego uszczelnienia i próby szczelności." if p["uszczelka"] else "Puszka nie ma potwierdzonej szczelności."]
+    opis=[T("Dwa ramiona Ø{0:g} mm; ").format(e) + (T("przepust gniazda Ø{0:g} mm, rozstaw {1:g} mm. ").format(fi_gniazda, rozstaw) if fi_gniazda else T("kabel Ø{0:g} mm. ").format(k)) + T("Wewnątrz ustal szczelinę zasilania według projektu RF."),
+          T("Przewód odciąż osobną obejmą/opaską poza puszką. Nie przenoś sił na lutowanie."),
+          T("Zatrzaski wymagają próbki pasowania i trwałości.") if p["zatrzask"] else T("Cztery wkręty stalowe Ø{0:g} mm; dobierz długość do ślepego pilota, nie przebijaj dna.").format(sr),
+          T("Uszczelka tylko pokrywy; przepusty wymagają osobnego uszczelnienia i próby szczelności.") if p["uszczelka"] else T("Puszka nie ma potwierdzonej szczelności.")]
     return wyniki,opis

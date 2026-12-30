@@ -1,5 +1,6 @@
 """Wykaz części i lista cięcia. Bez FreeCAD-a: korzysta z gotowego złożenia."""
 
+from qfh_studio.jezyk import Tn
 from dataclasses import dataclass
 from math import acos, degrees, hypot
 
@@ -106,6 +107,11 @@ def _zlicz(lista):
 KOLEJNOSC = ("metal", "druk", "nosnik", "blacha", "zlacze", "kabel", "sruba")
 
 
+def w_jezyku(nazwa):
+    """Nazwy części są w danych po polsku, bo po nich szukamy brył; tłumaczymy je dopiero do pokazania."""
+    return " • ".join(Tn(czlon) for czlon in nazwa.split(" • "))
+
+
 def pozycje(q):
     """[(numer, nazwa, sztuk, opis, rodzaj, numery części)] do tabeli i dymków rysunku."""
     grupy = {}
@@ -113,4 +119,4 @@ def pozycje(q):
         grupy.setdefault((KOLEJNOSC.index(c.rodzaj), c.nazwa, c.opis), []).append(i)
     # Kolejność pojawiania się w złożeniu jest kolejnością montażu, więc w obrębie rodzaju jej nie zmieniamy.
     uporzadkowane = sorted(grupy.items(), key=lambda x: (x[0][0], x[1][0]))
-    return [(n, nazwa, len(numery), opis, KOLEJNOSC[rodzaj], numery) for n, ((rodzaj, nazwa, opis), numery) in enumerate(uporzadkowane, 1)]
+    return [(n, w_jezyku(nazwa), len(numery), opis, KOLEJNOSC[rodzaj], numery) for n, ((rodzaj, nazwa, opis), numery) in enumerate(uporzadkowane, 1)]

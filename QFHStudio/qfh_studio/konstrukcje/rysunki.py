@@ -2,6 +2,7 @@
 
 Widoki powstają z prawdziwych brył złożenia, więc rysunek nie może się rozjechać z modelem.
 """
+from qfh_studio.jezyk import T, Tn, znak
 
 import re
 from dataclasses import dataclass, replace
@@ -14,12 +15,12 @@ ZYLA, EKRAN, TLO, RAMKA = "#C2571A", "#2F6DB5", "#F6F8FA", "#AEB6C0"
 
 
 def _l(x, miejsca=1):
-    return f"{x:.{miejsca}f}".replace(".", ",")
+    return f"{x:.{miejsca}f}".replace(".", znak())
 
 
 def _przecinki(tekst):
     """Polski zapis liczb w nazwach i opisach części."""
-    return re.sub(r"(?<=\d)\.(?=\d)", ",", tekst)
+    return re.sub(r"(?<=\d)\.(?=\d)", znak(), tekst)
 
 
 class Plansza(Rysunek):
@@ -72,13 +73,13 @@ class Arkusz(Plansza):
 def _naglowek(q, co):
     p = q.p
     pasmo = f"{p['dol']:g}-{p['gora']:g} MHz" if p["gora"] - p["dol"] > 1e-6 else f"{p['f']:g} MHz"
-    return f"{q.rodzina.NAZWA}: {co}", f"{pasmo.replace('.', ',')}   •   wymiary w mm, w osi drutu   •   skala wykonania {_l(p.get('skala', 1.0), 3)}"
+    return f"{q.rodzina.NAZWA}: {co}", T("{0}   •   wymiary w mm, w osi drutu   •   skala wykonania {1}").format(pasmo.replace(".", znak()), _l(p.get('skala', 1.0), 3))
 
 
 # --- Złożenie ------------------------------------------------------------
 
 def zlozenie(q, program=""):
-    r = Arkusz(1684, 1190, *_naglowek(q, "rysunek złożeniowy"), program)
+    r = Arkusz(1684, 1190, *_naglowek(q, T("rysunek złożeniowy")), program)
     pozycje = wykaz.pozycje(q)
     _widok_z_dymkami(r, q, pozycje, 90, 90, 900, 600)
     _widok_z_boku(r, q, 40, 730, 640, 360)
@@ -97,14 +98,14 @@ class Zestaw:
 
 
 def zlozenie_zestawu(z, program=""):
-    r = Arkusz(1684, 1190, f"{z.tytul}: rysunek złożeniowy", z.podtytul, program)
+    r = Arkusz(1684, 1190, T("{0}: rysunek złożeniowy").format(z.tytul), z.podtytul, program)
     pozycje = wykaz.pozycje(z)
     _widok_z_dymkami(r, z, pozycje, 90, 90, 560, 980)
-    for i, (nazwa, kierunek) in enumerate((("Z boku", widok.Z_BOKU), ("Z góry", widok.Z_GORY))):
+    for i, (nazwa, kierunek) in enumerate(((T("Z boku"), widok.Z_BOKU), (T("Z góry"), widok.Z_GORY))):
         _widok_z_gabarytem(r, z, nazwa, kierunek, 720, 90 + 520 * i, 300, 420)
     _tabela(r, pozycje, 1060, 100, 596, 1060)
     if z.zdjete:
-        r.tekst(40, 1165, f"Na widoku z dymkami zdjęto: {', '.join(z.zdjete).lower()}.", 13, SZARY, "start")
+        r.tekst(40, 1165, T("Na widoku z dymkami zdjęto: {0}.").format(', '.join(Tn(n) for n in z.zdjete).lower()), 13, SZARY, "start")
     return r.svg()
 
 
@@ -115,12 +116,12 @@ def _widok_z_gabarytem(r, z, nazwa, kierunek, x, y, szer, wys):
     for c in z.czesci:
         ramka = c.ksztalt.BoundBox if ramka is None else ramka.united(c.ksztalt.BoundBox)
     boki = (ramka.XLength, ramka.ZLength) if kierunek == widok.Z_BOKU else (ramka.XLength, ramka.YLength)
-    r.tekst(x + szer / 2, y + wys + 32, f"{_l(boki[0])} × {_l(boki[1])} (szer. × wys.)", 13, SZARY)
+    r.tekst(x + szer / 2, y + wys + 32, T("{0} × {1} (szer. × wys.)").format(_l(boki[0]), _l(boki[1])), 13, SZARY)
 
 
 def zlacze_zestawu(z, gniazdo, w_srodku=False, program=""):
     """Gdzie siedzi gniazdo: widok od dołu z podświetlonym złączem i wymiary otworów. Schowane w głowicy odsłania wycięta ćwiartka."""
-    r = Arkusz(1400, 820, f"{z.tytul}: gdzie siedzi złącze", z.podtytul, program)
+    r = Arkusz(1400, 820, T("{0}: gdzie siedzi złącze").format(z.tytul), z.podtytul, program)
     numery = [i for i, c in enumerate(z.czesci) if c.rodzaj == "zlacze"]
     # Antena bywa kilka razy wyższa od puszki, więc rysujemy samo otoczenie złącza.
     ramka = z.czesci[numery[0]].ksztalt.Solids[0].BoundBox
@@ -130,8 +131,8 @@ def zlacze_zestawu(z, gniazdo, w_srodku=False, program=""):
     for i in numery:
         if i in o.widoczne:
             x, y = o.widoczne[i]
-            r.etykieta(30 + x / 2, 100 + y / 2, 30 + x / 2 + (70 if x < 800 else -70), max(130, 100 + y / 2 - 70), "złącze", ZYLA)
-    r.tekst(30, 782, "Widok od dołu, na część anteny przy złączu." + (" Drukowane części mają wyciętą ćwiartkę." if w_srodku else ""), 13, SZARY, "start")
+            r.etykieta(30 + x / 2, 100 + y / 2, 30 + x / 2 + (70 if x < 800 else -70), max(130, 100 + y / 2 - 70), T("złącze"), ZYLA)
+    r.tekst(30, 782, T("Widok od dołu, na część anteny przy złączu.") + (T(" Drukowane części mają wyciętą ćwiartkę.") if w_srodku else ""), 13, SZARY, "start")
     _otwory(r, gniazdo, 880, 110)
     return r.svg()
 
@@ -189,7 +190,7 @@ def _polozenia(q):
     """[(nazwa, x)] płaszczyzn elementów wzdłuż nośnika."""
     lista = [("blacha", 0.0)] if getattr(q, "blacha", None) else []
     if q.rodzina.KLUCZ == "lpda":
-        return sorted([(f"E{n}", x) for n, (x, _) in zip(range(int(q.w["N"]), 0, -1), q.rodzina.dipole(q.p, q.w))] + [("mostek", -q.w["stub"])], key=lambda z: z[1])
+        return sorted([(f"E{n}", x) for n, (x, _) in zip(range(int(q.w["N"]), 0, -1), q.rodzina.dipole(q.p, q.w))] + [(T("mostek"), -q.w["stub"])], key=lambda z: z[1])
     for e in q.przewody:
         x = min(p[0] for os in e.osie for p in os) if e.znak == "R" else max(p[0] for os in e.osie for p in os)
         if q.rodzina.KLUCZ == "double":
@@ -199,7 +200,7 @@ def _polozenia(q):
 
 
 def _widok_z_boku(r, q, x0, y0, szer, wys):
-    r.tekst(x0 + 4, y0 - 24, "Z boku", 15, kotwica="start", grubo=True)
+    r.tekst(x0 + 4, y0 - 24, T("Z boku"), 15, kotwica="start", grubo=True)
     if q.rodzina.KLUCZ == "gp":
         _wymiary_gp(r, q, x0, y0, szer, wys)
         return
@@ -217,8 +218,8 @@ def _widok_z_boku(r, q, x0, y0, szer, wys):
         nizej = 20 * (i % 2) if c - a < 46 else 0
         r.wymiar_poziomy(a, c, y + nizej, _l(xc - xa))
     for i, (nazwa, px, _) in enumerate(miejsca):
-        r.tekst(px, y0 + 2 - 13 * (i % 2 if len(miejsca) > 7 else 0), nazwa, 12, BARWY[0], grubo=True)
-    r.wymiar_poziomy(miejsca[0][1], miejsca[-1][1], y + 48, f"razem {_l(miejsca[-1][2] - miejsca[0][2])}")
+        r.tekst(px, y0 + 2 - 13 * (i % 2 if len(miejsca) > 7 else 0), T(nazwa), 12, BARWY[0], grubo=True)
+    r.wymiar_poziomy(miejsca[0][1], miejsca[-1][1], y + 48, T("razem {0}").format(_l(miejsca[-1][2] - miejsca[0][2])))
 
 
 def _wymiary_gp(r, q, x0, y0, szer, wys):
@@ -228,18 +229,18 @@ def _wymiary_gp(r, q, x0, y0, szer, wys):
     x = x0 + dol[0] / 2 + 60
     for p in (dol, gora):
         r.linia(x0 + p[0] / 2, y0 + p[1] / 2, x + 8, y0 + p[1] / 2, SZARY, 0.7, "4 3")
-    r.wymiar_pionowy(x, y0 + gora[1] / 2, y0 + dol[1] / 2, f"{_l(q.w['l_W'] - q.p['szcz_gp'])} promiennik")
-    r.tekst(x0 + szer - 8, y0 + wys - 12, f"4 przeciwwagi po {_l(q.w['l_P'] - q.p['r_kolnierza'])}, {q.p['kat_P']:.0f}° w dół", 14, kotwica="end")
+    r.wymiar_pionowy(x, y0 + gora[1] / 2, y0 + dol[1] / 2, T("{0} promiennik").format(_l(q.w['l_W'] - q.p['szcz_gp'])))
+    r.tekst(x0 + szer - 8, y0 + wys - 12, T("4 przeciwwagi po {0}, {1:.0f}° w dół").format(_l(q.w['l_P'] - q.p['r_kolnierza']), q.p['kat_P']), 14, kotwica="end")
 
 
 def _widok_z_przodu(r, q, x0, y0, szer, wys):
-    r.tekst(x0 + 4, y0 - 24, "Od przodu", 15, kotwica="start", grubo=True)
+    r.tekst(x0 + 4, y0 - 24, T("Od przodu"), 15, kotwica="start", grubo=True)
     czesci = [c for c in q.czesci if c.rodzaj in ("metal", "druk", "blacha", "zlacze", "nosnik") and "Maszt" not in c.nazwa and "masztu" not in c.nazwa]
     o = widok.narysuj(czesci, widok.Z_PRZODU, 2 * szer, 2 * (wys - 60))
     r.obraz(o, x0, y0)
     pudelko = _pudelko(czesci)
     lewy, prawy = (o.piksel((0, y, 0))[0] / 2 for y in (pudelko.YMin, pudelko.YMax))
-    r.wymiar_poziomy(x0 + min(lewy, prawy), x0 + max(lewy, prawy), y0 + wys - 40, f"{_l(pudelko.YLength)} × {_l(pudelko.ZLength)} (szer. × wys.)")
+    r.wymiar_poziomy(x0 + min(lewy, prawy), x0 + max(lewy, prawy), y0 + wys - 40, T("{0} × {1} (szer. × wys.)").format(_l(pudelko.YLength), _l(pudelko.ZLength)))
 
 
 def _pudelko(czesci):
@@ -254,8 +255,8 @@ def _pudelko(czesci):
     return pudelko
 
 
-NAGLOWKI = {"metal": "Do ucięcia i zgięcia", "druk": "Do wydrukowania", "nosnik": "Nośnik, rury i pręty", "blacha": "Reflektor", "zlacze": "Złącze", "kabel": "Kabel",
-            "sruba": "Śruby"}
+NAGLOWKI = {"metal": T("Do ucięcia i zgięcia"), "druk": T("Do wydrukowania"), "nosnik": T("Nośnik, rury i pręty"), "blacha": T("Reflektor"), "zlacze": T("Złącze"), "kabel": T("Kabel"),
+            "sruba": T("Śruby")}
 
 
 def _tabela(r, pozycje, x, y, szer, wys):
@@ -263,7 +264,7 @@ def _tabela(r, pozycje, x, y, szer, wys):
     wiersz = min(30.0, (wys - 30 - 22 * grup) / max(len(pozycje), 1))
     rozmiar = 12 if wiersz >= 24 else max(8.5, wiersz * 0.44)
     r.prostokat(x, y, szer, wys, TLO, RAMKA, 1)
-    r.tekst(x + 10, y + 20, "Wykaz części", 15, kotwica="start", grubo=True)
+    r.tekst(x + 10, y + 20, T("Wykaz części"), 15, kotwica="start", grubo=True)
     y, poprzedni = y + 30, None
     for numer, nazwa, sztuk, opis, rodzaj, _ in pozycje:
         if rodzaj != poprzedni:
@@ -272,7 +273,7 @@ def _tabela(r, pozycje, x, y, szer, wys):
             y, poprzedni = y + 22, rodzaj
         r.tekst(x + 20, y + wiersz * 0.42, numer, rozmiar + 1, grubo=True)
         r.tekst(x + 42, y + wiersz * 0.42, _skroc(_przecinki(nazwa), 60), rozmiar + 0.5, kotwica="start")
-        r.tekst(x + szer - 12, y + wiersz * 0.42, f"{sztuk} szt.", rozmiar + 0.5, kotwica="end", grubo=True)
+        r.tekst(x + szer - 12, y + wiersz * 0.42, T("{0} szt.").format(sztuk), rozmiar + 0.5, kotwica="end", grubo=True)
         r.tekst(x + 42, y + wiersz * 0.86, _skroc(_przecinki(opis), 96), rozmiar - 1.5, SZARY, "start")
         r.linia(x + 6, y + wiersz - 0.5, x + szer - 6, y + wiersz - 0.5, "#DDE2E8", 0.5)
         y += wiersz
@@ -287,14 +288,14 @@ def _skroc(tekst, ile):
 def zasilanie(q, program=""):
     zdania = opisy.zasilanie(q)
     wierszy = sum(ceil(len(z) / 155) for z in zdania)
-    r = Arkusz(1400, 640 + 21 * wierszy + 8 * len(zdania), *_naglowek(q, "zasilanie wibratora"), program)
-    r.tekst(40, 104, "Schemat połączeń", 16, kotwica="start", grubo=True)
+    r = Arkusz(1400, 640 + 21 * wierszy + 8 * len(zdania), *_naglowek(q, T("zasilanie wibratora")), program)
+    r.tekst(40, 104, T("Schemat połączeń"), 16, kotwica="start", grubo=True)
     r.prostokat(30, 116, 660, 430, TLO, RAMKA, 1)
     {"gp": _schemat_gp, "lpda": _schemat_lpda}.get(q.rodzina.KLUCZ, _schemat_przerwy)(r, q, 360, 318)
-    r.tekst(720, 104, "To samo miejsce w modelu, bez pokrywy", 16, kotwica="start", grubo=True)
+    r.tekst(720, 104, T("To samo miejsce w modelu, bez pokrywy"), 16, kotwica="start", grubo=True)
     _zblizenie(r, q, 710, 116, 660, 430)
     y = 584
-    r.tekst(40, y, "Jak podłączyć", 16, kotwica="start", grubo=True)
+    r.tekst(40, y, T("Jak podłączyć"), 16, kotwica="start", grubo=True)
     y += 28
     for n, zdanie in enumerate(zdania, 1):
         r.kolo(52, y - 5, 11, "#FFFFFF", CIEMNY, 1.2)
@@ -320,7 +321,7 @@ def _zblizenie(r, q, x0, y0, szer, wys):
     o = widok.narysuj(czesci, (1.0, 0.55, 0.45) if klucz != "gp" else (0.8, -1.0, 0.5), 2 * szer, 2 * wys, przyblizenie=(srodek, promien * szer / wys))
     r.obraz(o, x0, y0)
     r.prostokat(x0, y0, szer, wys, "none", RAMKA, 1)
-    for punkt, nazwa, kolor, dx in ((p1, "P1, żyła", ZYLA, 120), (p2, "P2, ekran", EKRAN, -120)):
+    for punkt, nazwa, kolor, dx in ((p1, T("P1, żyła"), ZYLA, 120), (p2, T("P2, ekran"), EKRAN, -120)):
         x, y = o.piksel(punkt)
         x, y = x0 + x / 2, y0 + y / 2
         r.etykieta(x, y, x + dx, y - 90 if klucz not in ("biquad", "double", "biquad_yagi") else y - 90 * (1 if dx > 0 else -1), nazwa, kolor)
@@ -354,11 +355,11 @@ def _schemat_przerwy(r, q, x, y):
             przes = (i - (n - 1) / 2) * 34
             if n > 1:
                 r.linia(x, y_k, x + przes, y_k + 8, ZYLA, 2)
-            _kabel(r, x + przes, y_k + 8, 74, "" if i < n - 1 else f"{n} × {q.linia.nazwa.split(',')[0]}, 75 Ω, ekran {_l(opisy.dlugosc_linii(q))} mm" if n > 1
-                   else f"{q.linia.nazwa.split(',')[0]}, 75 Ω, ekran {_l(opisy.dlugosc_linii(q))} mm")
+            _kabel(r, x + przes, y_k + 8, 74, "" if i < n - 1 else T("{0} × {1}, 75 Ω, ekran {2} mm").format(n, q.linia.nazwa.split(',')[0], _l(opisy.dlugosc_linii(q))) if n > 1
+                   else T("{0}, 75 Ω, ekran {1} mm").format(q.linia.nazwa.split(',')[0], _l(opisy.dlugosc_linii(q))))
         r.linia(x - 60, y_k + 90, x + 60, y_k + 90, SZARY, 1, "4 3")
-        r.tekst(x + 70, y_k + 94, "spoina: żyła do żyły, ekran do ekranu", 12, SZARY, "start")
-        _kabel(r, x, y_k + 98, 56, "kabel 50 Ω")
+        r.tekst(x + 70, y_k + 94, T("spoina: żyła do żyły, ekran do ekranu"), 12, SZARY, "start")
+        _kabel(r, x, y_k + 98, 56, T("kabel 50 Ω"))
         y_g = y_k + 154
     else:
         _kabel(r, x, y_k + 2, 120, "" if q.gniazdo_w_skrzynce else f"{q.kabel.nazwa.split(',')[0]}, 50 Ω")
@@ -369,27 +370,27 @@ def _schemat_przerwy(r, q, x, y):
     if not osemka and not (q.linia and q.dopasowanie.kable == 2):
         for i in range(3):
             r.prostokat(x - 17, y_g - 34 - 13 * i, 34, 10, "#8A929C", CIEMNY, 0.8)
-        r.tekst(x - 26, y_g - 40, "koraliki ferrytowe", 12, SZARY, "end")
+        r.tekst(x - 26, y_g - 40, T("koraliki ferrytowe"), 12, SZARY, "end")
 
 
 def _trojnik(r, q, x, y):
     """Układ łączący obie Yagi krzyżowe: dwie równe linie 75 Ω i trójnik."""
     lt = q.p["vf"] * 299792.458 / q.p["f"] / 4
-    for zn, nazwa in ((-1, "pozioma"), (1, "pionowa")):
+    for zn, nazwa in ((-1, T("pozioma")), (1, T("pionowa"))):
         r.prostokat(x + zn * 62 - 34, y, 68, 24, "#FFFFFF", CIEMNY, 1)
         r.tekst(x + zn * 62, y + 17, nazwa, 12)
         r.lamana([(x + zn * 62, y + 24), (x + zn * 62, y + 76), (x + zn * 6, y + 76)], ZYLA, 3)
         r.tekst(x + zn * 62 + zn * 6, y + 52, "75 Ω", 12, kotwica="start" if zn > 0 else "end")
     r.kolo(x, y + 76, 7, CIEMNY, CIEMNY)
     r.linia(x, y + 76, x, y + 112, CIEMNY, 4)
-    r.tekst(x, y - 10, f"obie linie po {_l(lt)} mm", 12, SZARY)
-    r.tekst(x + 12, y + 104, "trójnik, dalej 50 Ω", 12, kotwica="start")
+    r.tekst(x, y - 10, T("obie linie po {0} mm").format(_l(lt)), 12, SZARY)
+    r.tekst(x + 12, y + 104, T("trójnik, dalej 50 Ω"), 12, kotwica="start")
 
 
 def _gniazdo(r, q, x, y):
     r.prostokat(x - 26, y, 52, 8, "#E7C65A", CIEMNY, 1)
     r.prostokat(x - 12, y + 8, 24, 20, "#E7C65A", CIEMNY, 1)
-    nazwa = q.gniazdo.nazwa if q.gniazdo else "bez gniazda, kabel do urządzenia"
+    nazwa = T(q.gniazdo.nazwa) if q.gniazdo else T("bez gniazda, kabel do urządzenia")
     r.tekst(x + 36, y + 20, nazwa, 13, kotwica="start", grubo=True)
 
 
@@ -401,19 +402,19 @@ def _rysuj_element(r, q, x, y):
     if klucz in ksztalty:
         naroza = [(x + a, y + c) for a, c in ksztalty[klucz]]
         r.lamana([p1, *naroza, p2], CIEMNY, 5)
-        opis = f"pętla W, razem {_l(q.zasilany.dlugosc)} mm drutu"
+        opis = T("pętla W, razem {0} mm drutu").format(_l(q.zasilany.dlugosc))
         r.tekst(x, y - 38, opis, 14)
     else:
         for zn, p in ((1, p1), (-1, p2)):
             r.lamana([p, (x + zn * 230, y)] + ([(x + zn * 230, y - 34)] if klucz == "moxon" else []), CIEMNY, 5)
         polowa = q.zasilany.dlugosc / 2
-        r.wymiar_poziomy(x + s, x + 230, y - 52, f"ramię {_l(polowa)}")
-        r.wymiar_poziomy(x - 230, x - s, y - 52, f"ramię {_l(polowa)}")
+        r.wymiar_poziomy(x + s, x + 230, y - 52, T("ramię {0}").format(_l(polowa)))
+        r.wymiar_poziomy(x - 230, x - s, y - 52, T("ramię {0}").format(_l(polowa)))
     r.wymiar_poziomy(x - s, x + s, y - 18, _l(q.p["szcz"]))
     for p, nazwa, kolor, kotwica, dx in ((p1, "P1", ZYLA, "start", 8), (p2, "P2", EKRAN, "end", -8)):
         r.kolo(*p, 6, kolor, kolor)
         r.tekst(p[0] + dx, p[1] + 24, nazwa, 15, kolor, kotwica, True)
-    r.tekst(44, 534, "widok od przodu anteny", 12, SZARY, "start")
+    r.tekst(44, 534, T("widok od przodu anteny"), 12, SZARY, "start")
     return p1, p2
 
 
@@ -431,8 +432,8 @@ def _rysuj_osemke(r, q, x, y):
     r.tekst(x, y - s - 14, "P1", 15, ZYLA, grubo=True)
     # Pod ramionami ósemki, bo tuż przy punkcie podpis leżał na drucie.
     r.tekst(x - 14, y + k + 14, "P2", 15, EKRAN, "end", True)
-    r.tekst(44, 534, "widok od przodu, kabel dochodzi od tyłu przez środek blachy", 12, SZARY, "start")
-    r.tekst(44, 140, f"bok {_l(q.w.get('bok', q.w.get('b_1', 0)), 2)} mm", 13, kotwica="start")
+    r.tekst(44, 534, T("widok od przodu, kabel dochodzi od tyłu przez środek blachy"), 12, SZARY, "start")
+    r.tekst(44, 140, T("bok {0} mm").format(_l(q.w.get('bok', q.w.get('b_1', 0)), 2)), 13, kotwica="start")
     return (x, y - s), (x, y + s)
 
 
@@ -440,20 +441,20 @@ def _schemat_gp(r, q, x, y):
     r.linia(x, y - 20, x, y - 160, ZYLA, 6)
     r.kolo(x, y - 20, 6, ZYLA, ZYLA)
     r.tekst(x + 14, y - 24, "P1", 15, ZYLA, "start", True)
-    r.tekst(x + 14, y - 150, f"promiennik {_l(q.w['l_W'] - q.p['szcz_gp'])} mm", 14, kotwica="start")
+    r.tekst(x + 14, y - 150, T("promiennik {0} mm").format(_l(q.w['l_W'] - q.p['szcz_gp'])), 14, kotwica="start")
     r.prostokat(x - 34, y - 6, 68, 10, "#E7C65A", CIEMNY, 1.2)
     for zn in (1, -1):
         r.lamana([(x + zn * 26, y), (x + zn * 150, y + 110)], EKRAN, 5)
         r.kolo(x + zn * 26, y, 5, EKRAN, EKRAN)
-    r.tekst(x + 46, y + 4, "P2, kołnierz i 4 przeciwwagi", 15, EKRAN, "start", True)
-    r.tekst(x + 160, y + 112, f"po {_l(q.w['l_P'] - q.p['r_kolnierza'])} mm", 14, kotwica="start")
+    r.tekst(x + 46, y + 4, T("P2, kołnierz i 4 przeciwwagi"), 15, EKRAN, "start", True)
+    r.tekst(x + 160, y + 112, T("po {0} mm").format(_l(q.w['l_P'] - q.p['r_kolnierza'])), 14, kotwica="start")
     r.prostokat(x - 14, y + 4, 28, 34, "#E7C65A", CIEMNY, 1.2)
-    r.tekst(x + 24, y + 30, f"złącze {q.gniazdo.nazwa.split(',')[0]}", 13, kotwica="start", grubo=True)
+    r.tekst(x + 24, y + 30, T("złącze {0}").format(q.gniazdo.nazwa.split(',')[0]), 13, kotwica="start", grubo=True)
     _kabel(r, x, y + 40, 150, "")
-    r.tekst(x + 26, y + 162, "kabel 50 Ω w rurze", 13, kotwica="start")
+    r.tekst(x + 26, y + 162, T("kabel 50 Ω w rurze"), 13, kotwica="start")
     for i in range(3):
         r.prostokat(x - 17, y + 140 + 13 * i, 34, 10, "#8A929C", CIEMNY, 0.8)
-    r.tekst(x - 26, y + 162, "koraliki ferrytowe", 12, SZARY, "end")
+    r.tekst(x - 26, y + 162, T("koraliki ferrytowe"), 12, SZARY, "end")
 
 
 def _schemat_lpda(r, q, x, y):
@@ -462,7 +463,7 @@ def _schemat_lpda(r, q, x, y):
     r.linia(x1, gora, x2, gora, ZYLA, 6)
     r.linia(x1, dol, x2, dol, EKRAN, 6)
     r.linia(x1, gora, x1, dol, CIEMNY, 5)
-    r.tekst(x1 - 6, y - 44, "mostek", 13, kotwica="start", grubo=True)
+    r.tekst(x1 - 6, y - 44, T("mostek"), 13, kotwica="start", grubo=True)
     r.wymiar_poziomy(x1, x1 + 60, dol + 96, f"{_l(q.w['stub'])}")
     kroki = min(n, 7)
     for i in range(kroki):
@@ -477,8 +478,8 @@ def _schemat_lpda(r, q, x, y):
     r.tekst(x2 + 12, gora + 4, "P1", 15, ZYLA, "start", True)
     r.tekst(x2 + 12, dol + 6, "P2", 15, EKRAN, "start", True)
     r.lamana([(x2 + 2, dol - 4), (x2 + 2, gora + 4)], ZYLA, 2.5)
-    r.tekst(x, 146, f"przód anteny z prawej; Z0 linii {_l(q.w['Z0'])} Ω, odstęp osi rurek {_l(q.rodzina.odstep_rurek(q.p, q.w), 2)} mm", 13, SZARY)
-    r.tekst(x, 512, "kabel biegnie w dolnej rurce: ekran do P2, żyła do P1 dopiero z przodu", 13)
+    r.tekst(x, 146, T("przód anteny z prawej; Z0 linii {0} Ω, odstęp osi rurek {1} mm").format(_l(q.w['Z0']), _l(q.rodzina.odstep_rurek(q.p, q.w), 2)), 13, SZARY)
+    r.tekst(x, 512, T("kabel biegnie w dolnej rurce: ekran do P2, żyła do P1 dopiero z przodu"), 13)
 
 
 # --- Elementy ------------------------------------------------------------
@@ -488,7 +489,7 @@ def elementy(q, program=""):
     rzad, zgiete = 74, [e for e in lista if e.giecia]
     proste = [e for e in lista if not e.giecia]
     wys = 130 + rzad * len(proste) + 270 * len(zgiete) + 40
-    r = Arkusz(1400, max(wys, 420), *_naglowek(q, "elementy do ucięcia i zgięcia"), program)
+    r = Arkusz(1400, max(wys, 420), *_naglowek(q, T("elementy do ucięcia i zgięcia")), program)
     y, najdluzszy = 120, max((e.dlugosc for e in proste), default=1)
     for i, e in enumerate(proste):
         _pret(r, e, y + 20, 900 * e.dlugosc / najdluzszy, BARWY[i % len(BARWY)])
@@ -496,7 +497,7 @@ def elementy(q, program=""):
     for i, e in enumerate(zgiete):
         _zgiety(r, e, y, BARWY[(i + len(proste)) % len(BARWY)])
         y += 270
-    r.tekst(40, r.h - 28, "Długości w osi drutu, bez zapasu na lutowanie. Zapas dobierz do skali anteny i usuń nadmiar przy P1/P2. Skontroluj promień gięcia.", 13, SZARY, "start")
+    r.tekst(40, r.h - 28, T("Długości w osi drutu, bez zapasu na lutowanie. Zapas dobierz do skali anteny i usuń nadmiar przy P1/P2. Skontroluj promień gięcia."), 13, SZARY, "start")
     return r.svg()
 
 
@@ -505,7 +506,7 @@ def _pret(r, e, y, dlugosc, kolor):
     r.tekst(1370, y + 5, f"{e.sztuk} × {_l(e.dlugosc)} mm", 18, kotwica="end", grubo=True)
     r.linia(110, y, 110 + dlugosc, y, kolor, 7)
     r.wymiar_poziomy(110, 110 + dlugosc, y + 24, f"{_l(e.dlugosc)}")
-    r.tekst(110, y - 12, f"{e.nazwa}, Ø {e.srednica:g} mm".replace(".", ","), 13, SZARY, "start")
+    r.tekst(110, y - 12, f"{Tn(e.nazwa)}, Ø {e.srednica:g} mm".replace(".", znak()), 13, SZARY, "start")
 
 
 def _zgiety(r, e, y, kolor):
@@ -514,10 +515,10 @@ def _zgiety(r, e, y, kolor):
     skala = min(330 / max(max(xs) - min(xs), 1e-6), 190 / max(max(ys) - min(ys), 1e-6))
     sx, sy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
     na = [(230 + (a - sx) * skala, y + 128 - (c - sy) * skala) for a, c in e.punkty]
-    r.tekst(40, y + 14, f"{e.znak}: {e.nazwa}, Ø {e.srednica:g} mm".replace(".", ","), 16, kolor, "start", True)
+    r.tekst(40, y + 14, f"{e.znak}: {Tn(e.nazwa)}, Ø {e.srednica:g} mm".replace(".", znak()), 16, kolor, "start", True)
     r.lamana(na, kolor, 4)
     if e.os_3d and max(p[0] for p in e.os_3d)-min(p[0] for p in e.os_3d)>1e-6:
-        r.tekst(40, y + 253, f"Rzut YZ; odchylenia X od płaszczyzny: ±{_l((max(p[0] for p in e.os_3d)-min(p[0] for p in e.os_3d))/2)} mm. Cięcie liczone w 3D.", 13, SZARY, "start")
+        r.tekst(40, y + 253, T("Rzut YZ; odchylenia X od płaszczyzny: ±{0} mm. Cięcie liczone w 3D.").format(_l((max(p[0] for p in e.os_3d)-min(p[0] for p in e.os_3d))/2)), 13, SZARY, "start")
     r.kolo(*na[0], 5, "#FFFFFF", kolor, 2)
     opisane = set()
     for (a, c), dl in zip(zip(na, na[1:]), e.odcinki):
@@ -526,7 +527,7 @@ def _zgiety(r, e, y, kolor):
             opisane.add(klucz)
             r.tekst((a[0] + c[0]) / 2 + 8, (a[1] + c[1]) / 2 - 7, _l(dl), 13, kotwica="start")
     x0, dlugosc, yp = 470, 860, y + 110
-    r.tekst(x0, yp - 40, f"{e.sztuk} × {_l(e.dlugosc)} mm, wyprostowany", 17, kotwica="start", grubo=True)
+    r.tekst(x0, yp - 40, T("{0} × {1} mm, wyprostowany").format(e.sztuk, _l(e.dlugosc)), 17, kotwica="start", grubo=True)
     r.linia(x0, yp, x0 + dlugosc, yp, kolor, 6)
     for n, (s, kat) in enumerate(e.giecia):
         x = x0 + dlugosc * s / e.dlugosc
@@ -534,14 +535,14 @@ def _zgiety(r, e, y, kolor):
         nizej = 20 * (n % 2) if dlugosc / max(len(e.giecia), 1) < 62 else 0
         r.tekst(x, yp + 28 + nizej, _l(s), 12.5)
     katy = sorted({round(k) for _, k in e.giecia})
-    r.tekst(x0, yp + 78, f"Znaki gięć od początku drutu. Kąt odgięcia: {', '.join(f'{k}°' for k in katy)}. Kółko na kształcie to początek"
-            + (" i koniec drutu." if e.zamkniety else "."), 13, SZARY, "start")
+    r.tekst(x0, yp + 78, T("Znaki gięć od początku drutu. Kąt odgięcia: {0}. Kółko na kształcie to początek").format(', '.join(f'{k}°' for k in katy))
+            + (T(" i koniec drutu.") if e.zamkniety else "."), 13, SZARY, "start")
 
 
 # --- Złącze --------------------------------------------------------------
 
 def zlacze(q, program=""):
-    r = Arkusz(1400, 820, *_naglowek(q, "gdzie siedzi złącze"), program)
+    r = Arkusz(1400, 820, *_naglowek(q, T("gdzie siedzi złącze")), program)
     kierunek = widok.IZOMETRIA if q.rodzina.KLUCZ == "gp" else widok.Z_TYLU
     czesci = [c for c in q.czesci if not c.nazwa.startswith(("Maszt", "Nakładka masztu", "Wspornik masztu", "Śruba M4"))] if q.rodzina.MIEJSCA == ("blacha",) else q.czesci
     numery = [i for i, c in enumerate(czesci) if c.rodzaj == "zlacze"]
@@ -550,10 +551,10 @@ def zlacze(q, program=""):
     for i in numery:
         if i in o.widoczne:
             x, y = o.widoczne[i]
-            r.etykieta(30 + x / 2, 100 + y / 2, 30 + x / 2 + (70 if x < 800 else -70), max(130, 100 + y / 2 - 70), "złącze", ZYLA)
-    r.tekst(30, 782, "Widok od tyłu anteny." if q.rodzina.KLUCZ != "gp" else "Złącze siedzi pod promiennikiem, w głowicy.", 13, SZARY, "start")
+            r.etykieta(30 + x / 2, 100 + y / 2, 30 + x / 2 + (70 if x < 800 else -70), max(130, 100 + y / 2 - 70), T("złącze"), ZYLA)
+    r.tekst(30, 782, T("Widok od tyłu anteny.") if q.rodzina.KLUCZ != "gp" else T("Złącze siedzi pod promiennikiem, w głowicy."), 13, SZARY, "start")
     if not q.gniazdo:
-        r.akapit(880, 140, "Wybrano „Bez gniazda”: kabel wychodzi z anteny, a wtyk zakładasz na jego końcu.", 480, 16)
+        r.akapit(880, 140, T("Wybrano „Bez gniazda”: kabel wychodzi z anteny, a wtyk zakładasz na jego końcu."), 480, 16)
         return r.svg()
     _otwory(r, q.gniazdo, 880, 110)
     return r.svg()
@@ -564,7 +565,7 @@ def karta_gniazda(g):
     from .bryly import Czesc, bryla_gniazda
     r = Plansza(760, 300)
     czesci = [Czesc(g.nazwa, bryla_gniazda(g, 0.0, plyta=4.0), "zlacze", "")]
-    for x, kierunek, opis in ((0, widok.Z_TYLU, "strona wtyku"), (240, widok.IZOMETRIA, "strona lutowania")):
+    for x, kierunek, opis in ((0, widok.Z_TYLU, T("strona wtyku")), (240, widok.IZOMETRIA, T("strona lutowania"))):
         r.obraz(widok.narysuj(czesci, kierunek, 440, 440), x + 10, 10)
         r.tekst(x + 120, 280, opis, 17, SZARY)
     _obrys_otworow(r, g, 620, 128, 170)
@@ -572,11 +573,11 @@ def karta_gniazda(g):
 
 
 def _otwory(r, g, x, y):
-    r.tekst(x, y, g.nazwa, 18, kotwica="start", grubo=True)
+    r.tekst(x, y, T(g.nazwa), 18, kotwica="start", grubo=True)
     y = _obrys_otworow(r, g, x + 230, y + 180, 280) + 66
-    otwor = f"Otwór na korpus: Ø {_l(g.przepust)} mm" + (f", ścięty na płasko do {_l(g.na_plasko)} mm" if g.na_plasko else "")
-    dane = [otwor, *([f"Otwory na wkręty: Ø {_l(g.otwor)} mm, {len(g.miejsca)} szt."] if g.miejsca else [f"Nakrętka: klucz ok. {_l(g.klucz_nakretki)} mm"]),
-            f"Miejsce na wtyk: Ø {_l(g.wtyk[0])} × {g.wtyk[1]:.0f} mm", g.zrodlo, "Wymiary gniazd różnią się między producentami. Zmierz swoje przed drukiem."]
+    otwor = T("Otwór na korpus: Ø {0} mm").format(_l(g.przepust)) + (T(", ścięty na płasko do {0} mm").format(_l(g.na_plasko)) if g.na_plasko else "")
+    dane = [otwor, *([T("Otwory na wkręty: Ø {0} mm, {1} szt.").format(_l(g.otwor), len(g.miejsca))] if g.miejsca else [T("Nakrętka: klucz ok. {0} mm").format(_l(g.klucz_nakretki))]),
+            T("Miejsce na wtyk: Ø {0} × {1:.0f} mm").format(_l(g.wtyk[0]), g.wtyk[1]), g.zrodlo, T("Wymiary gniazd różnią się między producentami. Zmierz swoje przed drukiem.")]
     for zdanie in dane:
         y = r.akapit(x, y, zdanie, 480, 14) + 5
 
@@ -597,7 +598,7 @@ def _obrys_otworow(r, g, sx, sy, bok):
     dol = sy + max(g.kolnierz[1], g.przepust, g.klucz_nakretki) / 2 * s + 30
     if g.rozstaw[0]:
         r.wymiar_poziomy(sx - g.rozstaw[0] / 2 * s, sx + g.rozstaw[0] / 2 * s, dol, _l(g.rozstaw[0], 2))
-        r.wymiar_poziomy(sx - g.kolnierz[0] / 2 * s, sx + g.kolnierz[0] / 2 * s, dol + 30, f"kołnierz {_l(g.kolnierz[0], 2)}")
+        r.wymiar_poziomy(sx - g.kolnierz[0] / 2 * s, sx + g.kolnierz[0] / 2 * s, dol + 30, T("kołnierz {0}").format(_l(g.kolnierz[0], 2)))
     elif g.rozstaw[1]:
         r.wymiar_pionowy(sx + g.obrys / 2 * s, sy - g.rozstaw[1] / 2 * s, sy + g.rozstaw[1] / 2 * s, _l(g.rozstaw[1], 2))
     return dol
@@ -616,10 +617,10 @@ def szablon_blachy(q):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{by + 10:.2f}mm" height="{bz + 18:.2f}mm" viewBox="{-by / 2 - 5:.2f} {-bz / 2 - 5:.2f} {by + 10:.2f} {bz + 18:.2f}">'
             f'<rect x="{-by / 2:.3f}" y="{-bz / 2:.3f}" width="{by:.3f}" height="{bz:.3f}" fill="none" stroke="#000" stroke-width="0.25"/>{kola}'
             f'<path d="M-10 {bz / 2 + 5:.1f}h20" stroke="#000" stroke-width="0.4"/>'
-            f'<text x="0" y="{bz / 2 + 10:.1f}" font-size="3.5" text-anchor="middle">20 mm: sprawdź linijką. Widok od przodu.</text></svg>\n')
+            f'<text x="0" y="{bz / 2 + 10:.1f}" font-size="3.5" text-anchor="middle">{T("20 mm: sprawdź linijką")}. {T("Widok od przodu")}.</text></svg>\n')
 
 
-RYSUNKI = (("zlozenie", "Złożenie", zlozenie), ("zasilanie", "Zasilanie", zasilanie), ("elementy", "Elementy", elementy), ("zlacze", "Złącze", zlacze))
+RYSUNKI = (("zlozenie", T("Złożenie"), zlozenie), ("zasilanie", T("Zasilanie"), zasilanie), ("elementy", T("Elementy"), elementy), ("zlacze", T("Złącze"), zlacze))
 
 
 def wszystkie(q, program=""):

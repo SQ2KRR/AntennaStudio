@@ -1,4 +1,5 @@
 """Wspólna droga każdej konstrukcji: teoria → wymiary → symulacja → strojenie → wynik."""
+from qfh_studio.jezyk import T
 
 from dataclasses import replace
 from math import cos, nan, pi, sin
@@ -196,8 +197,8 @@ def linia_cwiercfalowa(p, d, r):
     if not d.zt:
         return []
     zrodlo = "dk7zb" if d.kable == 2 else "linia"
-    return [Wzor("Zt", "potrzebna impedancja linii λ/4", "Zt = √(Z0 · R)", f"√(50 · {r:.1f})", (rf.KABEL * r) ** 0.5, "Ω", zrodlo),
-            Wzor("lt", "długość ekranowanej części linii", "lt = VF · λ / 4", f"{p['vf']:g} · {fala(p['f']):.1f} / 4",
+    return [Wzor("Zt", T("potrzebna impedancja linii λ/4"), "Zt = √(Z0 · R)", f"√(50 · {r:.1f})", (rf.KABEL * r) ** 0.5, "Ω", zrodlo),
+            Wzor("lt", T("długość ekranowanej części linii"), "lt = VF · λ / 4", f"{p['vf']:g} · {fala(p['f']):.1f} / 4",
                  p["vf"] * fala(p["f"]) / 4, "mm", "linia")]
 
 

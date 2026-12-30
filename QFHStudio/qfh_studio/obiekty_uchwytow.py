@@ -1,4 +1,5 @@
 """Uchwyty SMA i kanały na przewód jako obiekty parametryczne: można je zmienić po utworzeniu i zapisać w FCStd."""
+from qfh_studio.jezyk import T
 
 from dataclasses import replace
 
@@ -7,17 +8,17 @@ import Part
 
 from . import geometria_uchwytow as geo, obiekty, uchwyty as uch
 
-UCHWYT = obiekty._tabela(uch.Uchwyt, "U", "Uchwyt SMA")
-KANAL = obiekty._tabela(uch.Kanal, "T", "Kanał na przewód")
-NAZWY = {"uchwyt": "Korpus uchwytu", "pokrywa": "Pokrywa uchwytu", "zawleczka": "Zawleczka", "proba": "Próbka pasowania SMA",
-         "zlacze": "Złącze (podgląd)", "kanal": "Korpus kanału", "pokrywa_kanalu": "Pokrywa kanału", "przewod": "Przewód (podgląd)"}
+UCHWYT = obiekty._tabela(uch.Uchwyt, "U", T("Uchwyt SMA"))
+KANAL = obiekty._tabela(uch.Kanal, "T", T("Kanał na przewód"))
+NAZWY = {"uchwyt": T("Korpus uchwytu"), "pokrywa": T("Pokrywa uchwytu"), "zawleczka": T("Zawleczka"), "proba": T("Próbka pasowania SMA"),
+         "zlacze": T("Złącze (podgląd)"), "kanal": T("Korpus kanału"), "pokrywa_kanalu": T("Pokrywa kanału"), "przewod": T("Przewód (podgląd)")}
 X = App.Vector(1, 0, 0)
 
 
 class ProjektUchwytu:
     def __init__(self, obiekt, kanal):
-        obiekt.addProperty("App::PropertyPlacement", "Polozenie", "Położenie", "z = 0 to spód podstawy")
-        obiekt.addProperty("App::PropertyLinkList", "Przeszkody", "Położenie", "Bryły omijane przez automatyczną trasę")
+        obiekt.addProperty("App::PropertyPlacement", "Polozenie", "Położenie", T("z = 0 to spód podstawy"))
+        obiekt.addProperty("App::PropertyLinkList", "Przeszkody", "Położenie", T("Bryły omijane przez automatyczną trasę"))
         for nazwa, (pole, typ, grupa, opis) in (KANAL if kanal else UCHWYT).items():
             obiekty._dodaj(obiekt, typ, nazwa, grupa, opis, getattr(uch.Kanal() if kanal else uch.Uchwyt(), pole))
         obiekt.Proxy = self
@@ -63,7 +64,7 @@ def ksztalt(projekt, rodzaj, *_):
 
 def etykieta(projekt, rodzaj, numer, segment):
     if rodzaj == "zlacze" and projekt.URpSma:
-        return "Złącze RP-SMA (podgląd)"
+        return T("Złącze RP-SMA (podgląd)")
     return NAZWY[rodzaj]
 
 
@@ -106,10 +107,10 @@ def buduj(dane, polozenie=None, projekt=None, przeszkody=()):
     else:
         dane, uwagi = uch.sprawdz(dane)
     dokument = projekt.Document if projekt else (App.ActiveDocument or App.newDocument("Uchwyty"))
-    dokument.openTransaction("Kanał na przewód" if kanal else "Uchwyt SMA")
+    dokument.openTransaction(T("Kanał na przewód") if kanal else T("Uchwyt SMA"))
     if projekt is None:
         projekt = dokument.addObject("App::FeaturePython", "KanalPrzewodu" if kanal else "UchwytSMA")
-        projekt.Label = "Kanał na przewód" if kanal else "Uchwyt SMA"
+        projekt.Label = T("Kanał na przewód") if kanal else T("Uchwyt SMA")
         ProjektUchwytu(projekt, kanal)
         if App.GuiUp:
             WidokUchwytu(projekt.ViewObject)
@@ -125,7 +126,7 @@ def buduj(dane, polozenie=None, projekt=None, przeszkody=()):
 
 def _z_automatyczna_trasa(k, punkty, polozenie, przeszkody):
     if k.przekroj != uch.RURKA and not przeszkody:
-        raise ValueError("Zaznacz bryły, które trasa ma ominąć.")
+        raise ValueError(T("Zaznacz bryły, które trasa ma ominąć."))
     ksztalty = []
     for obiekt in przeszkody:
         ksztalt_obiektu = Part.getShape(obiekt)
@@ -144,7 +145,7 @@ def kolizje(projekt, inne):
                 continue
             wspolne = obiekty.ksztalt_czesci(czesc).common(przeszkoda).Volume
             if wspolne > 0.5:
-                uwagi.append(f"{czesc.Label} wchodzi w {obiekt.Label} ({wspolne:.0f} mm³).")
+                uwagi.append(T("{0} wchodzi w {1} ({2:.0f} mm³).").format(czesc.Label, obiekt.Label, wspolne))
     return uwagi
 
 
@@ -152,13 +153,13 @@ def polacz(projekt, obiekt):
     """Uchwyt jako część wskazanej bryły: zależny obiekt Part::Fuse, więc zmiana uchwytu dalej działa."""
     glowna = next(c for c in obiekty.czesci(projekt) if c.Rodzaj in ("uchwyt", "kanal"))
     dokument = projekt.Document
-    dokument.openTransaction("Połączenie uchwytu")
+    dokument.openTransaction(T("Połączenie uchwytu"))
     suma = dokument.addObject("Part::Fuse", "BrylaZUchwytem")
-    suma.Label = f"{obiekt.Label} z uchwytem"
+    suma.Label = T("{0} z uchwytem").format(obiekt.Label)
     suma.Base, suma.Tool, suma.Refine = obiekt, glowna, True
     dokument.recompute()
     if "Invalid" in suma.State or len(suma.Shape.Solids) != len(Part.getShape(obiekt).Solids):
         dokument.abortTransaction()
-        raise ValueError("Uchwyt nie dotyka tej bryły. Ustaw go na jej ścianie.")
+        raise ValueError(T("Uchwyt nie dotyka tej bryły. Ustaw go na jej ścianie."))
     dokument.commitTransaction()
     return suma

@@ -1,3 +1,12 @@
+# Raport 7.3 — 30 grudnia 2026
+
+FreeCAD 26.3, Linux. Wyniki radiowe to dalej symulacja, a obudowy w tej wersji nikt nie wydrukował.
+
+- Testy jednostkowe po polsku: 17 z 17 plików zaliczonych.
+- Bryły stacji BS: wymiary 188/188, stacja 80/80, osłony, wsuwanie, półki, maszt i przewody bez błędów. Próby masztu i przewodów wykrywają błędy geometrii z 7.2.
+- Sanki NodeMCU: płytka 48,3 × 25,6 mm ma 0,2 mm luzu z każdej strony, a przesunięta o 0,25 mm trafia w ogranicznik.
+- Okna po angielsku i rosyjsku: cały katalog anten, osiem zbudowanych anten z dokumentacją, edytory QFH, Wi-Fi, uchwytów i rury. Polskie zostały tylko nazwy własne, tytuły książek i nagłówki kolumn w plikach CSV.
+
 # Raport 7.2 — 30 grudnia 2026
 
 - Zmieniono tylko sposób instalacji i import Qt. Obliczenia i geometria są takie same jak w 7.1.

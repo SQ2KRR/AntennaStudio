@@ -1,4 +1,5 @@
 """Pasma i rejestr modułów użytkownika. Skanowanie czyta tylko dane, nigdy kod."""
+from qfh_studio.jezyk import T
 
 import json
 import re
@@ -43,31 +44,37 @@ def wczytaj(folder):
     """Sprawdzony manifest jednego modułu. Kod modułu uruchamia dopiero budowa modelu."""
     m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if m.get("silnik") in KONSTRUKCJE:
-        raise ValueError("ta konstrukcja jest od wersji 2.0 w programie, z teorią i zasilaniem; własne ustawienia zapisz jako zestaw")
+        raise ValueError(T("ta konstrukcja jest od wersji 2.0 w programie, z teorią i zasilaniem; własne ustawienia zapisz jako zestaw"))
     _sprawdz_opis(m, folder)
     for klucz, opis_pola in m["pola"].items():
         _sprawdz_pole(klucz, *opis_pola)
     _sprawdz_zgodnosc_z_wzorem(m, folder)
     m["folder"] = folder
-    return m
+    return _w_jezyku(m)
+
+
+def _w_jezyku(m):
+    """Moduły wbudowane mają opisy po polsku; cudzy moduł bez tłumaczenia pokazuje swój oryginał."""
+    pola = {klucz: [T(x) if n in (0, 5) else x for n, x in enumerate(p)] for klucz, p in m["pola"].items()}
+    return {**m, **{k: T(m[k]) for k in ("nazwa", "zrodlo", "zasilanie")}, "pola": pola}
 
 
 def _sprawdz_opis(m, folder):
     if m["api"] != 1 or m["silnik"] not in SILNIKI or not re.fullmatch("[a-z][a-z0-9_]{1,48}", m["id"]):
-        raise ValueError("Niezgodny identyfikator, silnik lub API")
+        raise ValueError(T("Niezgodny identyfikator, silnik lub API"))
     for klucz in ("nazwa", "wersja", "zrodlo", "zasilanie"):
         if not isinstance(m[klucz], str) or not m[klucz].strip():
-            raise ValueError(f"Puste pole {klucz}")
+            raise ValueError(T("Puste pole {0}").format(klucz))
     if m["silnik"] == "python" and not (folder / "model.py").is_file():
-        raise ValueError("Brak model.py")
+        raise ValueError(T("Brak model.py"))
 
 
 def _sprawdz_pole(klucz, opis, jednostka, od, do, domyslna, podpowiedz):
     if klucz in ZASTRZEZONE:
-        raise ValueError(f"Pole zastrzeżone {klucz}")
+        raise ValueError(T("Pole zastrzeżone {0}").format(klucz))
     napisy = klucz.isidentifier() and klucz.isascii() and all(isinstance(x, str) for x in (opis, jednostka, podpowiedz)) and podpowiedz
     if not (napisy and all(isfinite(x) for x in (od, do, domyslna)) and od <= domyslna <= do):
-        raise ValueError(f"Błąd pola {klucz}")
+        raise ValueError(T("Błąd pola {0}").format(klucz))
 
 
 def _sprawdz_zgodnosc_z_wzorem(m, folder):
@@ -78,7 +85,7 @@ def _sprawdz_zgodnosc_z_wzorem(m, folder):
     for klucz, (_, jednostka, od, do, *_) in json.loads(wzorce[0].read_text(encoding="utf-8"))["pola"].items():
         pole = m["pola"].get(klucz)
         if not pole or pole[1] != jednostka or pole[2] < od or pole[3] > do:
-            raise ValueError(f"Brak lub niezgodny zakres pola {klucz}")
+            raise ValueError(T("Brak lub niezgodny zakres pola {0}").format(klucz))
 
 
 def pola(m):
@@ -86,7 +93,7 @@ def pola(m):
     lista = []
     for klucz, (opis, jednostka, od, do, domyslna, podpowiedz) in m["pola"].items():
         przelacznik = jednostka == "szt." and do == 1
-        lista.append(Pole(klucz, opis, bool(domyslna) if przelacznik else domyslna, podpowiedz, "tak" if przelacznik else jednostka, od, do, "Wymiary"))
+        lista.append(Pole(klucz, opis, bool(domyslna) if przelacznik else domyslna, podpowiedz, "tak" if przelacznik else jednostka, od, do, T("Wymiary")))
     return tuple(lista)
 
 
@@ -103,7 +110,7 @@ def katalog(dom):
                         # Moduł wcześniej doinstalowany przez użytkownika wszedł do pakietu.
                         # Nie usuwamy jego kopii i nie zgłaszamy fałszywego konfliktu.
                         continue
-                    raise ValueError("Powtórzony identyfikator — pozostawiono pierwszą wersję; kopia na dysku bez zmian")
+                    raise ValueError(T("Powtórzony identyfikator — pozostawiono pierwszą wersję; kopia na dysku bez zmian"))
                 wyniki[m["id"]] = m
             except Exception as blad:
                 bledy.append(f"{plik.parent.name}: {blad}")
@@ -130,7 +137,7 @@ def instaluj(plik, dom, zezwol=False):
         _sprawdz_kod(m, folder, zezwol)
         zajety = katalog(dom)[0].get(m["id"])
         if zajety and zajety["folder"] != baza / m["id"]:
-            raise ValueError("Identyfikator zajęty przez inny moduł")
+            raise ValueError(T("Identyfikator zajęty przez inny moduł"))
         _podstaw(folder, baza / m["id"], Path(roboczy) / "stary")
     return baza / m["id"]
 
@@ -139,10 +146,10 @@ def _rozpakuj(plik, folder):
     folder.mkdir()
     with zipfile.ZipFile(plik) as z:
         if sum(i.file_size for i in z.infolist()) > NAJWIEKSZY_MODUL:
-            raise ValueError("Przekroczono limit 2 MB")
+            raise ValueError(T("Przekroczono limit 2 MB"))
         for nazwa in z.namelist():
             if nazwa not in PLIKI_MODULU:
-                raise ValueError(f"Nieobsługiwany plik {nazwa}")
+                raise ValueError(T("Nieobsługiwany plik {0}").format(nazwa))
             (folder / nazwa).write_bytes(z.read(nazwa))
 
 
@@ -150,7 +157,7 @@ def _sprawdz_kod(m, folder, zezwol):
     if m["silnik"] != "python":
         return
     if not zezwol:
-        raise PermissionError("Kod Python uzyska uprawnienia FreeCAD. Ufasz autorowi i chcesz zainstalować moduł?")
+        raise PermissionError(T("Kod Python uzyska uprawnienia FreeCAD. Ufasz autorowi i chcesz zainstalować moduł?"))
     compile((folder / "model.py").read_bytes(), "model.py", "exec")
 
 

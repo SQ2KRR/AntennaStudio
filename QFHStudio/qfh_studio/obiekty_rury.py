@@ -1,4 +1,5 @@
 """Stacja w obudowie rurowej: rura z sankami i siodłem oraz dwie anteny QFH ustawione na jej końcach."""
+from qfh_studio.jezyk import T
 
 import os
 from dataclasses import replace
@@ -9,10 +10,10 @@ import Part
 from . import geometria_rury as geo, mechanika as mech, obiekty, obliczenia as obl, rura as rr
 
 X = App.Vector(1, 0, 0)
-WLASCIWOSCI = obiekty._tabela(rr.Rura, "R", "Obudowa rurowa")
+WLASCIWOSCI = obiekty._tabela(rr.Rura, "R", T("Obudowa rurowa"))
 GORA, DOL = "AntenaGorna", "AntenaDolna"
-NAZWY = {"rura": "Rura", "sanki_esp": "Sanki pod NodeMCU", "sanki_gnss": "Sanki pod odbiornik GNSS", "siodlo": "Siodło na maszt",
-         "probka_rury": "Próbka gwintu dławika i wkręta", "elektronika": "Płytki (podgląd)"}
+NAZWY = {"rura": T("Rura"), "sanki_esp": T("Sanki pod NodeMCU"), "sanki_gnss": T("Sanki pod odbiornik GNSS"), "siodlo": T("Siodło na maszt"),
+         "probka_rury": T("Próbka gwintu dławika i wkręta"), "elektronika": T("Płytki (podgląd)")}
 
 
 # --- Gotowe anteny -------------------------------------------------------
@@ -48,8 +49,8 @@ class ProjektRury:
     def __init__(self, obiekt):
         for nazwa, (pole, typ, grupa, opis) in WLASCIWOSCI.items():
             obiekty._dodaj(obiekt, typ, nazwa, grupa, opis, getattr(rr.Rura(), pole))
-        obiekt.addProperty("App::PropertyLink", GORA, "Anteny", "Brak = głowica z gniazdem G 1/2")
-        obiekt.addProperty("App::PropertyLink", DOL, "Anteny", "Brak = głowica z gniazdem G 1/2")
+        obiekt.addProperty("App::PropertyLink", GORA, T("Anteny"), T("Brak = głowica z gniazdem G 1/2"))
+        obiekt.addProperty("App::PropertyLink", DOL, T("Anteny"), T("Brak = głowica z gniazdem G 1/2"))
         obiekt.Proxy = self
 
     def execute(self, obiekt):
@@ -109,9 +110,9 @@ def _miejsce(r, styk, dolna):
 
 def etykieta(projekt, rodzaj, numer, segment):
     if rodzaj == "uszczelka_rury":
-        return "Uszczelka TPU rury, " + ("dolna" if numer else "górna")
+        return T("Uszczelka TPU rury, ") + (T("dolna") if numer else T("górna"))
     if rodzaj == "glowica_zlacza":
-        return "Głowica z gniazdem G 1/2, " + ("dolna" if numer else "górna")
+        return T("Głowica z gniazdem G 1/2, ") + (T("dolna") if numer else T("górna"))
     return NAZWY[rodzaj]
 
 
@@ -142,15 +143,15 @@ def buduj(r, gorna=None, dolna=None, projekt=None):
     """`gorna`, `dolna`: projekty anten albo None, czyli głowica z gniazdem Złącza Studio. Zwraca (projekt, uwagi)."""
     r, uwagi = rr.sprawdz(r)
     if gorna is not None and gorna == dolna:
-        raise ValueError("Na oba końce rury potrzebne są dwa osobne projekty anten.")
+        raise ValueError(T("Na oba końce rury potrzebne są dwa osobne projekty anten."))
     for antena, odwrocona in ((gorna, False), (dolna, True)):
         if antena:
             uwagi += _sprawdz_antene(antena, r, odwrocona)
     dokument = projekt.Document if projekt else (App.ActiveDocument or App.newDocument("Stacja_BS"))
-    dokument.openTransaction("Obudowa rurowa")
+    dokument.openTransaction(T("Obudowa rurowa"))
     if projekt is None:
         projekt = dokument.addObject("App::FeaturePython", "ObudowaRurowa")
-        projekt.Label = "Stacja BS w rurze"
+        projekt.Label = T("Stacja BS w rurze")
         ProjektRury(projekt)
         if App.GuiUp:
             WidokRury(projekt.ViewObject)
@@ -170,7 +171,7 @@ def buduj(r, gorna=None, dolna=None, projekt=None):
 def _sprawdz_antene(antena, r, odwrocona):
     """Błąd ma wyjść, zanim cokolwiek zmienimy w dokumencie."""
     if not nadaje_sie(antena):
-        raise ValueError(f"{antena.Label}: na końcu rury staje antena QFH. Inne przykręć do głowicy z gniazdem G 1/2.")
+        raise ValueError(T("{0}: na końcu rury staje antena QFH. Inne przykręć do głowicy z gniazdem G 1/2.").format(antena.Label))
     m = mechanika_glowicy(obiekty.odczytaj_mechanike(antena), r.koniec, odwrocona)
     return obiekty.przygotuj(obiekty.odczytaj(antena), m)[2]
 
@@ -188,7 +189,7 @@ def _zwolnij(projekt, zostaja):
 
 def _zaloz_glowice(antena, r, odwrocona):
     if "Miejsce" not in antena.PropertiesList:
-        antena.addProperty("App::PropertyPlacement", "Miejsce", "Położenie", "Ustawia obudowa rurowa")
+        antena.addProperty("App::PropertyPlacement", "Miejsce", "Położenie", T("Ustawia obudowa rurowa"))
     m = mechanika_glowicy(obiekty.odczytaj_mechanike(antena), r.koniec, odwrocona)
     p = obiekty.odczytaj(antena)
     obiekty.zapisz(antena, p, m, obiekty.odczytaj_swobode(antena))

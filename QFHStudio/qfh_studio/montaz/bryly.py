@@ -1,4 +1,5 @@
 """Bryły obu stron złącza w układzie z `definicja`: z = 0 to płaszczyzna styku, +z w stronę anteny."""
+from qfh_studio.jezyk import T
 
 from math import cos, radians, sin
 
@@ -28,7 +29,7 @@ def zloz(dodaj, odejmij=()):
     prostsza = bryla.copy().removeSplitter()
     bryla = prostsza if prostsza.isValid() else bryla
     if len(bryla.Solids) != 1 or not bryla.isValid():
-        raise RuntimeError("OpenCASCADE nie skleił tej części. Zmień lekko jej wymiary.")
+        raise RuntimeError(T("OpenCASCADE nie skleił tej części. Zmień lekko jej wymiary."))
     return bryla.Solids[0]
 
 
@@ -60,7 +61,7 @@ def strona_anteny(z):
     """([dodaj], [odejmij]): kołnierz od z = 0 w górę i to, co wchodzi w obudowę."""
     d.sprawdzone(z)
     if z.rodzaj == d.OBEJMA:
-        raise d.BladDefinicji("Obejmę po stronie anteny buduje podstawa anteny.")
+        raise d.BladDefinicji(T("Obejmę po stronie anteny buduje podstawa anteny."))
     r_kanalu, gora = z.kanal / 2, z.grubosc_kolnierza
     dodaj = [walec(z.promien_kolnierza, 0, gora)]
     odejmij = [walec(r_kanalu, -z.dlugosc_trzpienia - 1, gora + 1)]
@@ -174,15 +175,14 @@ def probka_pary(z):
 def przejsciowka(gorne, dolne):
     """Wymienny adapter: od góry gniazdo jednego złącza, od dołu strona anteny drugiego."""
     if gorne.rodzaj == d.GWINT and gorne.montaz == d.NAKRETKA:
-        raise d.BladDefinicji("Górna strona adaptera musi mieć gwint w ściance: do nakrętki nie byłoby dostępu.")
+        raise d.BladDefinicji(T("Górna strona adaptera musi mieć gwint w ściance: do nakrętki nie byłoby dostępu."))
     wysokosc = gorne.glebokosc_obudowy + 2
     r = max(gorne.promien_kolnierza, dolne.promien_kolnierza)
     if dolne.katy_wkretow:
         # Korpus zwęża się, żeby łby dolnych wkrętów i śrubokręt miały miejsce.
         r = min(r, dolne.promien_wkretow - d.WKRETY[dolne.wkret][2] / 2 - 1)
         if r < gorne.promien_kolnierza:
-            raise d.BladDefinicji(f"Dolny rozstaw wkrętów musi wynosić co najmniej "
-                                  f"{d.najmniejszy_rozstaw(dolne, gorne.promien_kolnierza):.0f} mm, żeby zmieścić gniazdo.")
+            raise d.BladDefinicji(T("Dolny rozstaw wkrętów musi wynosić co najmniej {0:.0f} mm, żeby zmieścić gniazdo.").format(d.najmniejszy_rozstaw(dolne, gorne.promien_kolnierza)))
     dodaj_g, odejmij_g = strona_obudowy(gorne)
     przesuniecie = App.Vector(0, 0, dolne.grubosc_kolnierza + wysokosc)
     for bryla in dodaj_g + odejmij_g:

@@ -1,4 +1,5 @@
 """Komplet plików do katalogu: liczby, rysunki, wykaz materiałów i instrukcja PDF."""
+from qfh_studio.jezyk import T
 
 import os
 
@@ -14,7 +15,7 @@ def _zapisz(plik, tekst):
 
 def _teoria(katalog, przedrostek, strona):
     plik = os.path.join(katalog, f"{przedrostek}_teoria.pdf")
-    dokument.zapisz_html_pdf(plik, strona, "Teoria i wzory")
+    dokument.zapisz_html_pdf(plik, strona, T("Teoria i wzory"))
     return plik
 
 

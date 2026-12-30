@@ -1,4 +1,5 @@
 """Anteny Wi-Fi jako obiekty dokumentu. Części, podgląd metalu i eksport są wspólne z `obiekty`."""
+from qfh_studio.jezyk import T
 
 from dataclasses import replace
 
@@ -9,8 +10,8 @@ from .geometria_krzywych import BLACHA
 from .konstrukcje.zlacza import GNIAZDA
 from .montaz import definicja
 
-ANTENA = obiekty._tabela(wifi.AntenaWifi, "W", "Antena Wi-Fi")
-NAZWY = {"docisk": "Docisk gniazda SMA", "listwa": "Listwa podtrzymująca drut", "dystans": "Dystans biquadu"}
+ANTENA = obiekty._tabela(wifi.AntenaWifi, "W", T("Antena Wi-Fi"))
+NAZWY = {"docisk": T("Docisk gniazda SMA"), "listwa": T("Listwa podtrzymująca drut"), "dystans": T("Dystans biquadu")}
 
 
 class ProjektWifi:
@@ -95,10 +96,10 @@ def potrzebne_czesci(a, m):
 def etykieta(projekt, rodzaj, numer, segment):
     a = odczytaj(projekt)
     if rodzaj == "zlacze" and gw.ma_gniazdo(a):
-        return f"Złącze {GNIAZDA[gw.klucz_gniazda(a)].nazwa}"
+        return T("Złącze {0}").format(T(GNIAZDA[gw.klucz_gniazda(a)].nazwa))
     if rodzaj in ("zlacze", "komora"):
         return obiekty._etykieta_puszki(projekt, rodzaj)
-    return "Metal anteny Wi-Fi" if rodzaj == "druty" else NAZWY.get(rodzaj) or obiekty.NAZWY[rodzaj]
+    return T("Metal anteny Wi-Fi") if rodzaj == "druty" else NAZWY.get(rodzaj) or obiekty.NAZWY[rodzaj]
 
 
 def przedrostek(_projekt):
@@ -116,7 +117,7 @@ def polozenie_styku(projekt):
 
 def buduj(a, m=mech.Mechanika(), projekt=None):
     dokument = projekt.Document if projekt else (App.ActiveDocument or App.newDocument("Antena_WiFi"))
-    dokument.openTransaction("Antena Wi-Fi")
+    dokument.openTransaction(T("Antena Wi-Fi"))
     if projekt is None:
         projekt = dokument.addObject("App::FeaturePython", "AntenaWiFi")
         projekt.Label = wifi.NAZWY[a.topologia]

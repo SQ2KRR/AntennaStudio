@@ -1,4 +1,5 @@
 """Uchwyt poprzecznego elementu anteny na jednym lub dwóch gładkich nośnikach."""
+from qfh_studio.jezyk import T
 from FreeCAD import Vector as V
 import Part
 
@@ -17,13 +18,13 @@ def buduj(p):
     ile, sr, s = int(p["ile"]), p["sruba"], p["scianka"]
     rozstaw = p["rozstaw"] if ile == 2 else 0
     if ile == 2 and rozstaw < 2 * r + s:
-        raise ValueError("Rozsuń osie nośników: pomiędzy otworami musi zostać ścianka.")
+        raise ValueError(T("Rozsuń osie nośników: pomiędzy otworami musi zostać ścianka."))
     if p["zatrzask"] and ile != 1:
-        raise ValueError("Zatrzask tylko dla pojedynczej rurki; wybierz mocowanie skręcane.")
+        raise ValueError(T("Zatrzask tylko dla pojedynczej rurki; wybierz mocowanie skręcane."))
     osie = (-rozstaw / 2, rozstaw / 2) if ile == 2 else (0,)
     h = r + re + p["odstep"]
     if p["odstep"] < s:
-        raise ValueError("Odstęp między przewodnikiem a nośnikiem musi pomieścić ściankę.")
+        raise ValueError(T("Odstęp między przewodnikiem a nośnikiem musi pomieścić ściankę."))
     L = max(p["dlugosc"], 2 * (re + sr + s), 2 * sr + 4)
     y_sr = rozstaw / 2 + r + s + sr / 2 + 1
     W = 2 * (y_sr + sr / 2 + s)
@@ -39,10 +40,10 @@ def buduj(p):
         bryla = blok(-L / 2, -r-s, dol, L, 2*(r+s), top-dol)
         wyciecie = blok(-L/2-1, -szcz/2, dol-1, L+2, szcz, -dol+1)
         bryla = bryla.cut([*bore, przewodnik, wyciecie]).removeSplitter()
-        return [("Uchwyt zatrzaskowy", bryla, True)], [
-            "Wsuwaj rurkę od dołu; nie zatrzaskuj na siłę. Wydrukuj próbkę z docelowego filamentu.",
-            "Przewodnik wsuń poprzecznie; zabezpiecz przed przesuwaniem odpowiednim klejem.",
-            f"Ø nośnika {d:g} mm, Ø elementu {e:g} mm; odstęp powierzchni {p['odstep']:g} mm."]
+        return [(T("Uchwyt zatrzaskowy"), bryla, True)], [
+            T("Wsuwaj rurkę od dołu; nie zatrzaskuj na siłę. Wydrukuj próbkę z docelowego filamentu."),
+            T("Przewodnik wsuń poprzecznie; zabezpiecz przed przesuwaniem odpowiednim klejem."),
+            T("Ø nośnika {0:g} mm, Ø elementu {1:g} mm; odstęp powierzchni {2:g} mm.").format(d, e, p['odstep'])]
     rozdzial = 0.25
     dolny = blok(-L/2, -W/2, dol, L, W, -dol-rozdzial/2)
     sruby = [walec((sr+0.35)/2, r+s-dol+2, 0, y, dol-1, (0,0,1)) for y in (-y_sr,y_sr)]
@@ -56,13 +57,13 @@ def buduj(p):
     x_sr = re + sr / 2 + s/2
     # Jeżeli długość korpusu nie wystarcza, odmów zamiast dać otwór poza bryłą.
     if 2*(x_sr+sr/2+s/2) > gorny.BoundBox.XLength:
-        raise ValueError("Zwiększ długość uchwytu, aby zmieścić wkręty docisku elementu.")
+        raise ValueError(T("Zwiększ długość uchwytu, aby zmieścić wkręty docisku elementu."))
     cap = blok(-gorny.BoundBox.XLength/2, -r-s, h+rozdzial/2, gorny.BoundBox.XLength, 2*(r+s), top-h-rozdzial/2).cut(przewodnik)
     # Otwór przelotowy w pokrywie i pilot w korpusie; śruby nie przecinają nośnika.
     for x in (-x_sr,x_sr):
         cap = cap.cut(walec((sr+0.35)/2, top-h+2,x,0,h-1,(0,0,1)))
         gorny = gorny.cut(walec(0.39*sr, min(5.5, h-r-0.6)+1,x,0,h-min(5.5,h-r-0.6),(0,0,1)))
-    return [("Korpus",gorny,True),("Dolna obejma",dolny,True),("Docisk elementu",cap,True)], [
-        f"Nośniki: {ile} × Ø{d:g} mm; rozstaw osi {rozstaw:g} mm. Element Ø{e:g} mm.",
-        f"Dwie śruby M{sr:g} z nakrętkami i podkładkami (poliamid, jeśli nośność potwierdzona; w przeciwnym razie stal i pomiar RF); dwa wkręty stalowe Ø{sr:g} do docisku (dobierz długość do głębokości).",
-        "Nie zgniataj rurki; dobierz luz na próbce. Śruby nylonowe w pobliżu pola RF, jeśli mechanicznie wystarczą."]
+    return [(T("Korpus"),gorny,True),(T("Dolna obejma"),dolny,True),(T("Docisk elementu"),cap,True)], [
+        T("Nośniki: {0} × Ø{1:g} mm; rozstaw osi {2:g} mm. Element Ø{3:g} mm.").format(ile, d, rozstaw, e),
+        T("Dwie śruby M{0:g} z nakrętkami i podkładkami (poliamid, jeśli nośność potwierdzona; w przeciwnym razie stal i pomiar RF); dwa wkręty stalowe Ø{1:g} do docisku (dobierz długość do głębokości).").format(sr, sr),
+        T("Nie zgniataj rurki; dobierz luz na próbce. Śruby nylonowe w pobliżu pola RF, jeśli mechanicznie wystarczą.")]

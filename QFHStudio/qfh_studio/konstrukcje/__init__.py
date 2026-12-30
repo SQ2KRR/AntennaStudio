@@ -1,4 +1,5 @@
 """Katalog konstrukcji: jedno miejsce, w którym teoria, symulacja i mechanika spotykają się pod wspólną nazwą."""
+from qfh_studio.jezyk import T
 
 from dataclasses import replace
 
@@ -15,12 +16,12 @@ def pasuje(rodzina, dol, gora):
     """„” albo powód, dla którego tej konstrukcji nie ma sensu proponować w tym paśmie."""
     od, do = rodzina.ZAKRES
     if dol < od or gora > do:
-        return f"działa w zakresie {od:g}-{do:g} MHz"
+        return T("działa w zakresie {0:g}-{1:g} MHz").format(od, do)
     szerokosc = 2 * (gora - dol) / (gora + dol)
     if szerokosc > 2 * rodzina.PASMO:
-        return f"za wąska: pasmo ma {100 * szerokosc:.0f}%, a ona ok. {100 * rodzina.PASMO:.0f}%"
+        return T("za wąska: pasmo ma {0:.0f}%, a ona ok. {1:.0f}%").format(100 * szerokosc, 100 * rodzina.PASMO)
     if rodzina.KLUCZ == "lpda" and szerokosc < 0.08:
-        return "ma sens dopiero w szerokim paśmie"
+        return T("ma sens dopiero w szerokim paśmie")
     return ""
 
 
@@ -41,14 +42,14 @@ def pola_konstrukcji(rodzina, f):
     elif rodzina.ROZPORKI:
         lista.append(pola.pola_nosnika(f, rozporki=True)[-1])
     if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "krzyzowa", "biquad_yagi"):
-        lista.append(Pole("obejmy_n", "Uchwyty na gładkim nośniku", "wsuwane",
-                          "Obejma dzielona na śruby nylonowe M3, bez punktowego docisku do rurki. Nie zmienia położenia elementu.",
-                          grupa=pola.NOSNIK, opcje=(("wsuwane", "Wsuwane z blokadą"), ("dzielone", "Dzielone na śruby M3")),
+        lista.append(Pole("obejmy_n", T("Uchwyty na gładkim nośniku"), "wsuwane",
+                          T("Obejma dzielona na śruby nylonowe M3, bez punktowego docisku do rurki. Nie zmienia położenia elementu."),
+                          grupa=pola.NOSNIK, opcje=(("wsuwane", T("Wsuwane z blokadą")), ("dzielone", T("Dzielone na śruby M3"))),
                           gdy=("nosnik", ("pret_izol", "rurka_izol"))))
     if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "krzyzowa", "qq", "delta"):
-        lista.append(Pole("pokrycie_w", "Pokrywa puszki wibratora", "wkrety",
-                          "Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno.",
-                          grupa=pola.ZASILANIE, opcje=(("wkrety", "Na wkręty"), ("tpu", "Na wkręty z uszczelką TPU"), ("zatrzask", "Zatrzaskowa"))))
+        lista.append(Pole("pokrycie_w", T("Pokrywa puszki wibratora"), "wkrety",
+                          T("Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno."),
+                          grupa=pola.ZASILANIE, opcje=(("wkrety", T("Na wkręty")), ("tpu", T("Na wkręty z uszczelką TPU")), ("zatrzask", T("Zatrzaskowa")))))
     maszt = pola.pola_masztu(f)
     if rodzina.KLUCZ == "gp":
         maszt = tuple(replace(x, gdy=None) for x in maszt if x.klucz in ("maszt_fi", "material_masztu"))
@@ -83,9 +84,9 @@ def _dla_krzyzowej(x):
 def _dla_osemek(x):
     """Pręty przez środki pętli wykorzystują symetrię modelu. Pozostałe nośniki są izolacyjne."""
     if x.klucz == "nosnik":
-        nazwy = {"szpilka": "Dwa pręty przez środki pętli", "profil": "Profil pod środkiem, laminat albo drewno", "rurka": "Rurka pod środkiem, laminat albo PVC"}
+        nazwy = {"szpilka": T("Dwa pręty przez środki pętli"), "profil": T("Profil pod środkiem, laminat albo drewno"), "rurka": T("Rurka pod środkiem, laminat albo PVC")}
         return replace(x, opcje=tuple((k, nazwy.get(k, n)) for k, n in x.opcje),
-                       podpowiedz="Pręty w środkach pętli wykorzystują symetrię modelu, lecz rzeczywiste prądy mogą się różnić. Nośnik poza środkami wybierz izolacyjny. Wymagany pomiar.")
+                       podpowiedz=T("Pręty w środkach pętli wykorzystują symetrię modelu, lecz rzeczywiste prądy mogą się różnić. Nośnik poza środkami wybierz izolacyjny. Wymagany pomiar."))
     return replace(x, gdy=("nosnik", ("szpilka",))) if x.klucz == "material_n" else x
 
 

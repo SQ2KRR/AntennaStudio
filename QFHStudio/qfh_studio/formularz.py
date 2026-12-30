@@ -1,9 +1,10 @@
 """Formularz budowany z opisu pól: ta sama lista zasila panel, wartości domyślne i podpowiedzi."""
+from qfh_studio.jezyk import T
 
 from .widzety import Lista, PoleLiczby, QtCore, QtWidgets, Sekcja, etykieta
 
 # Kolejność na ekranie: najpierw to, co decyduje o antenie i złączu, na końcu dodatki. Pierwsze trzy są otwarte.
-KOLEJNOSC = ("Antena", "Wymiary", "Złącze i zasilanie", "Nośnik i uchwyty", "Maszt", "Drut i dopasowanie")
+KOLEJNOSC = (T("Antena"), T("Wymiary"), T("Złącze i zasilanie"), T("Nośnik i uchwyty"), T("Maszt"), T("Drut i dopasowanie"))
 OTWARTE = KOLEJNOSC[:3]
 
 
@@ -42,7 +43,7 @@ class Wiersz(QtWidgets.QWidget):
         kontrolka.setRange(self.pole.od, self.pole.do)
         kontrolka.setSingleStep(1 if self.pole.calkowite else 0.01 if zakres < 2 else 0.5)
         kontrolka.setKeyboardTracking(False)
-        kontrolka.setSuffix(f" {self.pole.jednostka}" if self.pole.jednostka else "")
+        kontrolka.setSuffix(f" {T(self.pole.jednostka)}" if self.pole.jednostka else "")
         kontrolka.setFixedWidth(124)
         kontrolka.valueChanged.connect(lambda *_: self.zmieniono.emit())
         self._uloz(QtWidgets.QHBoxLayout(self), etykieta(self.pole.etykieta, "opis"), kontrolka)

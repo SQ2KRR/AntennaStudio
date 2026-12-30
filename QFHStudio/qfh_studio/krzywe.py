@@ -2,6 +2,7 @@
 
 Wszystkie wymiary dotyczą osi drutu. Kąty rosną przeciwnie do zegara (wersja RHCP).
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass, replace
 from math import asinh, cos, exp, hypot, log, log10, pi, radians, sin, sqrt, tan
@@ -109,13 +110,13 @@ def szacunek_krausa(obwod, kat, zwoje, ramiona=1, stozek=1.0):
     czynnik = obwod * sqrt(zwoje * skok)
     powody = []
     if not 12 <= kat <= 15:
-        powody.append(f"pochylenie {kat:.1f}° poza 12-15°")
+        powody.append(T("pochylenie {0:.1f}° poza 12-15°").format(kat))
     if not 0.75 <= obwod <= 1.33:
-        powody.append(f"obwód {obwod:.2f} λ poza 0,75-1,33")
+        powody.append(T("obwód {0:.2f} λ poza 0,75-1,33").format(obwod))
     if zwoje <= 3:
-        powody.append("potrzeba więcej niż 3 zwojów")
+        powody.append(T("potrzeba więcej niż 3 zwojów"))
     if ramiona != 1 or stozek != 1:
-        powody.append("wzór dotyczy jednego przewodu na walcu")
+        powody.append(T("wzór dotyczy jednego przewodu na walcu"))
     return SzacunekKrausa(140 * obwod, 10 * log10(15 * obwod ** 2 * zwoje * skok), 52 / czynnik, 115 / czynnik, tuple(powody))
 
 
@@ -222,7 +223,7 @@ def normalizuj(k, topologia_spiralna, p):
         nowe = k.zwoje
         while nowe > 0.5 and spirala(replace(p, krzywa=replace(k, zwoje=nowe))).najmniejszy_odstep < potrzeba:
             nowe -= 0.05
-        uwagi.append(f"Liczba zwojów zmniejszona do {nowe:.2f}, bo przy tym drucie sąsiednie ramiona są za blisko.")
+        uwagi.append(T("Liczba zwojów zmniejszona do {0:.2f}, bo przy tym drucie sąsiednie ramiona są za blisko.").format(nowe))
         k = replace(k, zwoje=nowe)
     return k, tuple(uwagi)
 

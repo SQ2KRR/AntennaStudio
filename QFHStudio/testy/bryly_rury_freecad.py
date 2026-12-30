@@ -89,6 +89,48 @@ def proba_wsuwania():
     sprawdz("luz osiowy sanek", 0.2 <= pudlo.ZMin and pudlo.ZMax <= r.dlugosc - 0.2)
 
 
+def proba_masztu():
+    """Prosty maszt biegnie wzdłuż całej rury, a dławik z nakrętką i kablem musi go minąć."""
+    for r in (rr.Rura(), rr.Rura(dlawik="PG13,5"), rr.Rura(promien_wewn=45, scianka=4, dol_plytek=50, plyta_sanek=2.6)):
+        r, _ = rr.sprawdz(r)
+        _, _, klucz = rr.DLAWIKI[r.dlawik]
+        # Strona przeciwna do siodła; nakrętka sześciokątna z luzem na klucz, dalej łuk kabla.
+        dlawik = Part.makeCylinder(klucz / 2 * 1.16 + 3, 60, App.Vector(0, r.lico + 0.1, r.wysokosc_dlawika), App.Vector(0, 1, 0))
+        rura = geo.rura(r)
+        sprawdz(f"{r.dlawik}: miejsce na dławik i klucz", dlawik.common(rura).Volume < 0.05)
+        gniazdo = Part.makeCylinder(3, 20, App.Vector(0, r.promien_wewn - 2, r.wysokosc_dlawika), App.Vector(0, 1, 0))
+        sprawdz(f"{r.dlawik}: otwór dławika jest naprzeciw siodła", gniazdo.common(rura).Volume < 0.05)
+        for srednica in (25, 32, 48):
+            maszt = Part.makeCylinder(srednica / 2, 600, App.Vector(0, -r.lico - 18.5 - srednica / 2 + 6, -200))
+            sprawdz(f"maszt {srednica} mm mija rurę", maszt.common(rura).Volume < 0.05)
+            sprawdz(f"maszt {srednica} mm mija dławik", maszt.common(dlawik).Volume == 0)
+
+
+def _przewod(r, gora, strona):
+    """Przewód 3,5 mm wychodzi z kanału głowicy w osi rury i skręca łukiem 8 mm na jedną ze stron sanek."""
+    znak, z = (-1, r.dlugosc) if gora else (1, 0.0)
+    luk, dlugosc = 8.0, 3.0
+    poczatek, zakret = App.Vector(0, 0, z), App.Vector(0, 0, z + znak * dlugosc)
+    srodek = App.Vector(0, strona * luk * (1 - 0.5 ** 0.5), zakret.z + znak * luk * 0.5 ** 0.5)
+    koniec = App.Vector(0, strona * luk, zakret.z + znak * luk)
+    os = Part.Wire([Part.makeLine(poczatek, zakret), Part.Arc(zakret, srodek, koniec).toShape(),
+                    Part.makeLine(koniec, koniec + App.Vector(0, strona * 4, 0))])
+    przekroj = Part.Wire(Part.makeCircle(1.75, poczatek, App.Vector(0, 0, znak)))
+    return os.makePipeShell([przekroj], True, True)
+
+
+def proba_przewodow():
+    """Do wersji 7.2 płyty sanek zasłaniały kanał głowicy i przewodu anteny nie dało się wyprowadzić."""
+    for r in (rr.Rura(), rr.Rura(dlugosc=180, wysokosc_siodla=110), rr.Rura(promien_wewn=45, scianka=4, dol_plytek=50, plyta_sanek=2.6)):
+        r, _ = rr.sprawdz(r)
+        przeszkody = [geo.sanki_esp(r), geo.sanki_gnss(r), geo.rura(r)]
+        for gora in (True, False):
+            for strona in (1, -1):
+                przewod = _przewod(r, gora, strona)
+                wspolne = sum(przewod.common(x).Volume for x in przeszkody)
+                sprawdz(f"L{r.dlugosc:g} przewód {'górny' if gora else 'dolny'} w stronę {strona}: {wspolne:.1f} mm³", wspolne < 0.05)
+
+
 def proba_polek():
     """Płytki leżą na podporach: przesunięte o 0,3 mm w stronę płyty muszą w nie wejść."""
     r, _ = rr.sprawdz(rr.Rura())
@@ -222,7 +264,8 @@ def proba_zmian(projekt):
             sprawdz("zła antena odrzucona", projekt.AntenaGorna == gorna)
 
 
-PROBY = {"wymiary": proba_wymiarow, "wsuwanie": proba_wsuwania, "polki": proba_polek, "oslona": proba_oslony, "stacja": proba_stacji}
+PROBY = {"wymiary": proba_wymiarow, "wsuwanie": proba_wsuwania, "maszt": proba_masztu, "przewody": proba_przewodow, "polki": proba_polek,
+         "oslona": proba_oslony, "stacja": proba_stacji}
 for nazwa_proby in os.environ.get("PROBY", ",".join(PROBY)).split(","):
     PROBY[nazwa_proby]()
     print(nazwa_proby, f"{sum(wyniki)}/{len(wyniki)}", flush=True)

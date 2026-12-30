@@ -3,6 +3,7 @@
 Układ gniazda: płyta leży w płaszczyźnie x = 0, wtyk przychodzi od strony -X, a końcówka do lutowania wystaje w +X.
 Wymiary pochodzą z kart katalogowych różnych producentów. Przed drukiem zmierz swoje gniazdo suwmiarką.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass
 from math import hypot
@@ -59,21 +60,21 @@ KABEL_BEZ_GNIAZDA = "kabel"
 
 GNIAZDA = {g.klucz: g for g in (
     Gniazdo("sma4", "SMA, kołnierz na 4 otwory", (12.7, 12.7), 1.65, (8.64, 8.64), 2.6, 5.0, 0.0, **_SMA,
-            zrodlo="Rysunki Amphenol RF 901-9204 i Samtec SMA-J-C4: kołnierz 12,7 mm, otwory co 8,64 mm."),
+            zrodlo=T("Rysunki Amphenol RF 901-9204 i Samtec SMA-J-C4: kołnierz 12,7 mm, otwory co 8,64 mm.")),
     Gniazdo("sma2", "SMA, kołnierz na 2 otwory", (15.88, 5.64), 1.65, (12.22, 0.0), 2.6, 5.0, 0.0, **_SMA,
-            zrodlo="Rysunki Amphenol RF: kołnierz 15,88 × 5,64 mm, otwory co 12,22 mm."),
+            zrodlo=T("Rysunki Amphenol RF: kołnierz 15,88 × 5,64 mm, otwory co 12,22 mm.")),
     Gniazdo("sma_n", "SMA na nakrętkę 1/4\"-36", (0.0, 0.0), 0.0, (0.0, 0.0), 0.0, 6.6, 6.0, **_SMA,
-            zrodlo="Karty Radiall 9030-1023-006 i Samtec SMA-J-C-X-ST-BH1: otwór 6,5-6,6 mm, na płasko 5,9-6,1 mm."),
+            zrodlo=T("Karty Radiall 9030-1023-006 i Samtec SMA-J-C-X-ST-BH1: otwór 6,5-6,6 mm, na płasko 5,9-6,1 mm.")),
     Gniazdo("rpsma4", "RP-SMA, kołnierz na 4 otwory", (12.7, 12.7), 1.65, (8.64, 8.64), 2.6, 5.0, 0.0, **_SMA,
-            zrodlo="Kołnierz jak SMA. RP-SMA ma odwrócony styk: skręci się z SMA, ale nie połączy żyły. Tak mają routery Wi-Fi."),
+            zrodlo=T("Kołnierz jak SMA. RP-SMA ma odwrócony styk: skręci się z SMA, ale nie połączy żyły. Tak mają routery Wi-Fi.")),
     Gniazdo("n4", "N, kołnierz na 4 otwory", grubosc=2.0, przepust=16.0, gwint=15.88, wylot=17.0, wtyk=(21.0, 45.0), f_max=3000.0, **_DUZE,
-            zrodlo="Fairview FMCN5243 i TE: kołnierz 25,4 mm, otwory 3,2 mm co 18,24 mm (0,718 cala)."),
+            zrodlo=T("Fairview FMCN5243 i TE: kołnierz 25,4 mm, otwory 3,2 mm co 18,24 mm (0,718 cala).")),
     Gniazdo("uhf4", "UHF (SO-239), kołnierz na 4 otwory", grubosc=2.0, przepust=16.0, gwint=15.88, wylot=14.0, wtyk=(19.0, 42.0), f_max=150.0, **_DUZE,
-            zrodlo="Kołnierz jak gniazdo N. Ma niestałą impedancję, więc powyżej 150 MHz wybierz N, BNC albo SMA."),
+            zrodlo=T("Kołnierz jak gniazdo N. Ma niestałą impedancję, więc powyżej 150 MHz wybierz N, BNC albo SMA.")),
     Gniazdo("bnc", "BNC na nakrętkę 3/8\"-32", (0.0, 0.0), 0.0, (0.0, 0.0), 0.0, 9.8, 9.0, gwint=9.53, wylot=14.0, wtyk=(14.5, 36.0),
-            koncowka=(1.5, 5.0), f_max=1000.0, zrodlo="Rosenberger J01001A0614: gwint 3/8-32 UNEF, otwór 9,7 mm. Istnieje też odmiana 1/2-28."),
+            koncowka=(1.5, 5.0), f_max=1000.0, zrodlo=T("Rosenberger J01001A0614: gwint 3/8-32 UNEF, otwór 9,7 mm. Istnieje też odmiana 1/2-28.")),
     Gniazdo("f", "F na nakrętkę 3/8\"-32", (0.0, 0.0), 0.0, (0.0, 0.0), 0.0, 9.8, 0.0, gwint=9.53, wylot=11.0, wtyk=(13.0, 25.0),
-            koncowka=(1.2, 5.0), f_max=2200.0, zrodlo="Gwint 3/8-32 UNEF jak w sprzęcie TV-SAT. Kabel ma 75 Ω, więc SWR czytaj względem 75 Ω."),
+            koncowka=(1.2, 5.0), f_max=2200.0, zrodlo=T("Gwint 3/8-32 UNEF jak w sprzęcie TV-SAT. Kabel ma 75 Ω, więc SWR czytaj względem 75 Ω.")),
 )}
 
 

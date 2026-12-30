@@ -1,4 +1,5 @@
 """Bryły obudowy rurowej. Koniec rury i płyta głowicy mają ten sam obrys, uszczelkę i wkręty."""
+from qfh_studio.jezyk import T
 
 from math import cos, radians, sin
 
@@ -55,7 +56,7 @@ def rura(r):
     # Gwint na końcu, już po scaleniu ścian: scalona ściana ze zwojami jest poprawna, ale FreeCAD nie umie jej dalej ciąć.
     calosc = calosc.cut(gwint)
     if len(calosc.Solids) != 1 or not calosc.isValid():
-        raise RuntimeError("Gwint dławika nie dał się wyciąć. Zmień lekko luz gwintu albo wysokość dławika.")
+        raise RuntimeError(T("Gwint dławika nie dał się wyciąć. Zmień lekko luz gwintu albo wysokość dławika."))
     return calosc.Solids[0]
 
 
@@ -71,11 +72,11 @@ def _konce(r):
 
 
 def _zebra(r):
-    """Wąskie żebra usztywniają ściankę i dają chwyt. Z tyłu ustępują siodłu i dławikowi."""
+    """Wąskie żebra usztywniają ściankę i dają chwyt. Z tyłu ustępują siodłu, z przodu dławikowi."""
     k, zebra = r.koniec, []
     for n in range(r.zebra):
         kat = 360 * (n + 0.5) / r.zebra
-        if sin(radians(kat)) < -0.7:
+        if not -0.7 <= sin(radians(kat)) <= 0.9:
             continue
         zebro = _pudlo(k.promien_zewn - 1, k.promien_zewn + 1.8, -1.5, 1.5, 5, r.dlugosc - 5)
         zebro.rotate(V(), Z, kat)
@@ -98,7 +99,10 @@ def _prowadnice(r):
 
 
 def _gniazdo_dlawika(r):
-    """Pogrubienie z prawdziwym gwintem PG. Sięga stołu, więc nie ma nawisu."""
+    """Pogrubienie z prawdziwym gwintem PG, po stronie przeciwnej do masztu. Sięga stołu, więc nie ma nawisu.
+
+    Do wersji 7.2 dławik był pod siodłem i jego nakrętka trafiała w prosty maszt.
+    """
     srednica, skok, _ = rr.DLAWIKI[r.dlawik]
     promien, z = srednica / 2 + 4.0, r.wysokosc_dlawika
     grubosc = r.lico - r.promien_wewn
@@ -111,6 +115,8 @@ def _gniazdo_dlawika(r):
     for narzedzie in (gwint, faza, wylot):
         narzedzie.rotate(V(), X, -90)
         narzedzie.translate(V(0, -r.lico, z))
+    for bryla in (blok, os, faza, wylot, gwint):
+        bryla.rotate(V(), Z, 180)
     return [blok, os], [faza, wylot], gwint
 
 
@@ -153,14 +159,17 @@ def siodlo(r):
 # --- Sanki ---------------------------------------------------------------
 
 def _plyta_sanek(r, strona):
-    """`strona`: 1 dla ESP (+y), -1 dla odbiornika. Okna przepuszczają przewody między stronami."""
+    """`strona`: 1 dla ESP (+y), -1 dla odbiornika.
+
+    Okna przepuszczają przewody między stronami. Są otwarte aż do krawędzi, bo przewód anteny wychodzi
+    z głowicy w osi rury, czyli dokładnie w płaszczyźnie obu płyt, i musi mieć gdzie skręcić.
+    """
     pol, h = r.polowa_sanek, r.dlugosc - 0.6
     y = sorted((0.05 * strona, strona * r.plyta_sanek))
     plyta = _pudlo(-pol, pol, *y, 0.3, 0.3 + h)
-    okna = [_pudlo(-14, 14, -5, 5, 5, r.dol_plytek - 6)]
+    okna = [_pudlo(-14, 14, -5, 5, -1, r.dol_plytek - 6)]
     gora = r.dol_plytek + rr.ESP.dlugosc + 8
-    if r.dlugosc - 6 - gora > 8:
-        okna.append(_pudlo(-14, 14, -5, 5, gora, r.dlugosc - 6))
+    okna.append(_pudlo(-14, 14, -5, 5, gora, r.dlugosc + 1))
     # Pary szczelin na opaskę 2,5 mm: na dole kabel z dławika, na górze przewód anteny.
     for z in (r.dol_plytek - 12, r.dlugosc - 12):
         okna += [_pudlo(x, x + 1.8, -5, 5, z - 1.7, z + 1.7) for x in (17.0, 22.0)]
@@ -168,7 +177,7 @@ def _plyta_sanek(r, strona):
 
 
 def sanki_esp(r):
-    """Płytka leży na dwóch listwach między rzędami goldpinów; na końcach trzymają ją noski 0,5 mm."""
+    """Płytka leży na dwóch listwach między rzędami goldpinów; w rogach trzymają ją noski 0,5 mm i ograniczniki boczne."""
     e, t = rr.ESP, r.plyta_sanek
     plyta, okna = _plyta_sanek(r, 1)
     z0 = r.dol_plytek + e.wtyk_ipex
@@ -181,11 +190,17 @@ def sanki_esp(r):
         dodaj.append(klocek((5, e.dlugosc - 4), y, (0, e.pod_plytka)))
     for x in (7.0, e.dlugosc - 9.0):
         dodaj.append(klocek((x, x + 2.0), (4.0, e.szerokosc - 4.0), (0, e.pod_plytka - 3)))
+    luz = e.luz_zatrzasku
     laminat = e.pod_plytka + e.laminat + 0.2
-    for x_od, x_do, nosek in ((-3.7, -0.2, (-0.3, 0.5)), (e.dlugosc + 0.2, e.dlugosc + 2.6, (e.dlugosc - 0.5, e.dlugosc + 0.3))):
-        for y in ((-2.5, 3.2), (e.szerokosc - 3.2, e.szerokosc + 2.5)):
-            dodaj.append(klocek((x_od, x_do), y, (0, laminat + 1.6)))
-            dodaj.append(_nosek(klocek(nosek, y, (laminat + 0.5, laminat + 1.6)), x_od < 0, z0, e))
+    boki = (((-2.5, 3.2), (-2.5, -luz)), ((e.szerokosc - 3.2, e.szerokosc + 2.5), (e.szerokosc + luz, e.szerokosc + 2.5)))
+    konce = (((-3.7, -luz), (-0.3, 0.5), (-luz, 3.2)),
+             ((e.dlugosc + luz, e.dlugosc + 2.6), (e.dlugosc - 0.5, e.dlugosc + 0.3), (e.dlugosc - 3.2, e.dlugosc + luz)))
+    for slupek, nosek, bok in konce:
+        for y, ogranicznik in boki:
+            dodaj.append(klocek(slupek, y, (0, laminat + 1.6)))
+            dodaj.append(_nosek(klocek(nosek, y, (laminat + 0.5, laminat + 1.6)), slupek[0] < 0, z0, e))
+            # Bez niego płytka przesuwa się na boki, aż zsunie się z listew i schowa przed noskiem.
+            dodaj.append(klocek(bok, ogranicznik, (0, laminat)))
     return zloz(dodaj, okna)
 
 

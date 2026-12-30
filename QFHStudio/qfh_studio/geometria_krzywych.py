@@ -2,6 +2,7 @@
 
 z = 0 to górna powierzchnia reflektora, tak samo jak masa w symulacji.
 """
+from qfh_studio.jezyk import T
 
 from math import atan2, ceil, cos, degrees, pi, radians, sin
 
@@ -32,7 +33,7 @@ def _uprosc(bryla):
     prostsza = bryla.copy().removeSplitter()
     bryla = prostsza if prostsza.isValid() else bryla
     if not bryla.isValid() or len(bryla.Solids) != 1:
-        raise RuntimeError("OpenCASCADE nie skleił tej części. Zmień lekko jej wymiary.")
+        raise RuntimeError(T("OpenCASCADE nie skleił tej części. Zmień lekko jej wymiary."))
     return bryla.Solids[0]
 
 
@@ -304,7 +305,7 @@ def szablon_svg(p):
         linie.append(f'<circle cx="{znak * x:.3f}" cy="{-y:.3f}" r="{d / 2:.3f}" fill="none" stroke="#c00" stroke-width="0.2"/>')
     # Odcinek kontrolny: drukarki lubią po cichu skalować stronę.
     linie.append(f'<path d="M-10 {promien - 3:.1f}h20" stroke="#000" stroke-width="0.3"/>'
-                 f'<text x="0" y="{promien - 4:.1f}" font-size="3" text-anchor="middle">20 mm - sprawdź linijką</text>')
+                 f'<text x="0" y="{promien - 4:.1f}" font-size="3" text-anchor="middle">{T("20 mm: sprawdź linijką")}</text>')
     bok = 2 * promien
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{bok:.2f}mm" height="{bok:.2f}mm" '
             f'viewBox="{-promien:.2f} {-promien:.2f} {bok:.2f} {bok:.2f}">{"".join(linie)}</svg>\n')

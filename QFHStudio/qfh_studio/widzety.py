@@ -1,4 +1,5 @@
 """Wygląd STUDIO „Kaliber" i kontrolki panelu."""
+from qfh_studio.jezyk import T, jezyk
 
 from math import log
 
@@ -101,18 +102,23 @@ class Noniusz(QtWidgets.QSlider):
         self.setValue(round((x - 6) / max(1, self.width() - 12) * 1000))
 
 
+def _z_przecinkiem(tekst):
+    """Kropka i przecinek znaczą to samo, niezależnie od języka."""
+    return tekst.replace(",", ".") if jezyk() == "en" else tekst.replace(".", ",")
+
+
 class PoleLiczby(QtWidgets.QDoubleSpinBox):
-    """Pokazuje przecinek dziesiętny niezależnie od języka systemu, a kropkę też przyjmuje."""
+    """Znak dziesiętny zależy od języka dodatku, a nie systemu. Drugi znak też jest przyjmowany."""
 
     def __init__(self):
         super().__init__()
-        self.setLocale(QtCore.QLocale(QtCore.QLocale.Polish, QtCore.QLocale.Poland))
+        self.setLocale(QtCore.QLocale("en_GB" if jezyk() == "en" else "pl_PL"))
 
     def validate(self, tekst, polozenie):
-        return super().validate(tekst.replace(".", ","), polozenie)
+        return super().validate(_z_przecinkiem(tekst), polozenie)
 
     def valueFromText(self, tekst):
-        return super().valueFromText(tekst.replace(".", ","))
+        return super().valueFromText(_z_przecinkiem(tekst))
 
     def wheelEvent(self, zdarzenie):
         zdarzenie.ignore()
@@ -124,7 +130,7 @@ class Lista(QtWidgets.QComboBox):
     def __init__(self, pozycje):
         super().__init__()
         for klucz, opis in pozycje:
-            self.addItem(opis, klucz)
+            self.addItem(T(opis), klucz)
         self.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.setMinimumContentsLength(12)
 
@@ -144,6 +150,7 @@ class Suwak(QtWidgets.QWidget):
 
     def __init__(self, opis, od, do, jednostka="mm", miejsca=2, logarytmiczny=False, podpowiedz=""):
         super().__init__()
+        jednostka = T(jednostka)
         self.od, self.do, self.logarytmiczny = od, do, logarytmiczny
         self.noniusz, self.pole = Noniusz(), PoleLiczby()
         self.pole.setRange(od, do)
@@ -159,7 +166,7 @@ class Suwak(QtWidgets.QWidget):
         siatka.addWidget(self.noniusz, 1, 0)
         siatka.addWidget(self.pole, 1, 1)
         from .pomoc import OPISY
-        self.setToolTip(podpowiedz or OPISY.get(opis, f"{opis}. Zakres od {od:g} do {do:g} {jednostka}. Wpisz dokładną wartość w polu liczbowym."))
+        self.setToolTip(podpowiedz or OPISY.get(opis, T("{0}. Zakres od {1:g} do {2:g} {3}. Wpisz dokładną wartość w polu liczbowym.").format(opis, od, do, jednostka)))
         self.noniusz.valueChanged.connect(self._z_noniusza)
         self.pole.valueChanged.connect(self._z_pola)
 
@@ -210,7 +217,7 @@ class Sekcja(QtWidgets.QWidget):
         self.naglowek = QtWidgets.QPushButton()
         self.naglowek.setProperty("rola", "sekcja")
         self.naglowek.setCheckable(True)
-        self.naglowek.setToolTip("Rozwija albo zwija tę grupę ustawień. Zwinięte ustawienia nadal działają.")
+        self.naglowek.setToolTip(T("Rozwija albo zwija tę grupę ustawień. Zwinięte ustawienia nadal działają."))
         self.srodek = QtWidgets.QWidget()
         self.uklad = QtWidgets.QVBoxLayout(self.srodek)
         self.uklad.setContentsMargins(0, 2, 0, 8)

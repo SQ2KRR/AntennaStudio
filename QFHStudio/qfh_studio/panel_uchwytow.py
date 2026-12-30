@@ -1,4 +1,5 @@
 """Panel uchwytów SMA i kanałów na przewód. Działa bez projektu anteny."""
+from qfh_studio.jezyk import T, znak
 
 from dataclasses import replace
 
@@ -14,15 +15,15 @@ UCHWYT, KANAL = 0, 1
 
 
 class PanelUchwytow(PanelBazowy):
-    NAZWA, TYTUL = "QFHStudioUchwyty", "Uchwyty"
-    WSTEP = "Wybierz złącze, zmierz je i kliknij „Utwórz”."
+    NAZWA, TYTUL = "QFHStudioUchwyty", T("Uchwyty")
+    WSTEP = T("Wybierz złącze, zmierz je i kliknij „Utwórz”.")
 
     def __init__(self, okno):
         super().__init__(okno)
         self.ustawienia = QtWidgets.QWidget()
         uklad = QtWidgets.QVBoxLayout(self.ustawienia)
         uklad.setSpacing(6)
-        self.co = Wybor(("Uchwyt SMA", "Kanał na przewód"))
+        self.co = Wybor((T("Uchwyt SMA"), T("Kanał na przewód")))
         self.co.ustaw(UCHWYT)
         self.co.zmieniono.connect(lambda _: self.pokaz_zalezne())
         self.sekcje = {UCHWYT: self._sekcje_uchwytu(), KANAL: self._sekcje_kanalu()}
@@ -33,8 +34,8 @@ class PanelUchwytow(PanelBazowy):
         pion = QtWidgets.QVBoxLayout(calosc)
         pion.setContentsMargins(6, 6, 0, 0)
         pion.addWidget(self.przewijana(self.ustawienia), 1)
-        pion.addWidget(self.stopka("Utwórz"))
-        self.pokaz_druty.setText("Pokaż złącze i przewód w podglądzie")
+        pion.addWidget(self.stopka(T("Utwórz")))
+        self.pokaz_druty.setText(T("Pokaż złącze i przewód w podglądzie"))
         self.setWidget(calosc)
         self.setMinimumWidth(430)
         q, t = self.pola, self.pola_kanalu
@@ -44,8 +45,8 @@ class PanelUchwytow(PanelBazowy):
         self._ustaw_kanal(uch.Kanal())
 
     def _sekcje_uchwytu(self):
-        glowna, wymiary, wkrety = Sekcja("Złącze i konstrukcja", True), Sekcja("Wymiary"), Sekcja("Wkręty")
-        self.zlacze = Lista([(n, z.nazwa) for n, z in uch.ZLACZA.items()] + [(uch.WLASNE, "Własne wymiary")])
+        glowna, wymiary, wkrety = Sekcja(T("Złącze i konstrukcja"), True), Sekcja(T("Wymiary")), Sekcja(T("Wkręty"))
+        self.zlacze = Lista([(n, z.nazwa) for n, z in uch.ZLACZA.items()] + [(uch.WLASNE, T("Własne wymiary"))])
         self.zlacze.activated.connect(self._wybierz_zlacze)
         self.zrodlo = etykieta("", "opis")
         self.styk = Wybor(("SMA", "RP-SMA"))
@@ -53,67 +54,67 @@ class PanelUchwytow(PanelBazowy):
         for lista in (self.konstrukcja, self.tyl):
             lista.activated.connect(lambda _: self.pokaz_zalezne())
         self.wybory = {n: QtWidgets.QCheckBox(opis) for n, opis in (
-            ("zawleczka", "Zawleczka blokująca złącze"), ("zebra", "Żebra wspornika"), ("odciazenie", "Siodełko na opaskę zaciskową"),
-            ("uszy", "Uszy na wkręty do obudowy"), ("probka", "Próbka pasowania"))}
+            ("zawleczka", T("Zawleczka blokująca złącze")), ("zebra", T("Żebra wspornika")), ("odciazenie", T("Siodełko na opaskę zaciskową")),
+            ("uszy", T("Uszy na wkręty do obudowy")), ("probka", T("Próbka pasowania")))}
         self.pola = {
-            "kolnierz_x": Suwak("Szerokość kołnierza", 3, 40, "mm", 2), "kolnierz_z": Suwak("Wysokość kołnierza", 3, 40, "mm", 2),
-            "grubosc": Suwak("Grubość kołnierza", 0.5, 10, "mm", 2), "gwint": Suwak("Średnica gwintu albo korpusu z przodu", 3, 20, "mm", 2),
-            "na_plasko": Suwak("Otwór D: wymiar na płasko (0 = okrągły)", 0, 20, "mm", 2),
-            "rozstaw_x": Suwak("Rozstaw otworów w poziomie", 0, 40, "mm", 2), "rozstaw_z": Suwak("Rozstaw otworów w pionie (0 = dwa)", 0, 40, "mm", 2),
-            "otwor": Suwak("Otwory w kołnierzu", 1, 6, "mm", 2), "kabel": Suwak("Średnica przewodu", 0.8, 11, "mm", 2),
-            "plytka_szerokosc": Suwak("Szerokość płytki", 8, 100, "mm", 1), "plytka_dlugosc": Suwak("Długość płytki", 5, 150, "mm", 1),
-            "plytka_grubosc": Suwak("Grubość płytki", 0.6, 3.2, "mm", 2), "os_nad_plytka": Suwak("Oś złącza nad płytką", 0, 3, "mm", 2),
-            "kat": Suwak("Pochylenie złącza w górę", 0, 60, "°", 0), "podwyzszenie": Suwak("Plastik pod złączem", 0, 60, "mm", 1),
-            "luz": Suwak("Luz na stronę", 0.05, 1, "mm", 2), "scianka": Suwak("Ścianka", 1.6, 8, "mm", 1), "podstawa": Suwak("Grubość podstawy", 2, 10, "mm", 1),
-            "dlugosc_wkreta": Suwak("Długość wkręta", 6, 25, "mm", 0), "pilot": Suwak("Otwór pilotujący", 1, 4, "mm", 2),
-            "przelot": Suwak("Otwór przelotowy", 1.5, 6, "mm", 2), "leb": Suwak("Średnica łba", 2, 12, "mm", 1),
-            "wokol_pilota": Suwak("Ścianka słupka wokół pilota", 1, 5, "mm", 1), "pokrywa": Suwak("Grubość pokrywy", 2, 6, "mm", 1),
-            "zapas_czubka": Suwak("Zapas za końcem wkręta", 0, 3, "mm", 1), "margines_dna": Suwak("Dno pod otworem", 0.8, 5, "mm", 1)}
+            "kolnierz_x": Suwak(T("Szerokość kołnierza"), 3, 40, "mm", 2), "kolnierz_z": Suwak(T("Wysokość kołnierza"), 3, 40, "mm", 2),
+            "grubosc": Suwak(T("Grubość kołnierza"), 0.5, 10, "mm", 2), "gwint": Suwak(T("Średnica gwintu albo korpusu z przodu"), 3, 20, "mm", 2),
+            "na_plasko": Suwak(T("Otwór D: wymiar na płasko (0 = okrągły)"), 0, 20, "mm", 2),
+            "rozstaw_x": Suwak(T("Rozstaw otworów w poziomie"), 0, 40, "mm", 2), "rozstaw_z": Suwak(T("Rozstaw otworów w pionie (0 = dwa)"), 0, 40, "mm", 2),
+            "otwor": Suwak(T("Otwory w kołnierzu"), 1, 6, "mm", 2), "kabel": Suwak(T("Średnica przewodu"), 0.8, 11, "mm", 2),
+            "plytka_szerokosc": Suwak(T("Szerokość płytki"), 8, 100, "mm", 1), "plytka_dlugosc": Suwak(T("Długość płytki"), 5, 150, "mm", 1),
+            "plytka_grubosc": Suwak(T("Grubość płytki"), 0.6, 3.2, "mm", 2), "os_nad_plytka": Suwak(T("Oś złącza nad płytką"), 0, 3, "mm", 2),
+            "kat": Suwak(T("Pochylenie złącza w górę"), 0, 60, "°", 0), "podwyzszenie": Suwak(T("Plastik pod złączem"), 0, 60, "mm", 1),
+            "luz": Suwak(T("Luz na stronę"), 0.05, 1, "mm", 2), "scianka": Suwak(T("Ścianka"), 1.6, 8, "mm", 1), "podstawa": Suwak(T("Grubość podstawy"), 2, 10, "mm", 1),
+            "dlugosc_wkreta": Suwak(T("Długość wkręta"), 6, 25, "mm", 0), "pilot": Suwak(T("Otwór pilotujący"), 1, 4, "mm", 2),
+            "przelot": Suwak(T("Otwór przelotowy"), 1.5, 6, "mm", 2), "leb": Suwak(T("Średnica łba"), 2, 12, "mm", 1),
+            "wokol_pilota": Suwak(T("Ścianka słupka wokół pilota"), 1, 5, "mm", 1), "pokrywa": Suwak(T("Grubość pokrywy"), 2, 6, "mm", 1),
+            "zapas_czubka": Suwak(T("Zapas za końcem wkręta"), 0, 3, "mm", 1), "margines_dna": Suwak(T("Dno pod otworem"), 0.8, 5, "mm", 1)}
         w, q = self.wybory, self.pola
-        glowna.dodaj(self.zlacze, self.zrodlo, self.styk, self.konstrukcja, etykieta("Za złączem", "opis"), self.tyl, *w.values())
+        glowna.dodaj(self.zlacze, self.zrodlo, self.styk, self.konstrukcja, etykieta(T("Za złączem"), "opis"), self.tyl, *w.values())
         kolnierz = ("kolnierz_x", "kolnierz_z", "grubosc", "gwint")
-        self.wkret = Lista([(d, f"Wkręt {d:g} mm".replace(".", ",")) for d in WKRETY])
+        self.wkret = Lista([(d, T("Wkręt {0:g} mm").format(d).replace(".", znak())) for d in WKRETY])
         self.wkret.activated.connect(lambda _: self._wybierz_wkret())
         w_srubach = ("dlugosc_wkreta", "pilot", "przelot", "leb", "wokol_pilota", "pokrywa", "zapas_czubka", "margines_dna")
         wymiary.dodaj(*(q[n] for n in q if n not in w_srubach))
         for nazwa in kolnierz:
             q[nazwa].zmieniono.connect(lambda _: self._wlasne_wymiary())
-        wkrety.dodaj(self.wkret, etykieta("Pilot 1,8 mm pod wkręt 2 mm sprawdził się w praktyce. 2,4 i 2,7 mm to propozycje: "
-                                          "sprawdź je najpierw próbką.", "opis"), *(q[n] for n in w_srubach))
+        wkrety.dodaj(self.wkret, etykieta(T("Pilot 1,8 mm pod wkręt 2 mm sprawdził się w praktyce. 2,4 i 2,7 mm to propozycje: "
+                                          "sprawdź je najpierw próbką."), "opis"), *(q[n] for n in w_srubach))
         return glowna, wymiary, wkrety
 
     def _sekcje_kanalu(self):
-        sekcja = Sekcja("Trasa i przekrój", True)
+        sekcja = Sekcja(T("Trasa i przekrój"), True)
         self.punkty = QtWidgets.QPlainTextEdit()
         self.punkty.setMaximumHeight(80)
-        self.punkty.setToolTip("Jeden punkt w wierszu: x y albo x y z, w milimetrach.")
-        self.automat = QtWidgets.QCheckBox("Sam znajdź drogę między pierwszym a ostatnim punktem")
-        self.automat.setToolTip("Zaznacz w widoku bryły, które kanał ma ominąć. Szuka tras z najwyżej dwoma załamaniami.")
+        self.punkty.setToolTip(T("Jeden punkt w wierszu: x y albo x y z, w milimetrach."))
+        self.automat = QtWidgets.QCheckBox(T("Sam znajdź drogę między pierwszym a ostatnim punktem"))
+        self.automat.setToolTip(T("Zaznacz w widoku bryły, które kanał ma ominąć. Szuka tras z najwyżej dwoma załamaniami."))
         self.przekroj = Lista(tuple(uch.PRZEKROJE.items()))
         self.przekroj.activated.connect(lambda _: self.pokaz_zalezne())
-        self.wybory_kanalu = {"odciazenie": QtWidgets.QCheckBox("Miejsca na opaski przy końcach"), "uszy": QtWidgets.QCheckBox("Uszy na wkręty 2 mm")}
+        self.wybory_kanalu = {"odciazenie": QtWidgets.QCheckBox(T("Miejsca na opaski przy końcach")), "uszy": QtWidgets.QCheckBox(T("Uszy na wkręty 2 mm"))}
         self.pola_kanalu = {
-            "kabel": Suwak("Średnica przewodu", 0.8, 11, "mm", 2), "promien": Suwak("Najmniejszy promień gięcia", 3, 80, "mm", 1),
-            "scianka": Suwak("Ścianka", 0.8, 5, "mm", 1), "luz": Suwak("Luz na stronę", 0, 1.5, "mm", 2),
-            "przelot": Suwak("Otwór przelotowy", 1.5, 6, "mm", 2), "leb": Suwak("Średnica łba", 2, 12, "mm", 1),
-            "odstep": Suwak("Odstęp od omijanych brył", 0, 10, "mm", 1)}
+            "kabel": Suwak(T("Średnica przewodu"), 0.8, 11, "mm", 2), "promien": Suwak(T("Najmniejszy promień gięcia"), 3, 80, "mm", 1),
+            "scianka": Suwak(T("Ścianka"), 0.8, 5, "mm", 1), "luz": Suwak(T("Luz na stronę"), 0, 1.5, "mm", 2),
+            "przelot": Suwak(T("Otwór przelotowy"), 1.5, 6, "mm", 2), "leb": Suwak(T("Średnica łba"), 2, 12, "mm", 1),
+            "odstep": Suwak(T("Odstęp od omijanych brył"), 0, 10, "mm", 1)}
         self.dlugosc = etykieta("", "opis")
         self.punkty.textChanged.connect(self._pokaz_dlugosc)
         self.pola_kanalu["promien"].zmieniono.connect(lambda _: self._pokaz_dlugosc())
-        sekcja.dodaj(etykieta("Punkty trasy [mm], jeden w wierszu", "opis"), self.punkty,
-                     guzik("Dodaj zaznaczone punkty modelu", self._dodaj_punkty), self.automat, self.dlugosc, self.przekroj,
+        sekcja.dodaj(etykieta(T("Punkty trasy [mm], jeden w wierszu"), "opis"), self.punkty,
+                     guzik(T("Dodaj zaznaczone punkty modelu"), self._dodaj_punkty), self.automat, self.dlugosc, self.przekroj,
                      *self.pola_kanalu.values(), *self.wybory_kanalu.values())
         return (sekcja,)
 
     def _sekcja_polozenia(self):
-        sekcja = Sekcja("Położenie")
+        sekcja = Sekcja(T("Położenie"))
         self.osie = {n: Suwak(f"{n}", -500, 500, "mm", 2) for n in "XYZ"}
-        self.katy = {n: Suwak(f"Obrót wokół {n}", -180, 180, "°", 1) for n in "XYZ"}
+        self.katy = {n: Suwak(T("Obrót wokół {0}").format(n), -180, 180, "°", 1) for n in "XYZ"}
         for pole in (*self.osie.values(), *self.katy.values()):
             pole.ustaw(0)
-        sekcja.dodaj(guzik("Ustaw na zaznaczonej ścianie", self._na_scianie), *self.osie.values(), *self.katy.values(),
-                     guzik("Sprawdź kolizje z zaznaczonymi bryłami", self._sprawdz_kolizje),
-                     guzik("Połącz w jedną bryłę z zaznaczoną", self._polacz))
+        sekcja.dodaj(guzik(T("Ustaw na zaznaczonej ścianie"), self._na_scianie), *self.osie.values(), *self.katy.values(),
+                     guzik(T("Sprawdź kolizje z zaznaczonymi bryłami"), self._sprawdz_kolizje),
+                     guzik(T("Połącz w jedną bryłę z zaznaczoną"), self._polacz))
         return sekcja
 
     # --- Zależności ---
@@ -139,7 +140,7 @@ class PanelUchwytow(PanelBazowy):
         for nazwa in ("luz", "przelot", "leb", "odstep"):
             self.pola_kanalu[nazwa].show()
         z = uch.ZLACZA.get(self.zlacze.wartosc())
-        self.zrodlo.setText(z.zrodlo if z else "Wymiary z twojego pomiaru.")
+        self.zrodlo.setText(z.zrodlo if z else T("Wymiary z twojego pomiaru."))
         self.ukryj_dodatkowe()
 
     def _wybierz_zlacze(self, _):
@@ -188,7 +189,7 @@ class PanelUchwytow(PanelBazowy):
     def _pokaz_dlugosc(self):
         try:
             punkty = uch.czytaj_punkty(self.punkty.toPlainText())
-            self.dlugosc.setText(f"Przewód w kanale: {uch.dlugosc_trasy(punkty, self.pola_kanalu['promien'].wartosc()):.1f} mm".replace(".", ","))
+            self.dlugosc.setText(T("Przewód w kanale: {0:.1f} mm").format(uch.dlugosc_trasy(punkty, self.pola_kanalu['promien'].wartosc())).replace(".", znak()))
         except ValueError as blad:
             self.dlugosc.setText(f"▲ {blad}")
 
@@ -197,7 +198,7 @@ class PanelUchwytow(PanelBazowy):
         odwrotne = self.polozenie().inverse()
         nowe = [odwrotne.multVec(p.Point) for s in Gui.Selection.getSelectionEx("", 0) for p in s.SubObjects if p.ShapeType == "Vertex"]
         if not nowe:
-            self._komunikat("▲ Zaznacz w widoku wierzchołki, przez które ma iść przewód.", "uwaga")
+            self._komunikat(T("▲ Zaznacz w widoku wierzchołki, przez które ma iść przewód."), "uwaga")
             return
         self.punkty.appendPlainText("\n".join(uch.zapisz_punkty([tuple(p)] * 2).split("; ")[0] for p in nowe))
 
@@ -221,27 +222,27 @@ class PanelUchwytow(PanelBazowy):
         try:
             self.projekt, uwagi = obiekty_uchwytow.buduj(dane, self.polozenie(), self.projekt if ten_sam else None, przeszkody)
         except (ValueError, RuntimeError) as blad:
-            self.zglos("Nie utworzono części", blad)
+            self.zglos(T("Nie utworzono części"), blad)
             return
         self._przelacz_druty(self.pokaz_druty.isChecked())
         if isinstance(dane, uch.Kanal):
             self._ustaw_kanal(replace(obiekty_uchwytow.odczytaj(self.projekt), automat=dane.automat))
         else:
             self.ustaw(obiekty_uchwytow.odczytaj(self.projekt))
-        self.zbuduj.setText("Zastosuj zmiany")
+        self.zbuduj.setText(T("Zastosuj zmiany"))
         lista = ", ".join(c.Label for c in obiekty.drukowane(self.projekt))
-        self._komunikat("<br>".join([f"● Gotowe do druku: {lista}"] + [f"▲ {u}" for u in uwagi]), "uwaga" if uwagi else "ok")
+        self._komunikat("<br>".join([T("● Gotowe do druku: {0}").format(lista)] + [f"▲ {u}" for u in uwagi]), "uwaga" if uwagi else "ok")
         self.pokaz_calosc(not ten_sam)
 
     def _nowy(self):
         super()._nowy()
-        self.zbuduj.setText("Utwórz")
+        self.zbuduj.setText(T("Utwórz"))
 
     def _na_scianie(self):
         sciany = [f for s in Gui.Selection.getSelectionEx("", 0) for f in s.SubObjects if f.ShapeType == "Face"]
         try:
             if len(sciany) != 1:
-                raise ValueError("Zaznacz jedną płaską ścianę.")
+                raise ValueError(T("Zaznacz jedną płaską ścianę."))
             self.ustaw_polozenie(gniazdo.styk_na_scianie(sciany[0]))
         except ValueError as blad:
             self._komunikat(f"▲ {blad}", "uwaga")
@@ -256,22 +257,22 @@ class PanelUchwytow(PanelBazowy):
     def _sprawdz_kolizje(self):
         inne = self._inne_bryly()
         if not self._projekt_istnieje() or not inne:
-            self._komunikat("▲ Utwórz uchwyt i zaznacz bryły, z którymi mam go porównać.", "uwaga")
+            self._komunikat(T("▲ Utwórz uchwyt i zaznacz bryły, z którymi mam go porównać."), "uwaga")
             return
         uwagi = obiekty_uchwytow.kolizje(self.projekt, inne)
-        self._komunikat("<br>".join(f"▲ {u}" for u in uwagi) or "● Bez kolizji z zaznaczonymi bryłami.", "uwaga" if uwagi else "ok")
+        self._komunikat("<br>".join(f"▲ {u}" for u in uwagi) or T("● Bez kolizji z zaznaczonymi bryłami."), "uwaga" if uwagi else "ok")
 
     def _polacz(self):
         inne = self._inne_bryly()
         if not self._projekt_istnieje() or len(inne) != 1:
-            self._komunikat("▲ Utwórz uchwyt i zaznacz jedną bryłę, z którą ma się połączyć.", "uwaga")
+            self._komunikat(T("▲ Utwórz uchwyt i zaznacz jedną bryłę, z którą ma się połączyć."), "uwaga")
             return
         try:
             suma = obiekty_uchwytow.polacz(self.projekt, inne[0])
         except ValueError as blad:
             self._komunikat(f"▲ {blad}", "uwaga")
             return
-        self._komunikat(f"● Powstało: {suma.Label}. Późniejsza zmiana uchwytu przeliczy też tę bryłę.", "ok")
+        self._komunikat(T("● Powstało: {0}. Późniejsza zmiana uchwytu przeliczy też tę bryłę.").format(suma.Label), "ok")
 
     def otworz(self, projekt):
         self.projekt = projekt
@@ -280,7 +281,7 @@ class PanelUchwytow(PanelBazowy):
         (self._ustaw_kanal if kanal else self.ustaw)(obiekty_uchwytow.odczytaj(projekt))
         self.ustaw_polozenie(projekt.Polozenie)
         self.pokaz_druty.setChecked(obiekty.metal_widoczny(projekt))
-        self.zbuduj.setText("Zastosuj zmiany")
+        self.zbuduj.setText(T("Zastosuj zmiany"))
         self.pokaz_zalezne()
 
 

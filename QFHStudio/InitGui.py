@@ -11,7 +11,8 @@ class PolecenieQFH:
 
     def GetResources(self):
         from qfh_studio import obiekty
-        return {"Pixmap": obiekty.IKONA.replace("qfh.svg", f"{self.IKONA}.svg"), "MenuText": self.NAZWA, "ToolTip": self.OPIS}
+        from qfh_studio.jezyk import T
+        return {"Pixmap": obiekty.IKONA.replace("qfh.svg", f"{self.IKONA}.svg"), "MenuText": T(self.NAZWA), "ToolTip": T(self.OPIS)}
 
     def Activated(self):
         from importlib import import_module
@@ -53,13 +54,17 @@ class SrodowiskoQFH(Gui.Workbench):
     def __init__(self):
         # FreeCAD wykonuje ten plik bez __file__, więc ścieżkę bierzemy z pakietu.
         from qfh_studio import obiekty
+        from qfh_studio.jezyk import T
         self.__class__.Icon = obiekty.IKONA
+        self.__class__.ToolTip = T(self.ToolTip)
 
     def Initialize(self):
+        from qfh_studio.jezyk import T, dodaj_menu_jezyka
         polecenia = ["QFH_Studio", "QFH_WiFi", "QFH_Uchwyty", "QFH_Stacja", "QFH_Rura"]
         self.appendToolbar(self.MenuText, polecenia[:1])
-        self.appendToolbar("Montaż anten", polecenia[2:])
+        self.appendToolbar(T("Montaż anten"), polecenia[2:])
         self.appendMenu(self.MenuText, polecenia)
+        dodaj_menu_jezyka(self, self.MenuText)
 
     def Activated(self):
         from qfh_studio import studio as panel

@@ -2,6 +2,7 @@
 
 Układ uchwytu: z = 0 to spód podstawy, oś złącza biegnie w +y, przewód albo płytka wychodzi w -y.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass, fields, replace
 from math import acos, atan, hypot, isfinite, pi, tan
@@ -9,11 +10,11 @@ from math import acos, atan, hypot, isfinite, pi, tan
 from .montaz.definicja import WKRETY
 
 OD_GORY, Z_BOKU, DZIELONY, NAKRETKA, KOLNIERZ = "od_gory", "z_boku", "dzielony", "nakretka", "kolnierz"
-KONSTRUKCJE = {OD_GORY: "Wsuwany od góry", Z_BOKU: "Wsuwany z boku", DZIELONY: "Dzielony z pokrywą",
-               NAKRETKA: "Wspornik, złącze na nakrętkę", KOLNIERZ: "Wspornik, złącze przykręcane"}
+KONSTRUKCJE = {OD_GORY: T("Wsuwany od góry"), Z_BOKU: T("Wsuwany z boku"), DZIELONY: T("Dzielony z pokrywą"),
+               NAKRETKA: T("Wspornik, złącze na nakrętkę"), KOLNIERZ: T("Wspornik, złącze przykręcane")}
 KIESZENIOWE = (OD_GORY, Z_BOKU, DZIELONY)
 PRZEWOD, PLYTKA, PLYTKA_PIONOWA = "przewod", "plytka", "plytka_pionowa"
-TYLY = {PRZEWOD: "Przewód", PLYTKA: "Płytka pozioma", PLYTKA_PIONOWA: "Płytka pionowa"}
+TYLY = {PRZEWOD: T("Przewód"), PLYTKA: T("Płytka pozioma"), PLYTKA_PIONOWA: T("Płytka pionowa")}
 ZAWLECZKA = 3.0         # średnica kołka blokującego wsuwane złącze
 LUZ_ZAWLECZKI = 0.2
 WARGA = 1.0             # tyle ścianka zachodzi na kołnierz z każdej strony
@@ -36,16 +37,16 @@ class Zlacze:
 
 
 ZLACZA = {
-    "krotkie": Zlacze("Krawędziowe krótkie, kołnierz 9,5 mm", 9.53, 9.53, 2.0, 6.35, 0, 0, 0, OD_GORY,
-                      "Szerokość z karty Cinch 142-0701-801. Grubość i wysokość kołnierza zmierz."),
-    "krotkie_waskie": Zlacze("Krawędziowe krótkie, kołnierz 6,35 mm", 6.35, 6.35, 2.0, 6.35, 0, 0, 0, DZIELONY,
-                             "Szerokość z karty Cinch 142-0711-821. Grubość i wysokość kołnierza zmierz."),
-    "dlugie": Zlacze("Krawędziowe długie z nakrętką, kołnierz 9,5 mm", 9.5, 9.5, 2.0, 6.35, 0, 0, 0, OD_GORY,
-                     "Kołnierz z karty Fairview FMCN44264. Grubość kołnierza zmierz."),
-    "panelowe": Zlacze("Panelowe z nakrętką", 8.0, 8.0, 2.0, 6.35, 0, 0, 0, NAKRETKA,
-                       "Gwint 1/4-36 UNS; otwór D według kart Pasternack ma 5,97 mm na płasko. Podkładkę zmierz."),
-    "kolnierz_2": Zlacze("Kołnierz na 2 otwory", 15.88, 5.64, 1.65, 6.35, 12.22, 0, 2.6, KOLNIERZ, "Rysunki Amphenol RF."),
-    "kolnierz_4": Zlacze("Kołnierz na 4 otwory", 12.7, 12.7, 1.65, 6.35, 8.64, 8.64, 2.6, KOLNIERZ, "Rysunki Amphenol RF i Samtec."),
+    "krotkie": Zlacze(T("Krawędziowe krótkie, kołnierz 9,5 mm"), 9.53, 9.53, 2.0, 6.35, 0, 0, 0, OD_GORY,
+                      T("Szerokość z karty Cinch 142-0701-801. Grubość i wysokość kołnierza zmierz.")),
+    "krotkie_waskie": Zlacze(T("Krawędziowe krótkie, kołnierz 6,35 mm"), 6.35, 6.35, 2.0, 6.35, 0, 0, 0, DZIELONY,
+                             T("Szerokość z karty Cinch 142-0711-821. Grubość i wysokość kołnierza zmierz.")),
+    "dlugie": Zlacze(T("Krawędziowe długie z nakrętką, kołnierz 9,5 mm"), 9.5, 9.5, 2.0, 6.35, 0, 0, 0, OD_GORY,
+                     T("Kołnierz z karty Fairview FMCN44264. Grubość kołnierza zmierz.")),
+    "panelowe": Zlacze(T("Panelowe z nakrętką"), 8.0, 8.0, 2.0, 6.35, 0, 0, 0, NAKRETKA,
+                       T("Gwint 1/4-36 UNS; otwór D według kart Pasternack ma 5,97 mm na płasko. Podkładkę zmierz.")),
+    "kolnierz_2": Zlacze(T("Kołnierz na 2 otwory"), 15.88, 5.64, 1.65, 6.35, 12.22, 0, 2.6, KOLNIERZ, T("Rysunki Amphenol RF.")),
+    "kolnierz_4": Zlacze(T("Kołnierz na 4 otwory"), 12.7, 12.7, 1.65, 6.35, 8.64, 8.64, 2.6, KOLNIERZ, T("Rysunki Amphenol RF i Samtec.")),
 }
 WLASNE = "wlasne"
 
@@ -140,63 +141,63 @@ def _liczby(dane, najwieksza):
     for pole in fields(dane):
         x = getattr(dane, pole.name)
         if isinstance(x, (int, float)) and not (isfinite(x) and 0 <= x <= najwieksza):
-            raise ValueError(f"Wymiar „{pole.name.replace('_', ' ')}” musi mieścić się w 0-{najwieksza} mm.")
+            raise ValueError(T("Wymiar „{0}” musi mieścić się w 0-{1} mm.").format(pole.name.replace('_', ' '), najwieksza))
 
 
 def sprawdz(u):
     """Rzuca ValueError ze zdaniem dla użytkownika albo zwraca (uchwyt gotowy do budowy, uwagi)."""
     if u.konstrukcja not in KONSTRUKCJE or u.tyl not in TYLY or u.wkret not in WKRETY:
-        raise ValueError("Nieznana konstrukcja, wkręt albo sposób podłączenia.")
+        raise ValueError(T("Nieznana konstrukcja, wkręt albo sposób podłączenia."))
     _liczby(u, 300)
     if min(u.kolnierz_x, u.kolnierz_z, u.grubosc, u.gwint, u.kabel, u.plytka_szerokosc, u.plytka_dlugosc, u.plytka_grubosc) <= 0:
-        raise ValueError("Wymiary złącza, przewodu i płytki muszą być większe od zera.")
+        raise ValueError(T("Wymiary złącza, przewodu i płytki muszą być większe od zera."))
     if u.scianka < 1.6 or u.podstawa < 2:
-        raise ValueError("Ścianka musi mieć co najmniej 1,6 mm, a podstawa 2 mm.")
+        raise ValueError(T("Ścianka musi mieć co najmniej 1,6 mm, a podstawa 2 mm."))
     if not 0 < u.pilot < u.wkret < u.przelot < u.leb:
-        raise ValueError("Kolejność średnic: pilot, wkręt, otwór przelotowy, łeb.")
+        raise ValueError(T("Kolejność średnic: pilot, wkręt, otwór przelotowy, łeb."))
     if u.kat > 60:
-        raise ValueError("Pochylenie może wynosić do 60 stopni.")
+        raise ValueError(T("Pochylenie może wynosić do 60 stopni."))
     if u.na_plasko and not u.gwint * 0.6 < u.na_plasko < u.gwint:
-        raise ValueError("Wymiar otworu D na płasko musi być trochę mniejszy od gwintu.")
+        raise ValueError(T("Wymiar otworu D na płasko musi być trochę mniejszy od gwintu."))
     if u.konstrukcja == KOLNIERZ:
         _sprawdz_otwory(u)
     uwagi = []
     if u.konstrukcja in KIESZENIOWE:
         u = _sprawdz_kieszen(u, uwagi)
     if u.na_plytce and u.konstrukcja not in KIESZENIOWE:
-        uwagi.append("Wspornik trzyma samo złącze; płytki nie podpiera.")
+        uwagi.append(T("Wspornik trzyma samo złącze; płytki nie podpiera."))
         u = replace(u, tyl=PRZEWOD, odciazenie=False)
     return replace(u, odciazenie=u.odciazenie and u.tyl == PRZEWOD), tuple(uwagi)
 
 
 def _sprawdz_otwory(u):
     if not u.rozstaw_x:
-        raise ValueError("Podaj rozstaw otworów kołnierza.")
+        raise ValueError(T("Podaj rozstaw otworów kołnierza."))
     if hypot(u.rozstaw_x, u.rozstaw_z) / 2 < u.promien_przodu + u.otwor / 2 + 0.8:
-        raise ValueError("Otwory kołnierza są za blisko gwintu.")
+        raise ValueError(T("Otwory kołnierza są za blisko gwintu."))
 
 
 def _sprawdz_kieszen(u, uwagi):
     if u.konstrukcja != DZIELONY and u.promien_przodu > u.w / 2 - 0.6:
-        raise ValueError("Kołnierz jest prawie tak wąski jak gwint, więc ścianka by go nie zatrzymała. Wybierz uchwyt dzielony "
-                         "albo złącze z szerszym kołnierzem.")
+        raise ValueError(T("Kołnierz jest prawie tak wąski jak gwint, więc ścianka by go nie zatrzymała. Wybierz uchwyt dzielony "
+                         "albo złącze z szerszym kołnierzem."))
     if u.konstrukcja == DZIELONY and u.kolnierz_x <= u.gwint and u.tyl == PRZEWOD:
-        uwagi.append("Kołnierz nie jest szerszy od gwintu: do przodu trzyma go tylko ścisk pokrywy. Podeprzyj płytkę albo weź szerszy kołnierz.")
+        uwagi.append(T("Kołnierz nie jest szerszy od gwintu: do przodu trzyma go tylko ścisk pokrywy. Podeprzyj płytkę albo weź szerszy kołnierz."))
     if u.konstrukcja == Z_BOKU and u.na_plytce:
-        raise ValueError("Płytkę wkłada się od góry. Wybierz uchwyt wsuwany od góry albo dzielony.")
+        raise ValueError(T("Płytkę wkłada się od góry. Wybierz uchwyt wsuwany od góry albo dzielony."))
     if u.tyl == PLYTKA_PIONOWA and u.z_osi < u.plytka_szerokosc / 2 + 1:
         u = replace(u, podwyzszenie=round(u.plytka_szerokosc / 2 + 1 - u.kolnierz_z / 2, 2))
-        uwagi.append(f"Podwyższenie ustawione na {u.podwyzszenie:.1f} mm, żeby zmieściła się pionowa płytka.")
+        uwagi.append(T("Podwyższenie ustawione na {0:.1f} mm, żeby zmieściła się pionowa płytka.").format(u.podwyzszenie))
     spod_plytki = u.z_osi - u.os_nad_plytka - u.plytka_grubosc
     if u.tyl == PLYTKA and spod_plytki < 1:
-        raise ValueError("Płytka wchodzi w podstawę. Zwiększ podwyższenie.")
+        raise ValueError(T("Płytka wchodzi w podstawę. Zwiększ podwyższenie."))
     if u.konstrukcja == DZIELONY:
         if u.glebokosc_pilota < 4:
-            raise ValueError("Pokrywa jest za gruba na ten wkręt: zostaje mniej niż 4 mm w plastiku.")
+            raise ValueError(T("Pokrywa jest za gruba na ten wkręt: zostaje mniej niż 4 mm w plastiku."))
         potrzebna = u.glebokosc_pilota + u.margines_dna - u.podstawa
         if u.podwyzszenie + u.h < potrzebna:
             u = replace(u, podwyzszenie=round(potrzebna - u.h, 2))
-            uwagi.append(f"Podwyższenie ustawione na {u.podwyzszenie:.1f} mm, żeby wkręt nie przebił podstawy.")
+            uwagi.append(T("Podwyższenie ustawione na {0:.1f} mm, żeby wkręt nie przebił podstawy.").format(u.podwyzszenie))
     return u
 
 
@@ -208,7 +209,7 @@ def czesci_uchwytu(u):
 # --- Kanał na przewód ----------------------------------------------------
 
 OTWARTY, ZAKRYTY, RURKA = "otwarty", "zakryty", "rurka"
-PRZEKROJE = {OTWARTY: "Otwarty od góry", ZAKRYTY: "Z wciskaną pokrywą", RURKA: "Rurka"}
+PRZEKROJE = {OTWARTY: T("Otwarty od góry"), ZAKRYTY: T("Z wciskaną pokrywą"), RURKA: T("Rurka")}
 OPASKA = (3.2, 1.7)     # otwór na opaskę 2,5 mm: szerokość, wysokość
 
 
@@ -252,12 +253,12 @@ def czytaj_punkty(tekst):
         try:
             q = tuple(float(x.replace(",", ".")) for x in wiersz.split())
         except ValueError:
-            raise ValueError(f"Punkt {n} trasy nie jest liczbą: „{wiersz.strip()}”. Pisz „x y; x y”.") from None
+            raise ValueError(T("Punkt {0} trasy nie jest liczbą: „{1}”. Pisz „x y; x y”.").format(n, wiersz.strip())) from None
         if len(q) not in (2, 3) or not all(isfinite(x) and abs(x) <= 2000 for x in q):
-            raise ValueError(f"Punkt {n} trasy musi mieć dwie albo trzy współrzędne do 2000 mm.")
+            raise ValueError(T("Punkt {0} trasy musi mieć dwie albo trzy współrzędne do 2000 mm.").format(n))
         punkty.append(q if len(q) == 3 else (*q, 0.0))
     if len(punkty) < 2:
-        raise ValueError("Trasa potrzebuje co najmniej dwóch punktów.")
+        raise ValueError(T("Trasa potrzebuje co najmniej dwóch punktów."))
     return punkty
 
 
@@ -271,18 +272,17 @@ def sprawdz_trase(punkty, promien):
     odcinki = [tuple(b - a for a, b in zip(p, q)) for p, q in zip(punkty, punkty[1:])]
     dlugosci = [hypot(*o) for o in odcinki]
     if min(dlugosci) < 1e-3:
-        raise ValueError("Dwa kolejne punkty trasy leżą w tym samym miejscu.")
+        raise ValueError(T("Dwa kolejne punkty trasy leżą w tym samym miejscu."))
     styczne = [0.0]
     for a, b, da, db in zip(odcinki, odcinki[1:], dlugosci, dlugosci[1:]):
         skret = acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(a, b)) / da / db)))
         if skret > 0.95 * pi:
-            raise ValueError("Trasa zawraca w miejscu. Dodaj punkt pośredni.")
+            raise ValueError(T("Trasa zawraca w miejscu. Dodaj punkt pośredni."))
         styczne.append(promien * tan(skret / 2))
     styczne.append(0.0)
     for n, (dlugosc, s, t) in enumerate(zip(dlugosci, styczne, styczne[1:]), 1):
         if s + t > dlugosc + 1e-6:
-            raise ValueError(f"Odcinek {n} ma {dlugosc:.0f} mm, a łuki o promieniu {promien:g} mm potrzebują {s + t:.0f} mm. "
-                             "Odsuń punkty albo weź przewód o mniejszym promieniu gięcia.")
+            raise ValueError(T("Odcinek {0} ma {1:.0f} mm, a łuki o promieniu {2:g} mm potrzebują {3:.0f} mm. Odsuń punkty albo weź przewód o mniejszym promieniu gięcia.").format(n, dlugosc, promien, s + t))
     return styczne[1:-1]
 
 
@@ -294,20 +294,20 @@ def dlugosc_trasy(punkty, promien):
 
 def sprawdz_kanal(k):
     if k.przekroj not in PRZEKROJE:
-        raise ValueError("Nieznany przekrój kanału.")
+        raise ValueError(T("Nieznany przekrój kanału."))
     _liczby(replace(k, punkty=""), 300)
     if k.kabel < 0.8 or k.scianka < 0.8:
-        raise ValueError("Przewód i ścianka muszą mieć co najmniej 0,8 mm.")
+        raise ValueError(T("Przewód i ścianka muszą mieć co najmniej 0,8 mm."))
     if k.promien < k.szerokosc / 2 + 0.2:
-        raise ValueError(f"Promień gięcia musi być większy od połowy szerokości kanału ({k.szerokosc / 2:.1f} mm).")
+        raise ValueError(T("Promień gięcia musi być większy od połowy szerokości kanału ({0:.1f} mm).").format(k.szerokosc / 2))
     punkty = czytaj_punkty(k.punkty)
     if k.przekroj != RURKA and max(q[2] for q in punkty) - min(q[2] for q in punkty) > 1e-6:
-        raise ValueError("Kanał otwarty i z pokrywą musi leżeć w jednej płaszczyźnie. Dla trasy przestrzennej wybierz rurkę.")
+        raise ValueError(T("Kanał otwarty i z pokrywą musi leżeć w jednej płaszczyźnie. Dla trasy przestrzennej wybierz rurkę."))
     if not k.automat:
         sprawdz_trase(punkty, k.promien)
     uwagi = ()
     if k.promien < 4 * k.kabel:
-        uwagi = (f"Promień {k.promien:g} mm jest mniejszy od 4 średnic przewodu. Sprawdź kartę katalogową.",)
+        uwagi = (T("Promień {0:g} mm jest mniejszy od 4 średnic przewodu. Sprawdź kartę katalogową.").format(k.promien),)
     return punkty, uwagi
 
 

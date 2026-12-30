@@ -1,4 +1,5 @@
 """Panel anten Wi-Fi 2,4 GHz."""
+from qfh_studio.jezyk import T, znak
 
 from dataclasses import replace
 
@@ -14,20 +15,20 @@ from .wykresy import Wykres
 CALE_PASMO = "cale"
 DRUTY = ((0.798, "0,5 mm²"), (1.128, "1 mm²"), (1.384, "1,5 mm²"), (1.784, "2,5 mm²"))
 OPISY = {
-    wifi.MONOPOL: "Dookólny, najprostszy. Promiennik i cztery przeciwwagi na gnieździe SMA.",
-    wifi.DIPOL: "Dookólny, cienki. Promiennik z żyły kabla i mosiężna rurka zamiast dolnego ramienia.",
-    wifi.BIQUAD: "Kierunkowy. Pętla z jednego drutu nad blachą; mocno skupia wiązkę.",
-    wifi.KOLINEARNA: "Dookólna o większym zysku. Trudniejsza: pętla fazująca wymaga dokładności do pół milimetra."}
+    wifi.MONOPOL: T("Dookólny, najprostszy. Promiennik i cztery przeciwwagi na gnieździe SMA."),
+    wifi.DIPOL: T("Dookólny, cienki. Promiennik z żyły kabla i mosiężna rurka zamiast dolnego ramienia."),
+    wifi.BIQUAD: T("Kierunkowy. Pętla z jednego drutu nad blachą; mocno skupia wiązkę."),
+    wifi.KOLINEARNA: T("Dookólna o większym zysku. Trudniejsza: pętla fazująca wymaga dokładności do pół milimetra.")}
 
 
 class StronaWynikow(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
         self.swr = Wykres("SWR", "MHz")
-        self.impedancja = Wykres("Impedancja [Ω]", "MHz")
-        self.zysk = Wykres("Zysk realizowany [dBi]", "MHz")
-        self.elewacja = Wykres("Zysk a elewacja [dBi]", "°")
-        self.opis = etykieta("Zbuduj antenę, żeby zobaczyć wyniki.", "opis")
+        self.impedancja = Wykres(T("Impedancja [Ω]"), "MHz")
+        self.zysk = Wykres(T("Zysk realizowany [dBi]"), "MHz")
+        self.elewacja = Wykres(T("Zysk a elewacja [dBi]"), "°")
+        self.opis = etykieta(T("Zbuduj antenę, żeby zobaczyć wyniki."), "opis")
         uklad = QtWidgets.QVBoxLayout(self)
         for k in (self.swr, self.impedancja, self.zysk, self.elewacja, self.opis):
             uklad.addWidget(k)
@@ -41,8 +42,8 @@ class StronaWynikow(QtWidgets.QWidget):
         szczyt = max(4.0, max(zyski) + 1)
         self.zysk.ustaw([("zysk", xs, [w.zysk_realizowany for w in punkty])], (-10, szczyt), okna)
         self.elewacja.ustaw([("zysk", list(elewacje), list(zyski))], (-25, szczyt))
-        self.opis.setText("Pas w tle to wymagane pasmo, linia przerywana to cel.<br><br>Modele:<br>"
-                          + "<br>".join(f"• {m.nazwa}: {m.zrodlo}. Zakres: {m.zakres}." for m in rejestr.uzyte_wifi(a)))
+        self.opis.setText(T("Pas w tle to wymagane pasmo, linia przerywana to cel.<br><br>Modele:<br>")
+                          + "<br>".join(T("• {0}: {1}. Zakres: {2}.").format(m.nazwa, m.zrodlo, m.zakres) for m in rejestr.uzyte_wifi(a)))
 
 
 class PanelWifi(PanelBazowy):
@@ -65,7 +66,7 @@ class PanelWifi(PanelBazowy):
         strony = QtWidgets.QStackedWidget()
         for strona in (self.ustawienia, self.strona_wynikow, self.rysunki):
             strony.addWidget(self.przewijana(strona))
-        self.zakladki = Wybor(("Projekt", "Wyniki", "Rysunki"))
+        self.zakladki = Wybor((T("Projekt"), T("Wyniki"), T("Rysunki")))
         self.zakladki.ustaw(0)
         self.zakladki.zmieniono.connect(strony.setCurrentIndex)
         calosc = QtWidgets.QWidget()
@@ -85,43 +86,43 @@ class PanelWifi(PanelBazowy):
         informacje.powiaz(self, "Wi-Fi", "2,4 GHz")
 
     def _sekcja_anteny(self):
-        sekcja = self.sekcja_pasma = Sekcja("Pasmo", True)
+        sekcja = self.sekcja_pasma = Sekcja(T("Pasmo"), True)
         self.opis_czestotliwosci = etykieta("", "opis")
         sekcja.dodaj(self.opis_czestotliwosci)
         self.topologia = Lista(tuple(wifi.NAZWY.items()))
         self.topologia.activated.connect(lambda _: self._zmien_rodzaj())
         self.opis = etykieta("", "opis")
-        self.pasmo = Lista([(CALE_PASMO, "Kanały 1-13, 2400-2483,5 MHz")] + [(n, f"Kanał {n}, {wifi.kanal(n)[0] + 10:.0f} MHz") for n in range(1, 15)]
+        self.pasmo = Lista([(CALE_PASMO, T("Kanały 1-13, 2400-2483,5 MHz"))] + [(n, T("Kanał {0}, {1:.0f} MHz").format(n, wifi.kanal(n)[0] + 10)) for n in range(1, 15)]
                            + [(None, "Własny zakres")])
         self.pasmo.activated.connect(self._wybierz_pasmo)
-        self.dol, self.gora = (Suwak(f"{ktora} częstotliwość", wifi.F_DOL, wifi.F_GORA, "MHz", 1) for ktora in ("Dolna", "Górna"))
-        self.drut_listy = Lista([(d, f"Drut {n} (Ø {d:.2f} mm)".replace(".", ",")) for d, n in DRUTY] + [(None, "Własna średnica drutu")])
+        self.dol, self.gora = (Suwak(T("{0} częstotliwość").format(ktora), wifi.F_DOL, wifi.F_GORA, "MHz", 1) for ktora in (T("Dolna"), T("Górna")))
+        self.drut_listy = Lista([(d, T("Drut {0} (Ø {1:.2f} mm)").format(n, d).replace(".", znak())) for d, n in DRUTY] + [(None, T("Własna średnica drutu"))])
         self.drut_listy.activated.connect(lambda _: (self.drut_listy.wartosc() and self.drut.ustaw(self.drut_listy.wartosc()), self.pokaz_zalezne()))
-        self.drut = Suwak("Średnica gołego drutu", 0.5, 2.4, "mm", 2)
-        self.gniazdo = Wybor(("Gniazdo SMA", "Gniazdo RP-SMA"))
+        self.drut = Suwak(T("Średnica gołego drutu"), 0.5, 2.4, "mm", 2)
+        self.gniazdo = Wybor((T("Gniazdo SMA"), T("Gniazdo RP-SMA")))
         sekcja.dodaj(self.topologia, self.opis, self.pasmo, self.dol, self.gora, self.drut_listy, self.drut)
-        self.opis_gniazda = etykieta("Gniazdo siedzi w głowicy, tuż pod promiennikiem. Routery i moduły Wi-Fi mają zwykle RP-SMA. "
-                                     "Oba rodzaje skręcą się ze sobą, ale nie połączą styku.", "opis")
-        self.gniazdo.setToolTip("Kołnierz i otwory są takie same, różni się tylko styk w środku.")
+        self.opis_gniazda = etykieta(T("Gniazdo siedzi w głowicy, tuż pod promiennikiem. Routery i moduły Wi-Fi mają zwykle RP-SMA. "
+                                     "Oba rodzaje skręcą się ze sobą, ale nie połączą styku."), "opis")
+        self.gniazdo.setToolTip(T("Kołnierz i otwory są takie same, różni się tylko styk w środku."))
         self.gniazdo.zmieniono.connect(lambda _: self.pokaz_zalezne())
         self.mechanika.zlacze_anteny.dodaj(self.gniazdo, self.opis_gniazda)
         return sekcja
 
     def _sekcja_wymiarow(self):
-        sekcja = Sekcja("Wymiary")
-        self.dobierz = QtWidgets.QCheckBox("Dobierz długości symulacją")
+        sekcja = Sekcja(T("Wymiary"))
+        self.dobierz = QtWidgets.QCheckBox(T("Dobierz długości symulacją"))
         self.dobierz.toggled.connect(lambda _: self.pokaz_zalezne())
-        self.skala = Suwak("Skala wykonania względem symulacji", 0.7, 1.2, "", 4)
+        self.skala = Suwak(T("Skala wykonania względem symulacji"), 0.7, 1.2, "", 4)
         self.pola = {
-            "promiennik": Suwak("Promiennik (dolny odcinek)", 0.15, 0.6, "λ", 3), "przeciwwaga": Suwak("Przeciwwaga albo tuleja", 0.15, 0.34, "λ", 3),
-            "gorny": Suwak("Górny odcinek", 0.35, 0.6, "λ", 3), "petla": Suwak("Pętla fazująca", 0.1, 0.3, "λ", 3),
-            "bok": Suwak("Bok kwadratu", 0.2, 0.32, "λ", 3), "odstep": Suwak("Odstęp od reflektora", 0.07, 0.22, "λ", 3),
-            "przeciwwagi": Suwak("Liczba przeciwwag", 3, 8, "", 0), "kat_przeciwwag": Suwak("Pochylenie przeciwwag w dół", 0, 60, "°", 0),
-            "rozstaw": Suwak("Rozstaw przewodów pętli fazującej", 2, 12, "mm", 1), "reflektor": Suwak("Bok reflektora", 80, 300, "mm", 0)}
-        self.tuleja = Suwak("Zewnętrzna średnica rurki", 4, 16, "mm", 1)
-        self.kabel = Suwak("Średnica przewodu", 1, 6, "mm", 2)
-        self.opor = Suwak("Impedancja odniesienia", 25, 100, "Ω", 0)
-        self.swr_cel = Suwak("Cel: SWR najwyżej", 1.2, 4, "", 2)
+            "promiennik": Suwak(T("Promiennik (dolny odcinek)"), 0.15, 0.6, "λ", 3), "przeciwwaga": Suwak(T("Przeciwwaga albo tuleja"), 0.15, 0.34, "λ", 3),
+            "gorny": Suwak(T("Górny odcinek"), 0.35, 0.6, "λ", 3), "petla": Suwak(T("Pętla fazująca"), 0.1, 0.3, "λ", 3),
+            "bok": Suwak(T("Bok kwadratu"), 0.2, 0.32, "λ", 3), "odstep": Suwak(T("Odstęp od reflektora"), 0.07, 0.22, "λ", 3),
+            "przeciwwagi": Suwak(T("Liczba przeciwwag"), 3, 8, "", 0), "kat_przeciwwag": Suwak(T("Pochylenie przeciwwag w dół"), 0, 60, "°", 0),
+            "rozstaw": Suwak(T("Rozstaw przewodów pętli fazującej"), 2, 12, "mm", 1), "reflektor": Suwak(T("Bok reflektora"), 80, 300, "mm", 0)}
+        self.tuleja = Suwak(T("Zewnętrzna średnica rurki"), 4, 16, "mm", 1)
+        self.kabel = Suwak(T("Średnica przewodu"), 1, 6, "mm", 2)
+        self.opor = Suwak(T("Impedancja odniesienia"), 25, 100, "Ω", 0)
+        self.swr_cel = Suwak(T("Cel: SWR najwyżej"), 1.2, 4, "", 2)
         sekcja.dodaj(self.tuleja, self.kabel, self.dobierz, *self.pola.values(), self.skala, self.opor, self.swr_cel)
         return sekcja
 
@@ -200,7 +201,7 @@ class PanelWifi(PanelBazowy):
         try:
             m = self.mechanika.odczytaj(self.kabel.wartosc())
         except ValueError as blad:
-            self._komunikat(f"■ Popraw złącze w sekcji Mocowanie. {blad}", "blad")
+            self._komunikat(T("■ Popraw złącze w sekcji Mocowanie. {0}").format(blad), "blad")
             return
         a, uwagi = wifi.normalizuj(self.odczytaj())
         strojone = dict.fromkeys(self._strojone(a.topologia), 0.0)
@@ -220,7 +221,7 @@ class PanelWifi(PanelBazowy):
             if dobierz:
                 self.dostrojone, self.klucz = wynik[0], klucz
             self._zbuduj(*wynik, m, uwagi)
-        self.uruchom(licz, "Dobieram długości drutów w symulacji…" if dobierz and not gotowe else "Sprawdzam wymiary…", po)
+        self.uruchom(licz, T("Dobieram długości drutów w symulacji…") if dobierz and not gotowe else T("Sprawdzam wymiary…"), po)
 
     def _zbuduj(self, a, wyniki, m, uwagi):
         nowy = not self._projekt_istnieje()
@@ -245,9 +246,9 @@ class PanelWifi(PanelBazowy):
 
     def zapisz_raport(self):
         if self._projekt_istnieje() and not self.wyniki:
-            self._komunikat("▲ Najpierw kliknij „Zbuduj antenę”, żeby policzyć wyniki.", "uwaga")
+            self._komunikat(T("▲ Najpierw kliknij „Zbuduj antenę”, żeby policzyć wyniki."), "uwaga")
             return
-        katalog = self._katalog("Gdzie zapisać raport?")
+        katalog = self._katalog(T("Gdzie zapisać raport?"))
         if katalog:
             self._zapisz_pliki(lambda: pliki.raport_anteny_wifi(self.projekt, self.wyniki, katalog))
 
@@ -260,7 +261,7 @@ class PanelWifi(PanelBazowy):
         self.rysunki.ustaw(rysunki_edytorow.dla_wifi(projekt))
         # Otwarcie projektu nie może zmienić jego wymiarów; strojenie trzeba włączyć świadomie.
         self.dobierz.setChecked(False)
-        self._komunikat("Wczytano projekt z jego wymiarami. „Zbuduj antenę” policzy je bez ponownego strojenia.", "")
+        self._komunikat(T("Wczytano projekt z jego wymiarami. „Zbuduj antenę” policzy je bez ponownego strojenia."), "")
 
 
 def pokaz(projekt=None):

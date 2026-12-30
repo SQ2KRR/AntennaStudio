@@ -1,4 +1,5 @@
 """PDF i PNG z tego samego Markdownu i tych samych rysunków SVG, które trafiają do katalogu raportu. Tylko Qt."""
+from qfh_studio.jezyk import T
 
 try:
     from PySide import QtCore, QtGui, QtSvg
@@ -25,7 +26,7 @@ def obraz(svg, skala=2.0):
 
 def zapisz_png(plik, svg):
     if not obraz(svg).save(plik):
-        raise OSError(f"Nie udało się zapisać {plik}.")
+        raise OSError(T("Nie udało się zapisać {0}.").format(plik))
 
 
 def _pisak(plik, tytul, pozioma=False):

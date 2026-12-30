@@ -3,6 +3,7 @@
 Liczy ta sama metoda momentów co dla QFH (`symulacja.Model`). Tamten model ma masę w płaszczyźnie z = 0,
 a u nas reflektor stoi prostopadle do osi X, więc współrzędne są tu przestawiane cyklicznie: (x, y, z) → (y, z, x).
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass
 from math import ceil, inf, log10, pi, tan
@@ -16,7 +17,7 @@ from .walce import Walce
 GESTOSC = 22                # odcinków na długość fali
 IMPEDANCJA_PROZNI = 376.730
 LUSTRO = np.array([1.0, 1.0, -1.0])
-NIESKONCZONY = "nieskończony"
+NIESKONCZONY = T("nieskończony")
 ODRZUCONE = 1e9
 ZMIANA_ODBICIA = 0.06       # tyle wolno zmienić się wynikowi po zagęszczeniu siatki
 KABEL = 50.0
@@ -39,10 +40,10 @@ class Dopasowanie:
 
 
 DOPASOWANIA = {d.klucz: d for d in (
-    Dopasowanie("wprost", "Wprost, 50 Ω", 0.0),
-    Dopasowanie("l75", "λ/4 z kabla 75 Ω (z ok. 112 Ω)", 75.0),
-    Dopasowanie("l2x75", "λ/4 z dwóch kabli 75 Ω równolegle (z ok. 28 Ω)", 37.5, 2),
-    Dopasowanie("l50_75", "λ/4 z kabli 50 i 75 Ω równolegle (z ok. 18 Ω)", 30.0, 2))}
+    Dopasowanie("wprost", T("Wprost, 50 Ω"), 0.0),
+    Dopasowanie("l75", T("λ/4 z kabla 75 Ω (z ok. 112 Ω)"), 75.0),
+    Dopasowanie("l2x75", T("λ/4 z dwóch kabli 75 Ω równolegle (z ok. 28 Ω)"), 37.5, 2),
+    Dopasowanie("l50_75", T("λ/4 z kabli 50 i 75 Ω równolegle (z ok. 18 Ω)"), 30.0, 2))}
 
 
 def za_linia(z, d, f, f0):

@@ -4,6 +4,7 @@
 odniesienia, a nie gotową odpowiedzią: długości rezonansowe dobiera symulacja tych samych drutów.
 Układ: wejście w z = 0, promiennik w górę. Biquad leży w płaszczyźnie z = odstęp nad reflektorem z = 0.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass, replace
 from math import cos, hypot, log10, pi, radians, sin, sqrt
@@ -15,8 +16,8 @@ from .symulacja import Model, _lamana, _podziel
 
 MONOPOL, DIPOL, BIQUAD, KOLINEARNA = "monopol", "dipol", "biquad", "kolinearna"
 TOPOLOGIE = (MONOPOL, DIPOL, BIQUAD, KOLINEARNA)
-NAZWY = {MONOPOL: "Monopol z przeciwwagami", DIPOL: "Dipol tulejowy", BIQUAD: "Biquad z reflektorem",
-         KOLINEARNA: "Kolinearna z pętlą fazującą"}
+NAZWY = {MONOPOL: T("Monopol z przeciwwagami"), DIPOL: T("Dipol tulejowy"), BIQUAD: T("Biquad z reflektorem"),
+         KOLINEARNA: T("Kolinearna z pętlą fazującą")}
 PASMO = (2400.0, 2483.5)    # MHz
 F_DOL, F_GORA = 2300.0, 2600.0
 KLATKA = 8                  # tyle drutów udaje w modelu ściankę rurki dipola
@@ -93,11 +94,11 @@ def normalizuj(a):
     dol = obl.przytnij(min(a.dol, a.gora), F_DOL, F_GORA)
     gora = obl.przytnij(max(a.dol, a.gora), dol + 1, F_GORA + 1)
     if (dol, gora) != (a.dol, a.gora):
-        uwagi.append(f"Zakres ustawiony na {dol:.0f}-{gora:.0f} MHz; ten moduł obejmuje {F_DOL:.0f}-{F_GORA:.0f} MHz.")
+        uwagi.append(T("Zakres ustawiony na {0:.0f}-{1:.0f} MHz; ten moduł obejmuje {2:.0f}-{3:.0f} MHz.").format(dol, gora, F_DOL, F_GORA))
     a = replace(a, dol=dol, gora=gora)
     drut = obl.przytnij(a.drut, 0.5, 0.02 * a.fala)
     if drut != a.drut:
-        uwagi.append(f"Drut ustawiony na {drut:.2f} mm: grubszego model cienkiego drutu nie opisuje.")
+        uwagi.append(T("Drut ustawiony na {0:.2f} mm: grubszego model cienkiego drutu nie opisuje.").format(drut))
     a = replace(a, drut=drut, skala=obl.przytnij(a.skala, 0.7, 1.2), przeciwwagi=int(obl.przytnij(a.przeciwwagi, 3, 8)),
                 kat_przeciwwag=obl.przytnij(a.kat_przeciwwag, 0, 60), kabel=obl.przytnij(a.kabel, 1.0, 6.0),
                 rozstaw=obl.przytnij(a.rozstaw, 3 * drut, 12))
@@ -317,12 +318,12 @@ def _gamma(w, a):
 def druty(a):
     """[(oznaczenie, nazwa, sztuk, długość w mm)] po osi, w skali wykonania, bez zapasu na lutowanie."""
     if a.topologia == BIQUAD:
-        return [("A", "pętla biquadu z jednego drutu", 1, 8 * a.mm(a.bok))]
+        return [("A", T("pętla biquadu z jednego drutu"), 1, 8 * a.mm(a.bok))]
     punkty = [np.array(p) * a.skala for p in os_promiennika(a)]
     lista = [("A", "promiennik", 1, float(sum(np.linalg.norm(q - p) for p, q in zip(punkty, punkty[1:]))))]
     if a.topologia == DIPOL:
-        return lista + [("T", f"tuleja, rurka Ø {a.tuleja:g} mm", 1, a.mm(a.przeciwwaga))]
-    return lista + [("P", "przeciwwaga od otworu w kołnierzu", a.przeciwwagi, a.mm(a.przeciwwaga) - KOLNIERZ_SMA)]
+        return lista + [("T", T("tuleja, rurka Ø {0:g} mm").format(a.tuleja), 1, a.mm(a.przeciwwaga))]
+    return lista + [("P", T("przeciwwaga od otworu w kołnierzu"), a.przeciwwagi, a.mm(a.przeciwwaga) - KOLNIERZ_SMA)]
 
 
 def gabaryty(a):

@@ -1,4 +1,5 @@
 """Wykresy liniowe rysowane w Qt, bez matplotlib, którego FreeCAD nie gwarantuje."""
+from qfh_studio.jezyk import T
 
 from bisect import bisect_left
 
@@ -53,7 +54,7 @@ class Wykres(QtWidgets.QWidget):
         r.setFont(czcionka)
         self._tekst(r, 8, 16, self.tytul, "ink")
         if not self.serie:
-            self._tekst(r, 8, 60, "Jeszcze nie obliczono.", "faint")
+            self._tekst(r, 8, 60, T("Jeszcze nie obliczono."), "faint")
             return
         self._tlo(r)
         for (_, xs, ys), barwa in zip(self.serie, SERIE):

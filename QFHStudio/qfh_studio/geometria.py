@@ -1,4 +1,5 @@
 """Bryły walców i drutów (Part/OpenCASCADE)."""
+from qfh_studio.jezyk import T
 
 from dataclasses import replace
 from functools import lru_cache
@@ -300,7 +301,7 @@ def _forma(p, i):
         bryla = buduj()
         if _poprawna(p, uklad, i, bryla):
             return bryla
-    raise RuntimeError("OpenCASCADE nie skleił tej formy. Zmień lekko ściankę, luz albo średnicę drutu.")
+    raise RuntimeError(T("OpenCASCADE nie skleił tej formy. Zmień lekko ściankę, luz albo średnicę drutu."))
 
 
 def _poprawna(p, uklad, i, bryla):

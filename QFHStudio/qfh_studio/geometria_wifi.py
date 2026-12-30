@@ -8,6 +8,7 @@ from math import cos, radians, sin, sqrt, tan
 import FreeCAD as App
 import Part
 
+from qfh_studio.jezyk import T
 from . import wifi
 from .geometria_krzywych import BLACHA
 from .konstrukcje.bryly import bryla_gniazda
@@ -226,4 +227,4 @@ def szablon_svg(a, m):
             f'viewBox="{-bok / 2 - 5:.2f} {-bok / 2 - 5:.2f} {bok + 10:.2f} {bok + 10:.2f}">'
             f'<rect x="{-bok / 2:.3f}" y="{-bok / 2:.3f}" width="{bok:.3f}" height="{bok:.3f}" fill="none" stroke="#000" stroke-width="0.2"/>'
             f'{kola}<path d="M-10 {bok / 2 - 4:.1f}h20" stroke="#000" stroke-width="0.3"/>'
-            f'<text x="0" y="{bok / 2 - 5:.1f}" font-size="3" text-anchor="middle">20 mm - sprawdź linijką</text></svg>\n')
+            f'<text x="0" y="{bok / 2 - 5:.1f}" font-size="3" text-anchor="middle">{T("20 mm: sprawdź linijką")}</text></svg>\n')

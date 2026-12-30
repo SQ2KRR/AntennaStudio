@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 7.2
+# Generator Anten 7.3
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 7.2 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 7.3 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Download version 7.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.2.zip)
+### [⬇ Download version 7.3](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.3.zip)
 
 <table>
 <tr>
@@ -43,8 +43,8 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 ## First steps
 
-1. On the **Projekt** tab, choose an antenna type such as **QFH klasyczna** (classic QFH) and enter the band and wire diameter.
-2. Press **Zbuduj antenę** (build antenna). Check the results and the **Teoria i wzory** (theory and formulas) window.
+1. On the **Design** tab, choose an antenna type such as **Classic QFH, one cable** and enter the band and wire diameter.
+2. Press **Build antenna**. Check the results and the **Theory and formulas** window.
 3. Save the parts as STL or 3MF, and the assembly drawing and parts list as PDF.
 4. Build the antenna from the parts list and measure it. An example with wire lengths: [QFH antenna step by step (Polish)](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md).
 

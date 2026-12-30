@@ -2,6 +2,7 @@
 
 Każdy uchwyt drukuje się tylną ścianą (-X) na stole. Kieszenie i rowki otwierają się do przodu, więc nie potrzebują podpór.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass
 from math import ceil, sqrt
@@ -272,7 +273,7 @@ def scal(dodaj, odejmij):
     try:
         return zloz(dodaj, odejmij)
     except RuntimeError:
-        raise ValueError("Uchwyt rozpada się na części. Zmniejsz nośnik, gniazdo albo średnicę drutu.") from None
+        raise ValueError(T("Uchwyt rozpada się na części. Zmniejsz nośnik, gniazdo albo średnicę drutu.")) from None
 
 
 def wspornik_gniazda(n, g, x, z):

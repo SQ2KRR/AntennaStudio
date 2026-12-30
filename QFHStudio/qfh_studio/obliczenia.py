@@ -1,4 +1,5 @@
 """Wymiary anteny QFH i ułożenie dwóch anten jedna w drugiej. Bez zależności od FreeCAD-a."""
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass, replace
 from math import atan, hypot, pi, radians, sin, sqrt
@@ -21,7 +22,7 @@ NAD_DRUTEM = 2.0          # materiał ponad osią górnego drutu
 # Rodzaje anteny i szkieletu; te nazwy trafiają do plików FCStd, więc ich nie zmieniamy.
 KLASYCZNA, KEEN, HELISA, SPIRALA = "klasyczna", "keen", "helisa", "spirala"
 TOPOLOGIE = (KLASYCZNA, KEEN, HELISA, SPIRALA)
-NAZWY_ANTEN = {KLASYCZNA: "Antena QFH", KEEN: "Antena QFH Keena", HELISA: "Helisa osiowa", SPIRALA: "Spirala płaska"}
+NAZWY_ANTEN = {KLASYCZNA: T("Antena QFH"), KEEN: T("Antena QFH Keena"), HELISA: T("Helisa osiowa"), SPIRALA: T("Spirala płaska")}
 WALEC, AZUROWY, SKRZYDLA, WSPORNIKI = "walec", "azurowy", "skrzydla", "wsporniki"
 SKRET_KEENA = 0.5
 SMUKLOSC_KEENA = (0.382, 1.32)   # zakres D/H zbadany w publikacji
@@ -172,7 +173,7 @@ def normalizuj(p):
     fala = dlugosc_fali(pasma[0].f)
     drut = przytnij(p.drut, 0.3, 0.02 * fala)
     if abs(drut - p.drut) > 1e-6:
-        uwagi.append(f"Drut ograniczony do {drut:.2f} mm: dla grubszego symulacja nie jest wiarygodna.")
+        uwagi.append(T("Drut ograniczony do {0:.2f} mm: dla grubszego symulacja nie jest wiarygodna.").format(drut))
     giecie = przytnij(p.promien_giecia, drut / 2, 0.03 * fala)
     p = replace(p, pasma=pasma, drut=drut, promien_giecia=giecie,
                 scianka=przytnij(p.scianka, SCIANKA_MIN, SCIANKA_MAX),
@@ -190,20 +191,20 @@ def normalizuj(p):
 def _normalizuj_keena(p, uwagi):
     """Publikacja opisuje jedną antenę, pół obrotu i ograniczony zakres D/H."""
     if len(p.pasma) > 1:
-        uwagi.append("Antena Keena jest pojedyncza, więc drugie pasmo pominięto.")
+        uwagi.append(T("Antena Keena jest pojedyncza, więc drugie pasmo pominięto."))
     smuklosc = przytnij(p.smuklosc, *SMUKLOSC_KEENA)
     if smuklosc != p.smuklosc:
-        uwagi.append(f"D/H ustawione na {smuklosc:.2f}: publikacja Keena bada tylko {SMUKLOSC_KEENA[0]}-{SMUKLOSC_KEENA[1]}.")
+        uwagi.append(T("D/H ustawione na {0:.2f}: publikacja Keena bada tylko {1}-{2}.").format(smuklosc, SMUKLOSC_KEENA[0], SMUKLOSC_KEENA[1]))
     return replace(p, pasma=p.pasma[:1], smuklosc=smuklosc, skret=SKRET_KEENA)
 
 
 def _normalizuj_pasmo(b, uwagi):
     f = przytnij(b.f, F_MIN, F_MAX)
     if f != b.f:
-        uwagi.append(f"Częstotliwość {b.f:.2f} MHz jest poza zakresem {F_MIN:.0f}-{F_MAX:.0f} MHz; przyjęto {f:.0f} MHz.")
+        uwagi.append(T("Częstotliwość {0:.2f} MHz jest poza zakresem {1:.0f}-{2:.0f} MHz; przyjęto {3:.0f} MHz.").format(b.f, F_MIN, F_MAX, f))
     szerokosc = przytnij(b.szerokosc, 0.0, SZEROKOSC_MAX * f)
     if szerokosc != b.szerokosc:
-        uwagi.append(f"Szerokość pasma ograniczona do {szerokosc:.0f} MHz ({100 * SZEROKOSC_MAX:.0f}% częstotliwości).")
+        uwagi.append(T("Szerokość pasma ograniczona do {0:.0f} MHz ({1:.0f}% częstotliwości).").format(szerokosc, 100 * SZEROKOSC_MAX))
     return replace(b, f=f, szerokosc=szerokosc, skala=przytnij(b.skala, 0.6, 1.3))
 
 
@@ -261,9 +262,9 @@ def dlugosci_drutow(p, petle):
     """[(nazwa, sztuk, długość w mm)] po wyprostowaniu, bez zapasu na lutowanie."""
     if p.keen:
         ramie = petle.promien + hypot(petle.duza, petle.droga_w_poziomie) - p.promien_giecia * (2 - pi / 2)
-        return [("ramię", 4, ramie)]
+        return [(T("ramię"), 4, ramie)]
     return [(nazwa, 2, dlugosc_drutu(petle, h, p.promien_giecia))
-            for nazwa, h in (("duża pętla", petle.duza), ("mała pętla", petle.mala))]
+            for nazwa, h in ((T("duża pętla"), petle.duza), (T("mała pętla"), petle.mala))]
 
 
 def dlugosc_drutu(petle, wysokosc, promien_giecia):
@@ -298,8 +299,7 @@ def uloz(p):
 
 def _uwagi_rowka(p, glebokosc):
     if glebokosc and glebokosc < p.drut / 2 - 0.05:
-        return (f"Rowek ma {glebokosc:.1f} mm głębokości, bo ścianka jest cienka; "
-                "drut wystaje ponad połowę - dociśnij go klejem.",)
+        return (T("Rowek ma {0:.1f} mm głębokości, bo ścianka jest cienka; drut wystaje ponad połowę - dociśnij go klejem.").format(glebokosc),)
     return ()
 
 
@@ -313,13 +313,13 @@ def _uloz_podwojna(p, petle, z_podstawy, glebokosc, promienie):
     scianka = p.scianka
     if miesci_sie and miejsce < scianka:
         scianka = miejsce
-        uwagi.append(f"Ścianka zewnętrznego walca zmniejszona do {scianka:.1f} mm, żeby wszedł w niego wewnętrzny.")
+        uwagi.append(T("Ścianka zewnętrznego walca zmniejszona do {0:.1f} mm, żeby wszedł w niego wewnętrzny.").format(scianka))
     if not miesci_sie:
-        uwagi.append("Te walce nie wejdą jeden w drugi: częstotliwości są za blisko albo drut jest za gruby. "
-                     "Stoją obok siebie jako dwie osobne anteny.")
+        uwagi.append(T("Te walce nie wejdą jeden w drugi: częstotliwości są za blisko albo drut jest za gruby. "
+                     "Stoją obok siebie jako dwie osobne anteny."))
         return _obok_siebie(p, petle, z_podstawy, glebokosc, promienie, uwagi)
     if miejsce_na_nosek(p, promienie, scianka) > najwyzszy_skos(wewnatrz):
-        uwagi.append("Między walcami jest dużo miejsca, więc cztery noski centrujące u góry wymagają podpór.")
+        uwagi.append(T("Między walcami jest dużo miejsca, więc cztery noski centrujące u góry wymagają podpór."))
     return Uklad(petle, _z_gory_podwojnej(p, petle, z_podstawy), promienie,
                  (p.scianka, scianka), glebokosc, True, _promien_rury(p, wewnatrz, 2), tuple(uwagi))
 
@@ -352,12 +352,12 @@ def _uloz_na_rurze(p, petle, z_podstawy, promienie):
     od, do = zakres_obnizenia(*petle, p.drut)
     if do < od or petle[1].promien < petle[0].promien + p.drut:
         return _obok_siebie(p, petle, z_podstawy, 0.0, promienie,
-                            ["Częstotliwości są za blisko na wspólną rurę, więc anteny stoją obok siebie. Spróbuj kształtu „Walec”."])
+                            [T("Częstotliwości są za blisko na wspólną rurę, więc anteny stoją obok siebie. Spróbuj kształtu „Walec”.")])
     z_gory = _z_gory_podwojnej(p, petle, z_podstawy)
     if odstep_od_skrzydel(p, petle, z_gory) < p.scianka / 2 + p.drut / 2 + SCIANKA_TUNELU:
         return _obok_siebie(p, petle, z_podstawy, 0.0, promienie,
-                            ["Skrzydła jednej anteny przecięłyby drut drugiej, więc stoją obok siebie. "
-                             "Kształt „Walec” pozwala włożyć jedną w drugą; pomaga też mniejszy skręt."])
+                            [T("Skrzydła jednej anteny przecięłyby drut drugiej, więc stoją obok siebie. "
+                             "Kształt „Walec” pozwala włożyć jedną w drugą; pomaga też mniejszy skręt.")])
     return Uklad(petle, z_gory, promienie, (p.scianka,) * 2, 0.0, True, _promien_rury(p, petle[0], 2), ())
 
 

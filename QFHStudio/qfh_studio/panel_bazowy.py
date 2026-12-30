@@ -1,4 +1,5 @@
 """Wspólna część paneli: praca w tle, komunikat, postęp, eksport, tryb prosty i podpowiedzi."""
+from qfh_studio.jezyk import T
 
 import os
 import traceback
@@ -16,11 +17,11 @@ from .uklad_okna import pokaz_czytelnie
 STREFA = QtCore.Qt.RightDockWidgetArea
 PREFERENCJE = "User parameter:BaseApp/Preferences/Mod/QFHStudio"
 PODPOWIEDZI = {
-    "Start": "Wybierz gotowy zestaw i kliknij „Zbuduj antenę”. Reszta ustawień może zostać taka, jaka jest.",
-    "WiFi": "Najpierw rodzaj anteny, potem „Zbuduj antenę”. Wymiary drutów dobiera symulacja, a nie wzór dla QFH.",
-    "Uchwyty": "Zmierz kołnierz i gwint suwmiarką, a potem wydrukuj próbkę pasowania. Uchwyt jest osobną częścią i nie zmienia anteny.",
-    "Rura": "Jedno kliknięcie tworzy całą stację BS. Każdą antenę można potem otworzyć dwuklikiem i zmienić.",
-    "Stacja": "Zaznacz antenę i płaską ścianę obudowy. Gniazdo powstaje jako nowy obiekt, oryginalna obudowa zostaje."}
+    "Start": T("Wybierz gotowy zestaw i kliknij „Zbuduj antenę”. Reszta ustawień może zostać taka, jaka jest."),
+    "WiFi": T("Najpierw rodzaj anteny, potem „Zbuduj antenę”. Wymiary drutów dobiera symulacja, a nie wzór dla QFH."),
+    "Uchwyty": T("Zmierz kołnierz i gwint suwmiarką, a potem wydrukuj próbkę pasowania. Uchwyt jest osobną częścią i nie zmienia anteny."),
+    "Rura": T("Jedno kliknięcie tworzy całą stację BS. Każdą antenę można potem otworzyć dwuklikiem i zmienić."),
+    "Stacja": T("Zaznacz antenę i płaską ścianę obudowy. Gniazdo powstaje jako nowy obiekt, oryginalna obudowa zostaje.")}
 
 
 class Zadanie(QtCore.QThread):
@@ -63,9 +64,9 @@ def podpowiedz(rodzic, klucz):
     _pokazane.add(klucz)
     okno = QtWidgets.QMessageBox(rodzic)
     okno.setObjectName("QFHPodpowiedz")
-    okno.setWindowTitle(f"{NAZWA}: podpowiedź")
+    okno.setWindowTitle(T("{0}: podpowiedź").format(NAZWA))
     okno.setText(PODPOWIEDZI[klucz])
-    pole = QtWidgets.QCheckBox("Nie pokazuj ponownie")
+    pole = QtWidgets.QCheckBox(T("Nie pokazuj ponownie"))
     okno.setCheckBox(pole)
     pole.toggled.connect(lambda tak: pref.SetBool(klucz, not tak))
     # Okno nie blokuje programu: podpowiedź można zostawić obok i pracować.
@@ -91,7 +92,7 @@ class PanelBazowy(QtWidgets.QDockWidget):
     # Tytuł jest zarazem nazwą karty. Qt poszerza kolumnę do sumy nazw, więc długie zabierałyby miejsce modelowi.
     NAZWA, TYTUL = "", ""
     ZRODLO_EKSPORTU = obiekty       # moduł z funkcjami eksportuj_stl i eksportuj_3mf
-    WSTEP = "Ustaw pasmo i kliknij „Zbuduj antenę”."
+    WSTEP = T("Ustaw pasmo i kliknij „Zbuduj antenę”.")
 
     def __init__(self, okno):
         super().__init__(self.TYTUL, okno)
@@ -113,8 +114,8 @@ class PanelBazowy(QtWidgets.QDockWidget):
         return przewijanie
 
     def przelacznik_trybu(self):
-        self.zaawansowane = QtWidgets.QCheckBox("Opcje zaawansowane")
-        self.zaawansowane.setToolTip("Ukryte ustawienia zachowują swoje wartości.")
+        self.zaawansowane = QtWidgets.QCheckBox(T("Opcje zaawansowane"))
+        self.zaawansowane.setToolTip(T("Ukryte ustawienia zachowują swoje wartości."))
         self.zaawansowane.setChecked(preferencje().GetBool("Zaawansowane", False))
         self.zaawansowane.toggled.connect(self._zmien_tryb)
         return self.zaawansowane
@@ -132,7 +133,7 @@ class PanelBazowy(QtWidgets.QDockWidget):
     def pokaz_zalezne(self):
         raise NotImplementedError
 
-    def stopka(self, akcja="Zbuduj antenę"):
+    def stopka(self, akcja=T("Zbuduj antenę")):
         stopka = QtWidgets.QWidget()
         pion = QtWidgets.QVBoxLayout(stopka)
         self.stan = etykieta(self.WSTEP, "stan")
@@ -141,18 +142,18 @@ class PanelBazowy(QtWidgets.QDockWidget):
         self.pasek.setTextVisible(False)
         self.pasek.hide()
         self.zbuduj = guzik(akcja, self.rozpocznij, "glowny")
-        self.przerwij = guzik("Przerwij", self._przerwij)
+        self.przerwij = guzik(T("Przerwij"), self._przerwij)
         self.przerwij.hide()
         self.eksport = guzik("STL", lambda: self._eksport(self.ZRODLO_EKSPORTU.eksportuj_stl))
-        self.eksport.setToolTip("Każda drukowana część w osobnym pliku. Bez drutów i innego metalu.")
+        self.eksport.setToolTip(T("Każda drukowana część w osobnym pliku. Bez drutów i innego metalu."))
         self.eksport_3mf = guzik("3MF", lambda: self._eksport(self.ZRODLO_EKSPORTU.eksportuj_3mf))
-        self.eksport_3mf.setToolTip("Wszystkie drukowane części w jednym pliku, uszczelki TPU w drugim. Bez drutów i innego metalu.")
-        self.pokaz_druty = QtWidgets.QCheckBox("Pokaż druty w podglądzie")
-        self.pokaz_druty.setToolTip("Dotyczy też blachy, złączy i przewodów. Eksport do druku nigdy ich nie zawiera.")
+        self.eksport_3mf.setToolTip(T("Wszystkie drukowane części w jednym pliku, uszczelki TPU w drugim. Bez drutów i innego metalu."))
+        self.pokaz_druty = QtWidgets.QCheckBox(T("Pokaż druty w podglądzie"))
+        self.pokaz_druty.setToolTip(T("Dotyczy też blachy, złączy i przewodów. Eksport do druku nigdy ich nie zawiera."))
         self.pokaz_druty.setChecked(True)
         self.pokaz_druty.toggled.connect(self._przelacz_druty)
-        self.nowy = guzik("Zacznij nowy projekt", self._nowy)
-        self.nowy.setToolTip("Następna budowa utworzy osobny projekt. Obecny zostanie w dokumencie.")
+        self.nowy = guzik(T("Zacznij nowy projekt"), self._nowy)
+        self.nowy.setToolTip(T("Następna budowa utworzy osobny projekt. Obecny zostanie w dokumencie."))
         gora = QtWidgets.QHBoxLayout()
         gora.addWidget(self.pokaz_druty, 1)
         gora.addWidget(self.nowy)
@@ -178,11 +179,11 @@ class PanelBazowy(QtWidgets.QDockWidget):
         uklad = QtWidgets.QHBoxLayout(rzad)
         uklad.setContentsMargins(0, 4, 0, 4)
         self.okno_teorii = OknoTeorii(self)
-        self.teoria = guzik("Teoria i wzory…", lambda: self.okno_teorii.pokaz(self.tresc_teorii()))
-        self.teoria.setToolTip("Skąd są wymiary: wzory z podstawionymi liczbami, źródła i to, co zmieniła symulacja.")
-        self.pokaz_zlacze = guzik("Pokaż złącze", self._przeswietl)
+        self.teoria = guzik(T("Teoria i wzory…"), lambda: self.okno_teorii.pokaz(self.tresc_teorii()))
+        self.teoria.setToolTip(T("Skąd są wymiary: wzory z podstawionymi liczbami, źródła i to, co zmieniła symulacja."))
+        self.pokaz_zlacze = guzik(T("Pokaż złącze"), self._przeswietl)
         self.pokaz_zlacze.setCheckable(True)
-        self.pokaz_zlacze.setToolTip("Prześwietla drukowane części i przybliża widok na złącze. Drugie kliknięcie wraca do zwykłego widoku.")
+        self.pokaz_zlacze.setToolTip(T("Prześwietla drukowane części i przybliża widok na złącze. Drugie kliknięcie wraca do zwykłego widoku."))
         for g in (self.teoria, self.pokaz_zlacze, *dodatkowe):
             uklad.addWidget(g, 1)
         return rzad
@@ -198,7 +199,7 @@ class PanelBazowy(QtWidgets.QDockWidget):
     def _przeswietl(self):
         if not self._projekt_istnieje():
             self.pokaz_zlacze.setChecked(False)
-            self._komunikat(f"▲ Najpierw kliknij „{self.zbuduj.text()}”.", "uwaga")
+            self._komunikat(T("▲ Najpierw kliknij „{0}”.").format(self.zbuduj.text()), "uwaga")
             return
         tak = self.pokaz_zlacze.isChecked()
         self.ZRODLO_EKSPORTU.przeswietl(self.projekt, tak)
@@ -214,12 +215,12 @@ class PanelBazowy(QtWidgets.QDockWidget):
     def _przybliz_zlacze(self):
         zlacza = self.ZRODLO_EKSPORTU.zlacza(self.projekt)
         if not zlacza:
-            self._komunikat("○ Ten projekt jest bez gniazda: kabel wychodzi prosto z anteny. Zmienisz to w sekcji „Złącze i zasilanie”.", "")
+            self._komunikat(T("○ Ten projekt jest bez gniazda: kabel wychodzi prosto z anteny. Zmienisz to w sekcji „Złącze i zasilanie”."), "")
             return
         # Śruby i maszt zasłaniają złącze, a niczego o nim nie mówią.
         self.ZRODLO_EKSPORTU.pokaz_metal(self.projekt, True, bez=("sruba", "nosnik"))
         obiekty.przybliz(zlacza[0], self.kierunek_zlacza())
-        self._komunikat(f"● {zlacza[0].Label}: złoty element na środku widoku. Śruby, nośnik i maszt są na chwilę ukryte.", "ok")
+        self._komunikat(T("● {0}: złoty element na środku widoku. Śruby, nośnik i maszt są na chwilę ukryte.").format(zlacza[0].Label), "ok")
 
     def _nowy(self):
         self._przerwij()
@@ -255,18 +256,18 @@ class PanelBazowy(QtWidgets.QDockWidget):
             if blad:
                 raise RuntimeError(blad)
             if wynik is None:
-                self._komunikat("○ Przerwano. Projekt pozostał bez zmian.", "")
+                self._komunikat(T("○ Przerwano. Projekt pozostał bez zmian."), "")
                 return
             po_obliczeniach(wynik)
         except Exception as wyjatek:
-            self.zglos("Nie udało się zbudować anteny", wyjatek)
+            self.zglos(T("Nie udało się zbudować anteny"), wyjatek)
         finally:
             self.obliczenia_trwaja = False
             self._zajety(False)
 
     def zglos(self, co, wyjatek):
         App.Console.PrintError(f"{NAZWA}: {traceback.format_exc()}\n")
-        ostatnia = str(wyjatek).strip().splitlines()[-1:] or ["nieznany błąd"]
+        ostatnia = str(wyjatek).strip().splitlines()[-1:] or [T("nieznany błąd")]
         self._komunikat(f"■ {co}: {ostatnia[0]}", "blad")
 
     def _przerwij(self):
@@ -307,13 +308,13 @@ class PanelBazowy(QtWidgets.QDockWidget):
 
     def _katalog(self, pytanie):
         if not self._projekt_istnieje():
-            self._komunikat(f"▲ Najpierw kliknij „{self.zbuduj.text()}”.", "uwaga")
+            self._komunikat(T("▲ Najpierw kliknij „{0}”.").format(self.zbuduj.text()), "uwaga")
             return ""
         start = os.path.dirname(self.projekt.Document.FileName) or os.path.expanduser("~")
         return QtWidgets.QFileDialog.getExistingDirectory(self, pytanie, start)
 
     def _eksport(self, funkcja):
-        katalog = self._katalog("Gdzie zapisać pliki?")
+        katalog = self._katalog(T("Gdzie zapisać pliki?"))
         if katalog:
             self._zapisz_pliki(lambda: funkcja(self.projekt, katalog))
 
@@ -321,9 +322,9 @@ class PanelBazowy(QtWidgets.QDockWidget):
         try:
             pliki = zapis()
         except Exception as wyjatek:
-            self.zglos("Nie udało się zapisać plików", wyjatek)
+            self.zglos(T("Nie udało się zapisać plików"), wyjatek)
             return
-        self._komunikat("● Zapisano: " + ", ".join(os.path.basename(x) for x in pliki), "ok")
+        self._komunikat(T("● Zapisano: ") + ", ".join(os.path.basename(x) for x in pliki), "ok")
 
 
 _panele = {}

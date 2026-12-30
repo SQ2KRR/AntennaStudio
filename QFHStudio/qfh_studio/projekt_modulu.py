@@ -1,4 +1,5 @@
 """Grupa projektu w dokumencie: komplet brył i dane, z których powstały. Zapisany plik otworzy się też bez tego dodatku."""
+from qfh_studio.jezyk import T
 
 import json
 import re
@@ -10,6 +11,7 @@ import Part
 
 from . import obiekty
 from .konstrukcje.bryly import Czesc
+from .konstrukcje.wykaz import w_jezyku
 from .program import NAZWA, WERSJA
 
 KOLOR_DRUKU = (0.44, 0.65, 0.83)
@@ -22,7 +24,7 @@ def zapisz(dane, tytul, czesci, wykaz, grupa=None):
     _sprawdz_bryly(czesci)
     doc = App.ActiveDocument or App.newDocument("Antena")
     if grupa is not None and grupa.Document != doc:
-        raise ValueError("Wróć do dokumentu edytowanego projektu.")
+        raise ValueError(T("Wróć do dokumentu edytowanego projektu."))
     doc.openTransaction(f"{NAZWA}: {tytul}")
     try:
         grupa = _wypelnij(doc, grupa or _nowa_grupa(doc), dane, tytul, czesci, wykaz)
@@ -35,18 +37,18 @@ def zapisz(dane, tytul, czesci, wykaz, grupa=None):
 
 def _sprawdz_bryly(czesci):
     if not czesci:
-        raise ValueError("Projekt nie ma żadnej części.")
+        raise ValueError(T("Projekt nie ma żadnej części."))
     for c in czesci:
         if c.ksztalt.isNull() and c.rodzaj != "druk":
             continue        # sama pozycja wykazu, np. wkręt dociskowy
         if not c.ksztalt.isValid() or (c.rodzaj == "druk" and len(c.ksztalt.Solids) != 1):
-            raise ValueError(f"Niepoprawna bryła: {c.nazwa}. Zmień lekko wymiary uchwytów.")
+            raise ValueError(T("Niepoprawna bryła: {0}. Zmień lekko wymiary uchwytów.").format(w_jezyku(c.nazwa)))
 
 
 def _nowa_grupa(doc):
     grupa = doc.addObject("App::DocumentObjectGroupPython", "ASProjekt")
     for typ, nazwa in (("String", "ProjektAnteny"), ("StringList", "Wykaz"), ("LinkList", "Wytworzone")):
-        grupa.addProperty(f"App::Property{typ}", nazwa, "Antena")
+        grupa.addProperty(f"App::Property{typ}", nazwa, T("Antena"))
     if App.GuiUp:
         WidokGrupy(grupa.ViewObject)
     return grupa
@@ -74,16 +76,16 @@ def _dodaj_czesc(doc, c, uzyte):
     obiekt = doc.addObject("Part::Feature" if druk else "App::FeaturePython", "ASDruk" if druk else "ASPodglad")
     # Etykiety w drzewie muszą się różnić, więc nazwę wspólną dla jednakowych części trzymamy osobno.
     uzyte[c.nazwa] += 1
-    obiekt.Label = c.nazwa if uzyte[c.nazwa] == 1 else f"{c.nazwa} ({uzyte[c.nazwa]})"
+    obiekt.Label = w_jezyku(c.nazwa) if uzyte[c.nazwa] == 1 else f"{w_jezyku(c.nazwa)} ({uzyte[c.nazwa]})"
     for wlasciwosc, wartosc in (("Nazwa", c.nazwa), ("Rodzaj", c.rodzaj), ("Opis", c.opis)):
-        obiekt.addProperty("App::PropertyString", wlasciwosc, "Antena")
+        obiekt.addProperty("App::PropertyString", wlasciwosc, T("Antena"))
         setattr(obiekt, wlasciwosc, wartosc)
     if druk:
         obiekt.Shape = c.ksztalt
         if App.GuiUp:
             obiekt.ViewObject.ShapeColor = KOLOR_DRUKU
         return obiekt
-    obiekt.addProperty("Part::PropertyPartShape", "Podglad", "Antena").Podglad = c.ksztalt
+    obiekt.addProperty("Part::PropertyPartShape", "Podglad", T("Antena")).Podglad = c.ksztalt
     if App.GuiUp:
         obiekty.WidokMetalu(obiekt.ViewObject)
     return obiekt
@@ -117,7 +119,7 @@ class WidokGrupy:
 
 def odczytaj(grupa):
     if not hasattr(grupa, "ProjektAnteny"):
-        raise ValueError("Zaznacz w drzewie grupę projektu anteny.")
+        raise ValueError(T("Zaznacz w drzewie grupę projektu anteny."))
     return json.loads(grupa.ProjektAnteny)
 
 
@@ -184,7 +186,7 @@ def _uklad_druku(grupa):
         pozycje.setdefault(klucz, []).append(obiekt)
     wynik, uzyte = [], Counter()
     for (etykieta, _), lista in pozycje.items():
-        nazwa = nazwa_pliku(etykieta)
+        nazwa = nazwa_pliku(w_jezyku(etykieta))
         uzyte[nazwa] += 1
         koniec = f"_{uzyte[nazwa]}" if uzyte[nazwa] > 1 else ""
         wynik.append((nazwa + koniec, etykieta, obiekty._szczelna_siatka(MeshPart, do_druku(lista[0].Shape)), len(lista)))
@@ -193,7 +195,7 @@ def _uklad_druku(grupa):
 
 def nazwa_pliku(tekst):
     bez_ogonkow = tekst.lower().translate(str.maketrans("ąćęłńóśźż", "acelnoszz"))
-    return re.sub(r"[^a-z0-9.]+", "_", bez_ogonkow).strip("_")
+    return re.sub(r"[^a-z0-9.а-яё]+", "_", bez_ogonkow).strip("_")
 
 
 def przedrostek(grupa):

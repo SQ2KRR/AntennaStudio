@@ -1,4 +1,5 @@
 """Główny panel: zastosowanie, pasmo, konstrukcja, a potem model, wyniki, rysunki i teoria w jednym miejscu."""
+from qfh_studio.jezyk import T, znak
 
 import json
 from pathlib import Path
@@ -12,6 +13,7 @@ from .karta_biblioteki import KartaBiblioteki
 from .karty_projektu import KartaRysunkow, KartaWynikow, PodgladZlacza
 from .konstrukcje import montaz, pola, teoria, zapis
 from .konstrukcje.rysunki import RYSUNKI
+from .konstrukcje.wzorce import UWAGI_RF
 from .panel_bazowy import PanelBazowy, pokaz_panel, preferencje
 from .program import PODPIS
 from .widzety import Lista, PoleLiczby, QtCore, QtWidgets, etykieta, guzik
@@ -28,7 +30,7 @@ class Studio(PanelBazowy):
     NAZWA = "ASKatalog"
     TYTUL = PODPIS
     ZRODLO_EKSPORTU = projekt_modulu
-    WSTEP = "Wybierz zastosowanie, pasmo i antenę, a potem kliknij „Zbuduj antenę”."
+    WSTEP = T("Wybierz zastosowanie, pasmo i antenę, a potem kliknij „Zbuduj antenę”.")
 
     def __init__(self, okno):
         super().__init__(okno)
@@ -48,7 +50,7 @@ class Studio(PanelBazowy):
         dom.mkdir(parents=True, exist_ok=True)
         self.biblioteka = KartaBiblioteki(dom)
         self.ustawienia = self._karta_projektu()
-        for strona, nazwa in ((self.ustawienia, "Projekt"), (self.wyniki, "Wyniki"), (self.rysunki, "Rysunki"), (self.biblioteka, "Biblioteka")):
+        for strona, nazwa in ((self.ustawienia, T("Projekt")), (self.wyniki, T("Wyniki")), (self.rysunki, T("Rysunki")), (self.biblioteka, T("Biblioteka"))):
             self.karty.addTab(self.przewijana(strona), nazwa)
         self.karta_wymiarow = informacje.Karta(self)
         pion = QtWidgets.QVBoxLayout(korzen)
@@ -61,7 +63,7 @@ class Studio(PanelBazowy):
         self._listy_wyboru()
         self.formularz = Formularz()
         self.podglad_zlacza = PodgladZlacza()
-        for nazwa, widget in (("Zastosowanie", self.kategoria), ("Pasmo", self.pasmo), ("Zakres pracy", self._pola_zakresu()), ("Antena", self.typ)):
+        for nazwa, widget in ((T("Zastosowanie"), self.kategoria), (T("Pasmo"), self.pasmo), (T("Zakres pracy"), self._pola_zakresu()), (T("Antena"), self.typ)):
             pion.addWidget(etykieta(nazwa, "opis"))
             pion.addWidget(widget)
         for widget in (self.opis, self.przelacznik_trybu(), self.poza_lista, self._przyciski_projektu(), self.formularz, self._zestawy(), self.wczytaj_grupe):
@@ -71,14 +73,14 @@ class Studio(PanelBazowy):
 
     def _listy_wyboru(self):
         self.kategoria = Lista([(n, n) for n in katalog.PASMA])
-        self.kategoria.setToolTip("Do czego ma służyć antena. Od tego zależą proponowane pasma i konstrukcje.")
+        self.kategoria.setToolTip(T("Do czego ma służyć antena. Od tego zależą proponowane pasma i konstrukcje."))
         self.pasmo = Lista([])
-        self.pasmo.setToolTip("Gotowe zakresy. Zmiana częstotliwości poniżej przełącza na własny zakres.")
+        self.pasmo.setToolTip(T("Gotowe zakresy. Zmiana częstotliwości poniżej przełącza na własny zakres."))
         self.typ = Lista([])
-        self.typ.setToolTip("Na liście są tylko konstrukcje, które mają sens w tym paśmie i dają się kompletnie zaprojektować.")
+        self.typ.setToolTip(T("Na liście są tylko konstrukcje, które mają sens w tym paśmie i dają się kompletnie zaprojektować."))
         self.opis, self.poza_lista = etykieta("", "opis"), etykieta("", "opis")
-        self.wczytaj_grupe = guzik("Otwórz zaznaczony projekt", self.wczytaj_zaznaczony)
-        self.wczytaj_grupe.setToolTip("Zaznacz grupę projektu w drzewie. To samo robi dwuklik na grupie.")
+        self.wczytaj_grupe = guzik(T("Otwórz zaznaczony projekt"), self.wczytaj_zaznaczony)
+        self.wczytaj_grupe.setToolTip(T("Zaznacz grupę projektu w drzewie. To samo robi dwuklik na grupie."))
 
     def _pola_zakresu(self):
         """Dolna i górna częstotliwość obok siebie."""
@@ -86,19 +88,19 @@ class Studio(PanelBazowy):
         uklad = QtWidgets.QHBoxLayout(rzad)
         uklad.setContentsMargins(0, 0, 0, 0)
         self.dol, self.gora = PoleLiczby(), PoleLiczby()
-        for pole, nazwa in ((self.dol, "Od"), (self.gora, "Do")):
+        for pole, nazwa in ((self.dol, T("Od")), (self.gora, T("Do"))):
             pole.setDecimals(3)
             pole.setRange(1.0, 7000.0)
             pole.setKeyboardTracking(False)
             pole.setPrefix(f"{nazwa} ")
-            pole.setSuffix(" MHz")
-            pole.setToolTip("W całym tym zakresie program pilnuje SWR. Węższy zakres daje lepsze dopasowanie i większy zysk.")
+            pole.setSuffix(" " + T("MHz"))
+            pole.setToolTip(T("W całym tym zakresie program pilnuje SWR. Węższy zakres daje lepsze dopasowanie i większy zysk."))
             uklad.addWidget(pole)
         return rzad
 
     def _przyciski_projektu(self):
-        self.edytor_anteny = guzik("Ustawienia anteny…", self.otworz_edytor)
-        self.edytor_anteny.setToolTip("Ta antena ma osobny edytor: szkielet, drut, podstawa, osłona i złącze.")
+        self.edytor_anteny = guzik(T("Ustawienia anteny…"), self.otworz_edytor)
+        self.edytor_anteny.setToolTip(T("Ta antena ma osobny edytor: szkielet, drut, podstawa, osłona i złącze."))
         return self.rzad_pomocy(self.edytor_anteny)
 
     def _zestawy(self):
@@ -107,9 +109,9 @@ class Studio(PanelBazowy):
         uklad = QtWidgets.QVBoxLayout(self.zestawy)
         uklad.setContentsMargins(0, 4, 0, 4)
         self.zestaw = Lista([])
-        self.zestaw.setToolTip("Wczytuje zapisane materiały do obecnego projektu.")
-        zachowaj = guzik("Zachowaj moje materiały…", self.dodaj_zestaw)
-        zachowaj.setToolTip("Zapisuje średnicę drutu, luz, nośnik, złącze, kabel i maszt pod wybraną nazwą.")
+        self.zestaw.setToolTip(T("Wczytuje zapisane materiały do obecnego projektu."))
+        zachowaj = guzik(T("Zachowaj moje materiały…"), self.dodaj_zestaw)
+        zachowaj.setToolTip(T("Zapisuje średnicę drutu, luz, nośnik, złącze, kabel i maszt pod wybraną nazwą."))
         for widget in (self.zestaw, zachowaj):
             uklad.addWidget(widget)
         self.dodatkowe.append(self.zestawy)
@@ -133,7 +135,7 @@ class Studio(PanelBazowy):
     def zmien_kategorie(self):
         self.pasmo.clear()
         for nazwa in katalog.PASMA[self.kategoria.wartosc()]:
-            self.pasmo.addItem(nazwa, nazwa)
+            self.pasmo.addItem(T(nazwa), nazwa)
         self.zmien_pasmo()
 
     def zmien_pasmo(self):
@@ -162,7 +164,7 @@ class Studio(PanelBazowy):
         self.typ.clear()
         for klucz, nazwa in dostepne:
             self.typ.addItem(nazwa, klucz)
-        self.poza_lista.setText("Poza listą: " + "; ".join(f"{nazwa} ({powod})" for nazwa, powod in odrzucone) + "." if odrzucone else "")
+        self.poza_lista.setText(T("Poza listą: ") + "; ".join(f"{nazwa} ({powod})" for nazwa, powod in odrzucone) + "." if odrzucone else "")
         self.typ.ustaw(poprzednia)
         self.zmien_antene(zachowaj=poprzednia == self.typ.wartosc())
 
@@ -198,7 +200,7 @@ class Studio(PanelBazowy):
             return self.rodzina.OPIS
         if self.modul:
             return f"{self.modul['zrodlo']} {self.modul['zasilanie']}"
-        return "Ta antena ma osobny edytor z podstawą, osłoną i złączem. „Zbuduj antenę” użyje ustawień domyślnych."
+        return T("Ta antena ma osobny edytor z podstawą, osłoną i złączem. „Zbuduj antenę” użyje ustawień domyślnych.")
 
     # --- Co widać ---
 
@@ -210,7 +212,7 @@ class Studio(PanelBazowy):
         self.pokaz_zlacze.setVisible(self.rodzina is not None)
         self.zestawy.setVisible(self.rodzina is not None)
         self.poza_lista.setVisible(self.zaawansowane.isChecked() and bool(self.poza_lista.text()))
-        self.zbuduj.setText("Utwórz model" if self.modul else "Zbuduj antenę")
+        self.zbuduj.setText(T("Utwórz model") if self.modul else T("Zbuduj antenę"))
         self.zbuduj.setEnabled(bool(self.typ.wartosc()))
         self._pokaz_gniazdo()
         self.ukryj_dodatkowe()
@@ -229,7 +231,7 @@ class Studio(PanelBazowy):
     def _po_zmianie_ustawien(self):
         self._pokaz_gniazdo()
         if self._projekt_istnieje():
-            self._komunikat("○ Ustawienia zmienione. Kliknij „Zbuduj antenę”, żeby przebudować model.", "")
+            self._komunikat(T("○ Ustawienia zmienione. Kliknij „Zbuduj antenę”, żeby przebudować model."), "")
 
     def _zajety(self, tak):
         super()._zajety(tak)
@@ -262,9 +264,9 @@ class Studio(PanelBazowy):
         if klucz == self.klucz_rf and self.wynik:
             # Zmieniły się tylko części, które nie wpływają na prądy, więc nie ma czego liczyć od nowa.
             gotowe = self.wynik[2:]
-            self.uruchom(lambda postep: gotowe, "Składam model…", lambda wynik: self._zapisz_konstrukcje(rodzina, p, wynik, klucz))
+            self.uruchom(lambda postep: gotowe, T("Składam model…"), lambda wynik: self._zapisz_konstrukcje(rodzina, p, wynik, klucz))
             return
-        self.uruchom(lambda postep: konstrukcje.policz(rodzina, p, postep), "Dobieram wymiary symulacją…",
+        self.uruchom(lambda postep: konstrukcje.policz(rodzina, p, postep), T("Dobieram wymiary symulacją…"),
                      lambda wynik: self._zapisz_konstrukcje(rodzina, p, wynik, klucz))
 
     def _zapisz_konstrukcje(self, rodzina, p, wynik, klucz):
@@ -305,11 +307,11 @@ class Studio(PanelBazowy):
             self.projekt = projekt_modulu.zapisz({"id": m["id"], "modul": m["wersja"], "p": p}, m["nazwa"], projekt_modulu.z_krotek(czesci), wykaz,
                                                  None if nowy else self.projekt)
         except Exception as wyjatek:
-            self.zglos("Nie udało się zbudować modelu", wyjatek)
+            self.zglos(T("Nie udało się zbudować modelu"), wyjatek)
             return
         self.karta_wymiarow.zmierz()
         self.pokaz_calosc(nowy)
-        self._komunikat(f"● {len(czesci)} części. " + " ".join(wykaz), "ok")
+        self._komunikat(T("● {0} części. ").format(len(czesci)) + " ".join(wykaz), "ok")
 
     # --- Osobne edytory ---
 
@@ -318,8 +320,8 @@ class Studio(PanelBazowy):
         rodzaj, klucz = self.typ.wartosc().split(":")
         okno = panel.pokaz() if rodzaj == "q" else panel_wifi.pokaz()
         if okno.obliczenia_trwaja:
-            okno._komunikat("Trwają obliczenia. Poczekaj albo kliknij „Przerwij”.", "uwaga")
-            raise ValueError("Edytor jeszcze liczy poprzednią antenę.")
+            okno._komunikat(T("Trwają obliczenia. Poczekaj albo kliknij „Przerwij”."), "uwaga")
+            raise ValueError(T("Edytor jeszcze liczy poprzednią antenę."))
         okno._nowy()
         kategoria, pasmo = self.kategoria.wartosc(), self.pasmo.wartosc() or WLASNY_ZAKRES
         if rodzaj == "q":
@@ -348,12 +350,12 @@ class Studio(PanelBazowy):
         try:
             self._wczytaj(grupa)
         except Exception as wyjatek:
-            self.zglos("Nie udało się otworzyć projektu", wyjatek)
+            self.zglos(T("Nie udało się otworzyć projektu"), wyjatek)
 
     def wczytaj_zaznaczony(self):
         zaznaczone = Gui.Selection.getSelection()
         if not zaznaczone:
-            self._komunikat("▲ Najpierw zaznacz grupę projektu w drzewie.", "uwaga")
+            self._komunikat(T("▲ Najpierw zaznacz grupę projektu w drzewie."), "uwaga")
             return
         self.otworz(zaznaczone[0])
 
@@ -366,7 +368,7 @@ class Studio(PanelBazowy):
         elif dane.get("silnik", 1) == 1:
             self._wczytaj_dawny(grupa, dane)
         else:
-            raise ValueError(f"Nieobsługiwana wersja formatu projektu: {dane.get('silnik')}")
+            raise ValueError(T("Nieobsługiwana wersja formatu projektu: {0}").format(dane.get('silnik')))
 
     def _wczytaj_konstrukcje(self, grupa, dane):
         wynik = zapis.ze_slownika(dane)
@@ -374,7 +376,7 @@ class Studio(PanelBazowy):
         self._pokaz_projekt(dane["zastosowanie"], dane["pasmo"], (p["dol"], p["gora"]), "k:" + rodzina.KLUCZ, p)
         self.projekt = grupa
         podglad = _bez_bryl(rodzina, p, wynik)
-        podglad.uwagi.extend(dane.get("uwagi_montazu", ["UWAGA RF: zapis starszej wersji nie ma audytu osprzętu. Przebuduj złożenie przed wykonaniem anteny."]))
+        podglad.uwagi.extend(dane.get("uwagi_montazu", [T("UWAGA RF: zapis starszej wersji nie ma audytu osprzętu. Przebuduj złożenie przed wykonaniem anteny.")]))
         self._przyjmij(wynik, podglad, None)
         self.zlozenie = None
 
@@ -385,17 +387,17 @@ class Studio(PanelBazowy):
         p = zapis.z_dawnego(dane, *zakres)
         self._pokaz_projekt(kategoria, pasmo, zakres, "k:" + dane["id"], p)
         self.projekt = grupa
-        self._komunikat("▲ Projekt z wersji 1.x: nie miał zasilania ani symulacji. Kliknij „Zbuduj antenę”, żeby zastąpić go kompletnym. "
-                        "Żeby stary zachować, najpierw zrób kopię pliku.", "uwaga")
+        self._komunikat(T("▲ Projekt z wersji 1.x: nie miał zasilania ani symulacji. Kliknij „Zbuduj antenę”, żeby zastąpić go kompletnym. "
+                        "Żeby stary zachować, najpierw zrób kopię pliku."), "uwaga")
 
     def _wczytaj_modul(self, grupa, dane):
         if dane["id"] not in self.biblioteka.aktywne():
-            raise ValueError(f"brakuje modułu {dane['id']}. Zainstaluj go albo włącz w Bibliotece.")
+            raise ValueError(T("brakuje modułu {0}. Zainstaluj go albo włącz w Bibliotece.").format(dane['id']))
         f = dane["p"].get("f", 435.0)
         self._pokaz_projekt(katalog.CZESCI, None, (f, f), dane["id"], dane["p"])
         self.projekt = grupa
         self.karta_wymiarow.zmierz()
-        self._komunikat(f"○ Otwarto: {grupa.Label}.", "")
+        self._komunikat(T("○ Otwarto: {0}.").format(grupa.Label), "")
 
     def _pokaz_projekt(self, kategoria, pasmo, zakres, typ, ustawienia):
         self.kategoria.ustaw(kategoria)
@@ -412,11 +414,11 @@ class Studio(PanelBazowy):
         self.karty.setCurrentWidget(self.karty.widget(0))
 
     def zapisz_dokumentacje(self):
-        katalog_docelowy = self._katalog("Gdzie zapisać dokumentację?")
+        katalog_docelowy = self._katalog(T("Gdzie zapisać dokumentację?"))
         if not katalog_docelowy:
             return
         if not self.wynik:
-            self._komunikat("▲ Dokumentację mają anteny z tego panelu. Najpierw kliknij „Zbuduj antenę”.", "uwaga")
+            self._komunikat(T("▲ Dokumentację mają anteny z tego panelu. Najpierw kliknij „Zbuduj antenę”."), "uwaga")
             return
         self._zapisz_pliki(lambda: dokumentacja.zapisz(self.projekt, self._podaj_zlozenie(), self.wynik, self.rysunki.svg, katalog_docelowy))
 
@@ -428,13 +430,13 @@ class Studio(PanelBazowy):
 
     def _odczytaj_zestawy(self, wybrany=None):
         self.zestaw.clear()
-        self.zestaw.addItem("Moje materiały: wybierz zestaw", None)
+        self.zestaw.addItem(T("Moje materiały: wybierz zestaw"), None)
         for nazwa in self._zapisane_zestawy():
             self.zestaw.addItem(nazwa, nazwa)
         self.zestaw.ustaw(wybrany)
 
     def dodaj_zestaw(self):
-        nazwa, zgoda = QtWidgets.QInputDialog.getText(self, "Moje materiały", "Nazwa zestawu")
+        nazwa, zgoda = QtWidgets.QInputDialog.getText(self, T("Moje materiały"), T("Nazwa zestawu"))
         if not zgoda or not nazwa.strip():
             return
         wartosci = {k: v for k, v in self.formularz.wartosci().items() if k in pola.MATERIALY}
@@ -455,7 +457,7 @@ def anteny(kategoria, dol, gora, moduly):
     osobne = _osobne_edytory(dol, gora)
     if kategoria == katalog.GNSS:
         # Satelity nadają falę kołową z całego nieba: antena liniowa albo kierunkowa traci tu sygnał z definicji.
-        return osobne, [("pozostałe", "są liniowe albo kierunkowe, a satelity nadają falą kołową z całego nieba")]
+        return osobne, [(T("pozostałe"), T("są liniowe albo kierunkowe, a satelity nadają falą kołową z całego nieba"))]
     powody = {k: konstrukcje.pasuje(r, dol, gora) for k, r in konstrukcje.RODZINY.items()}
     dobre = [("k:" + k, konstrukcje.RODZINY[k].NAZWA) for k, powod in powody.items() if not powod]
     return dobre + osobne, [(konstrukcje.RODZINY[k].NAZWA, powod) for k, powod in powody.items() if powod]
@@ -470,7 +472,7 @@ def _osobne_edytory(dol, gora):
 
 def tytul(rodzina, p):
     zakres = f"{p['dol']:g}-{p['gora']:g}" if p["gora"] > p["dol"] else f"{p['f']:g}"
-    return f"{rodzina.NAZWA} {zakres} MHz".replace(".", ",")
+    return f"{rodzina.NAZWA} {zakres} MHz".replace(".", znak())
 
 
 def _bez_bryl(rodzina, p, wynik):
@@ -481,10 +483,10 @@ def _bez_bryl(rodzina, p, wynik):
 def _komunikat_wyniku(o, zlozenie):
     znak, zdanie, poziom = teoria.ocena(o, SWR_CEL)
     drukowane = sum(c.rodzaj == "druk" for c in zlozenie.czesci)
-    tresc = f"{znak} {zdanie}. Zysk {o.srodek.zysk:.1f} dBi."
+    tresc = T("{0} {1}. Zysk {2:.1f} dBi.").format(znak, zdanie, o.srodek.zysk)
     if drukowane:
-        tresc += f" Do wydruku {drukowane} części."
-    if any(u.startswith("UWAGA RF:") for u in zlozenie.uwagi) and poziom == "ok":
+        tresc += T(" Do wydruku {0} części.").format(drukowane)
+    if any(u.startswith(UWAGI_RF) for u in zlozenie.uwagi) and poziom == "ok":
         poziom = "uwaga"
     return " ".join([tresc, *zlozenie.uwagi]), poziom
 

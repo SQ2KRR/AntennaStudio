@@ -1,4 +1,5 @@
 """Karta „Biblioteka”: moduły użytkownika i pozostałe narzędzia programu."""
+from qfh_studio.jezyk import T
 
 import shutil
 
@@ -8,11 +9,11 @@ from . import katalog
 from .panel_bazowy import preferencje
 from .widzety import Lista, QtCore, QtWidgets, etykieta, guzik
 
-NARZEDZIA = (("Edytor QFH i helis", "QFH_Edytor", "Anteny o polaryzacji kołowej: GNSS, satelity pogodowe, linki kierunkowe."),
-             ("Anteny Wi-Fi 2,4 GHz", "QFH_WiFi", "Monopol, dipol tulejowy i antena kolinearna z podstawą i osłoną."),
-             ("Uchwyty SMA i kanały na przewód", "QFH_Uchwyty", "Osobne mocowania złączy oraz prowadzenie kabla po ścianie."),
-             ("Połącz antenę z obudową", "QFH_Stacja", "Wycina w ścianie obudowy gniazdo pasujące do anteny."),
-             ("Stacja BS w rurze", "QFH_Rura", "Rura z odbiornikiem, anteną GNSS na górze i Wi-Fi pod spodem."))
+NARZEDZIA = ((T("Edytor QFH i helis"), "QFH_Edytor", T("Anteny o polaryzacji kołowej: GNSS, satelity pogodowe, linki kierunkowe.")),
+             (T("Anteny Wi-Fi 2,4 GHz"), "QFH_WiFi", T("Monopol, dipol tulejowy i antena kolinearna z podstawą i osłoną.")),
+             (T("Uchwyty SMA i kanały na przewód"), "QFH_Uchwyty", T("Osobne mocowania złączy oraz prowadzenie kabla po ścianie.")),
+             (T("Połącz antenę z obudową"), "QFH_Stacja", T("Wycina w ścianie obudowy gniazdo pasujące do anteny.")),
+             (T("Stacja BS w rurze"), "QFH_Rura", T("Rura z odbiornikiem, anteną GNSS na górze i Wi-Fi pod spodem.")))
 
 
 class KartaBiblioteki(QtWidgets.QWidget):
@@ -22,18 +23,18 @@ class KartaBiblioteki(QtWidgets.QWidget):
         super().__init__()
         self.dom, self.moduly = dom, {}
         self.lista = Lista([])
-        self.lista.setToolTip("Moduły włączone są oznaczone ptaszkiem i widać je w grupie „Części i moduły”.")
+        self.lista.setToolTip(T("Moduły włączone są oznaczone ptaszkiem i widać je w grupie „Części i moduły”."))
         self.bledy = etykieta("", "opis")
         self.bledy.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
         uklad = QtWidgets.QVBoxLayout(self)
-        uklad.addWidget(etykieta("Narzędzia", "sekcja"))
+        uklad.addWidget(etykieta(T("Narzędzia"), "sekcja"))
         for nazwa, polecenie, opis in NARZEDZIA:
             uklad.addWidget(_przycisk(nazwa, lambda p=polecenie: Gui.runCommand(p), opis))
-        uklad.addWidget(etykieta("Moduły wbudowane i własne", "sekcja"))
+        uklad.addWidget(etykieta(T("Moduły wbudowane i własne"), "sekcja"))
         uklad.addWidget(self.lista)
-        for nazwa, akcja, opis in (("Włącz albo wyłącz", self.przelacz, "Wyłączony moduł zostaje na dysku, ale nie ma go na liście."),
-                                   ("Zainstaluj z ZIP…", self.instaluj, "Pakiet z manifest.json i opcjonalnym model.py. Opis formatu jest w folderze SDK."),
-                                   ("Usuń moduł własny", self.usun, "Kasuje moduł z dysku. Wbudowanych nie da się usunąć.")):
+        for nazwa, akcja, opis in ((T("Włącz albo wyłącz"), self.przelacz, T("Wyłączony moduł zostaje na dysku, ale nie ma go na liście.")),
+                                   (T("Zainstaluj z ZIP…"), self.instaluj, T("Pakiet z manifest.json i opcjonalnym model.py. Opis formatu jest w folderze SDK.")),
+                                   (T("Usuń moduł własny"), self.usun, T("Kasuje moduł z dysku. Wbudowanych nie da się usunąć."))):
             uklad.addWidget(_przycisk(nazwa, akcja, opis))
         uklad.addWidget(self.bledy)
         uklad.addStretch()
@@ -50,9 +51,9 @@ class KartaBiblioteki(QtWidgets.QWidget):
         self.moduly, bledy = katalog.katalog(self.dom)
         self.lista.clear()
         for klucz, m in self.moduly.items():
-            pochodzenie = "wbudowany" if m["folder"].is_relative_to(katalog.FABRYKA) else "własny"
+            pochodzenie = T("wbudowany") if m["folder"].is_relative_to(katalog.FABRYKA) else T("własny")
             self.lista.addItem(f"{'✓' if self._aktywny(klucz) else '○'} {m['nazwa']}, {m['wersja']} ({pochodzenie})", klucz)
-        self.bledy.setText("\n".join([f"Folder modułów: {self.dom}", *bledy]))
+        self.bledy.setText("\n".join([T("Folder modułów: {0}").format(self.dom), *bledy]))
         self.zmieniono.emit()
 
     def przelacz(self):
@@ -65,27 +66,27 @@ class KartaBiblioteki(QtWidgets.QWidget):
     def usun(self):
         m = self.moduly.get(self.lista.wartosc())
         if not m or m["folder"] != self.dom / "lokalne" / m["id"]:
-            self.bledy.setText("To moduł wbudowany. Możesz go wyłączyć.")
+            self.bledy.setText(T("To moduł wbudowany. Możesz go wyłączyć."))
             return
-        if QtWidgets.QMessageBox.question(self, "Biblioteka", f"Usunąć moduł {m['nazwa']} z dysku?") == QtWidgets.QMessageBox.Yes:
+        if QtWidgets.QMessageBox.question(self, T("Biblioteka"), T("Usunąć moduł {0} z dysku?").format(m['nazwa'])) == QtWidgets.QMessageBox.Yes:
             shutil.rmtree(m["folder"])
             self.odswiez()
 
     def instaluj(self):
-        plik = QtWidgets.QFileDialog.getOpenFileName(self, "Pakiet modułu", "", "ZIP (*.zip)")[0]
+        plik = QtWidgets.QFileDialog.getOpenFileName(self, T("Pakiet modułu"), "", "ZIP (*.zip)")[0]
         if not plik:
             return
         try:
             self._instaluj_za_zgoda(plik)
             self.odswiez()
         except Exception as blad:
-            self.bledy.setText(f"Nie zainstalowano: {blad}")
+            self.bledy.setText(T("Nie zainstalowano: {0}").format(blad))
 
     def _instaluj_za_zgoda(self, plik):
         try:
             katalog.instaluj(plik, self.dom)
         except PermissionError as pytanie:
-            if QtWidgets.QMessageBox.question(self, "Kod zewnętrzny", str(pytanie)) == QtWidgets.QMessageBox.Yes:
+            if QtWidgets.QMessageBox.question(self, T("Kod zewnętrzny"), str(pytanie)) == QtWidgets.QMessageBox.Yes:
                 katalog.instaluj(plik, self.dom, True)
 
 

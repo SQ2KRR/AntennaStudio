@@ -1,4 +1,5 @@
 """Obiekty w dokumencie: projekt z parametrami oraz zależne od niego części."""
+from qfh_studio.jezyk import T
 
 import os
 
@@ -31,37 +32,37 @@ WSPOLNE = {
     "SrednicaDrutu": ("drut", "App::PropertyFloat", "Drut", "mm"),
     "PromienGiecia": ("promien_giecia", "App::PropertyFloat", "Drut", "mm"),
     "Scianka": ("scianka", "App::PropertyFloat", "Walec", "mm, 1-3"),
-    "RowekWciety": ("rowek_wciety", "App::PropertyBool", "Walec", "Rowek w ściance zamiast między żebrami"),
-    "LuzDrutu": ("luz_drutu", "App::PropertyFloat", "Walec", "mm na średnicy"),
-    "LuzPasowania": ("luz_pasowania", "App::PropertyFloat", "Walec", "mm na promieniu, między walcami"),
+    "RowekWciety": ("rowek_wciety", "App::PropertyBool", "Walec", T("Rowek w ściance zamiast między żebrami")),
+    "LuzDrutu": ("luz_drutu", "App::PropertyFloat", "Walec", T("mm na średnicy")),
+    "LuzPasowania": ("luz_pasowania", "App::PropertyFloat", "Walec", T("mm na promieniu, między walcami")),
     "SrednicaKabla": ("kabel", "App::PropertyFloat", "Walec", "mm"),
-    "KanalKabla": ("kanal", "App::PropertyBool", "Walec", "Rurka na kabel w osi"),
-    "Smuklosc": ("smuklosc", "App::PropertyFloat", "Antena", "Średnica / wysokość"),
-    "Skret": ("skret", "App::PropertyFloat", "Antena", "Obrót spirali od dołu do góry, 0.25-0.75"),
-    "Topologia": ("topologia", "App::PropertyString", "Antena", "klasyczna albo keen"),
-    "Szkielet": ("szkielet", "App::PropertyString", "Walec", "walec, azurowy, skrzydla albo wsporniki"),
-    "Rura": ("rura", "App::PropertyFloat", "Walec", "Promień rury / promień anteny, dla skrzydeł i wsporników"),
-    "Wsporniki": ("wsporniki", "App::PropertyInteger", "Walec", "Liczba pięter podpór"),
-    "Segmenty": ("segmenty", "App::PropertyInteger", "Walec", "Na ile części pociąć formę"),
-    "Stopka": ("stopka", "App::PropertyFloat", "Walec", "mm, przedłużenie w dół dla podstawy"),
-    "OporLinii": ("opor", "App::PropertyFloat", "Cele", "omy, odniesienie dla SWR"),
-    "CelSWR": ("swr_cel", "App::PropertyFloat", "Cele", "Największy dopuszczalny SWR"),
-    "CelOsiowosci": ("osiowosc_cel", "App::PropertyFloat", "Cele", "dB, największy współczynnik osiowy"),
-    "CelZysku": ("zysk_cel", "App::PropertyFloat", "Cele", "dBic, najmniejszy zysk realizowany"),
-    "CelElewacja": ("elewacja_cel", "App::PropertyFloat", "Cele", "stopnie; 90 = zysk tylko w zenicie"),
-    "Prawoskretna": ("prawoskretna", "App::PropertyBool", "Antena", "RHCP dla GNSS i satelitów pogodowych"),
-    "Znaki": ("znaki", "App::PropertyBool", "Walec", "Nacięcia przy ramionach: 1 = A1, 2 = B1, 3 = A2, 4 = B2"),
-    "Obnizenie": ("obnizenie", "App::PropertyFloat", "Antena", "Opuszczenie wewnętrznej, w długościach fali"),
-    "Obrot": ("obrot", "App::PropertyFloat", "Antena", "Kąt między antenami, stopnie"),
+    "KanalKabla": ("kanal", "App::PropertyBool", "Walec", T("Rurka na kabel w osi")),
+    "Smuklosc": ("smuklosc", "App::PropertyFloat", T("Antena"), T("Średnica / wysokość")),
+    "Skret": ("skret", "App::PropertyFloat", T("Antena"), T("Obrót spirali od dołu do góry, 0.25-0.75")),
+    "Topologia": ("topologia", "App::PropertyString", T("Antena"), T("klasyczna albo keen")),
+    "Szkielet": ("szkielet", "App::PropertyString", "Walec", T("walec, azurowy, skrzydla albo wsporniki")),
+    "Rura": ("rura", "App::PropertyFloat", "Walec", T("Promień rury / promień anteny, dla skrzydeł i wsporników")),
+    "Wsporniki": ("wsporniki", "App::PropertyInteger", "Walec", T("Liczba pięter podpór")),
+    "Segmenty": ("segmenty", "App::PropertyInteger", "Walec", T("Na ile części pociąć formę")),
+    "Stopka": ("stopka", "App::PropertyFloat", "Walec", T("mm, przedłużenie w dół dla podstawy")),
+    "OporLinii": ("opor", "App::PropertyFloat", "Cele", T("omy, odniesienie dla SWR")),
+    "CelSWR": ("swr_cel", "App::PropertyFloat", "Cele", T("Największy dopuszczalny SWR")),
+    "CelOsiowosci": ("osiowosc_cel", "App::PropertyFloat", "Cele", T("dB, największy współczynnik osiowy")),
+    "CelZysku": ("zysk_cel", "App::PropertyFloat", "Cele", T("dBic, najmniejszy zysk realizowany")),
+    "CelElewacja": ("elewacja_cel", "App::PropertyFloat", "Cele", T("stopnie; 90 = zysk tylko w zenicie")),
+    "Prawoskretna": ("prawoskretna", "App::PropertyBool", T("Antena"), T("RHCP dla GNSS i satelitów pogodowych")),
+    "Znaki": ("znaki", "App::PropertyBool", "Walec", T("Nacięcia przy ramionach: 1 = A1, 2 = B1, 3 = A2, 4 = B2")),
+    "Obnizenie": ("obnizenie", "App::PropertyFloat", T("Antena"), T("Opuszczenie wewnętrznej, w długościach fali")),
+    "Obrot": ("obrot", "App::PropertyFloat", T("Antena"), T("Kąt między antenami, stopnie")),
 }
 DLA_PASMA = {
     "Czestotliwosc": ("f", "MHz"),
     "Pasmo": ("szerokosc", "MHz"),
-    "Skala": ("skala", "Poprawka na plastik i pomiar"),
-    "Dlugosc": ("dlugosc", "Obwód pętli / długość fali; 0 = kalkulator"),
-    "Rozstrojenie": ("rozstrojenie", "Różnica pętli; 0 = kalkulator"),
-    "PrzerwaOd": ("przerwa_od", "MHz, początek przerwy bez wymagań; 0 = brak"),
-    "PrzerwaDo": ("przerwa_do", "MHz, koniec przerwy"),
+    "Skala": ("skala", T("Poprawka na plastik i pomiar")),
+    "Dlugosc": ("dlugosc", T("Obwód pętli / długość fali; 0 = kalkulator")),
+    "Rozstrojenie": ("rozstrojenie", T("Różnica pętli; 0 = kalkulator")),
+    "PrzerwaOd": ("przerwa_od", T("MHz, początek przerwy bez wymagań; 0 = brak")),
+    "PrzerwaDo": ("przerwa_do", T("MHz, koniec przerwy")),
 }
 TYPY = {bool: "App::PropertyBool", int: "App::PropertyInteger", float: "App::PropertyFloat", str: "App::PropertyString"}
 
@@ -76,9 +77,9 @@ def _tabela(klasa, przedrostek, grupa):
             for f in fields(klasa)}
 
 
-MECHANIKA = _tabela(mech.Mechanika, "M", "Mocowanie i wyposażenie")
+MECHANIKA = _tabela(mech.Mechanika, "M", T("Mocowanie i wyposażenie"))
 SWOBODA = _tabela(Swoboda, "Szukaj", "Szukanie")
-KRZYWA = _tabela(krzywe.Krzywa, "K", "Helisa i spirala")
+KRZYWA = _tabela(krzywe.Krzywa, "K", T("Helisa i spirala"))
 
 
 class Projekt:
@@ -109,9 +110,9 @@ def _uzupelnij_wlasciwosci(obiekt):
         _dodaj(obiekt, typ, nazwa, grupa, opis, wzor[nazwa])
     for i in (1, 2):
         for nazwa, (pole, opis) in DLA_PASMA.items():
-            _dodaj(obiekt, "App::PropertyFloat", f"{nazwa}{i}", f"Pasmo {i}", opis, getattr(obl.Pasmo(1000.0), pole))
-    _dodaj(obiekt, "App::PropertyBool", "Podwojna", "Antena", "Dwie anteny jedna w drugiej", False)
-    _dodaj(obiekt, "App::PropertyInteger", "Schemat", "Zapis", "Wersja zapisu", SCHEMAT)
+            _dodaj(obiekt, "App::PropertyFloat", f"{nazwa}{i}", T("Pasmo {0}").format(i), opis, getattr(obl.Pasmo(1000.0), pole))
+    _dodaj(obiekt, "App::PropertyBool", "Podwojna", T("Antena"), T("Dwie anteny jedna w drugiej"), False)
+    _dodaj(obiekt, "App::PropertyInteger", "Schemat", "Zapis", T("Wersja zapisu"), SCHEMAT)
 
 
 def _dodaj(obiekt, typ, nazwa, grupa, opis, wartosc):
@@ -137,17 +138,17 @@ def _migruj(obiekt):
 
 class Czesc:
     def __init__(self, obiekt, projekt, rodzaj, numer, segment):
-        obiekt.addProperty("App::PropertyLink", "Projekt", "QFH", "Źródło wymiarów")
-        obiekt.addProperty("App::PropertyString", "Rodzaj", "QFH", "Rodzaj części")
-        obiekt.addProperty("App::PropertyInteger", "Numer", "QFH", "0 - wewnętrzna, 1 - zewnętrzna")
+        obiekt.addProperty("App::PropertyLink", "Projekt", "QFH", T("Źródło wymiarów"))
+        obiekt.addProperty("App::PropertyString", "Rodzaj", "QFH", T("Rodzaj części"))
+        obiekt.addProperty("App::PropertyInteger", "Numer", "QFH", T("0 - wewnętrzna, 1 - zewnętrzna"))
         obiekt.Projekt, obiekt.Rodzaj, obiekt.Numer = projekt, rodzaj, numer
-        _dodaj(obiekt, "App::PropertyInteger", "Segment", "QFH", "Kolejna część formy od dołu", segment)
+        _dodaj(obiekt, "App::PropertyInteger", "Segment", "QFH", T("Kolejna część formy od dołu"), segment)
         for nazwa in ("Projekt", "Rodzaj", "Numer", "Segment"):
             obiekt.setEditorMode(nazwa, 1)
         obiekt.Proxy = self
 
     def onDocumentRestored(self, obiekt):
-        _dodaj(obiekt, "App::PropertyInteger", "Segment", "QFH", "Kolejna część formy od dołu", 0)
+        _dodaj(obiekt, "App::PropertyInteger", "Segment", "QFH", T("Kolejna część formy od dołu"), 0)
 
     def execute(self, obiekt):
         klucz = obiekt.Rodzaj, obiekt.Numer, obiekt.Segment
@@ -209,14 +210,14 @@ def przygotuj(p, m):
         m, uwagi_mechaniki = mech.normalizuj(m, mech.obrys_anteny(p))
         if mech.potrzebna_podstawa(m) and not geometria_krzywych.ma_reflektor(p):
             m = _bez_podstawy(m)
-            uwagi_mechaniki += ("Podstawa łączy się przez reflektor, a ta spirala go nie ma. Podstawę pominięto.",)
+            uwagi_mechaniki += (T("Podstawa łączy się przez reflektor, a ta spirala go nie ma. Podstawę pominięto."),)
         return p, m, uwagi + uwagi_mechaniki
     if mech.potrzebna_podstawa(m) and (m.stopka or p.na_rurze):
         p = obl.ze_stopka(p)
     m, uwagi_mechaniki = mech.normalizuj(m, mech.obrys_anteny(p))
     if mech.potrzebna_podstawa(m) and not obl.uloz(p).miesci_sie:
-        uwagi_mechaniki += ("Podstawa i osłona pasują do anteny o wyższej częstotliwości. "
-                            "Dla drugiej zrób osobny projekt.",)
+        uwagi_mechaniki += (T("Podstawa i osłona pasują do anteny o wyższej częstotliwości. "
+                            "Dla drugiej zrób osobny projekt."),)
     return p, m, uwagi + uwagi_mechaniki
 
 
@@ -419,7 +420,7 @@ def nowy_projekt(dokument):
 def buduj(p, m=mech.Mechanika(), swoboda=Swoboda(), projekt=None):
     """Tworzy albo odświeża antenę w jednym kroku cofania."""
     dokument = projekt.Document if projekt else (App.ActiveDocument or App.newDocument("Antena_QFH"))
-    dokument.openTransaction("Antena QFH")
+    dokument.openTransaction(T("Antena QFH"))
     projekt = projekt or nowy_projekt(dokument)
     zapisz(projekt, p, m, swoboda)
     if "Miejsce" in projekt.PropertiesList:
@@ -437,7 +438,7 @@ def zakoncz_budowe(projekt, potrzebne):
     projekt.Document.commitTransaction()
     bledy = [c.Label for c in czesci(projekt) if "Invalid" in c.State]
     if bledy:
-        raise RuntimeError("Nie powstały: " + ", ".join(bledy) + ". Szczegóły są w Widoku raportu.")
+        raise RuntimeError(T("Nie powstały: ") + ", ".join(bledy) + T(". Szczegóły są w Widoku raportu."))
     return projekt
 
 
@@ -590,7 +591,7 @@ def _nowa_czesc(projekt, rodzaj, numer, segment):
     metal = rodzaj in METALOWE
     czesc = projekt.Document.addObject("App::FeaturePython" if metal else "Part::FeaturePython", f"QFH_{rodzaj}_{numer + 1}")
     if metal:
-        czesc.addProperty("Part::PropertyPartShape", "Podglad", "QFH", "Kształt metalu, tylko do podglądu")
+        czesc.addProperty("Part::PropertyPartShape", "Podglad", "QFH", T("Kształt metalu, tylko do podglądu"))
     Czesc(czesc, projekt, rodzaj, numer, segment)
     if App.GuiUp and metal:
         WidokMetalu(czesc.ViewObject)
@@ -603,14 +604,14 @@ def _nowa_czesc(projekt, rodzaj, numer, segment):
     return czesc
 
 
-NAZWY = {"stopa": "Stopa krzyżaka", "slupek": f"Słupek dystansowy (wydrukuj {SLUPKOW})", "reflektor": "Reflektor z blachy",
-         "podstawa": "Podstawa", "komora": "Komora LNA", "przewod": "Kabel w puszce", "oslona": "Osłona", "zacisk": "Zacisk kabla",
-         "probka": "Próbka gwintu", "szablon_duza": "Szablon do gięcia, duża pętla",
-         "szablon_mala": "Szablon do gięcia, mała pętla", "adapter": "Adapter złącza",
-         "uszczelka": "Uszczelka TPU (wydrukuj 2)", "uszczelka_oslony": "Uszczelka osłony TPU", "oring": "O-ring (kup 2)", "nakretka": "Nakrętka od środka obudowy",
-         "para_antena": "Próbka złącza, strona anteny", "para_obudowa": "Próbka złącza, strona obudowy"}
-NAZWY_SZKIELETOW = {obl.WALEC: "Walec", obl.AZUROWY: "Walec ażurowy", obl.SKRZYDLA: "Skrzydła",
-                    obl.WSPORNIKI: "Wsporniki"}
+NAZWY = {"stopa": T("Stopa krzyżaka"), "slupek": T("Słupek dystansowy (wydrukuj {0})").format(SLUPKOW), "reflektor": T("Reflektor z blachy"),
+         "podstawa": T("Podstawa"), "komora": T("Komora LNA"), "przewod": T("Kabel w puszce"), "oslona": T("Osłona"), "zacisk": T("Zacisk kabla"),
+         "probka": T("Próbka gwintu"), "szablon_duza": T("Szablon do gięcia, duża pętla"),
+         "szablon_mala": T("Szablon do gięcia, mała pętla"), "adapter": T("Adapter złącza"),
+         "uszczelka": T("Uszczelka TPU (wydrukuj 2)"), "uszczelka_oslony": T("Uszczelka osłony TPU"), "oring": T("O-ring (kup 2)"), "nakretka": T("Nakrętka od środka obudowy"),
+         "para_antena": T("Próbka złącza, strona anteny"), "para_obudowa": T("Próbka złącza, strona obudowy")}
+NAZWY_SZKIELETOW = {obl.WALEC: "Walec", obl.AZUROWY: T("Walec ażurowy"), obl.SKRZYDLA: T("Skrzydła"),
+                    obl.WSPORNIKI: T("Wsporniki")}
 
 
 def _etykieta(projekt, rodzaj, numer, segment):
@@ -619,24 +620,24 @@ def _etykieta(projekt, rodzaj, numer, segment):
     if rodzaj in ("zlacze", "komora"):
         return _etykieta_puszki(projekt, rodzaj)
     if rodzaj == "walec" and projekt.Topologia == obl.HELISA:
-        return f"Płyta krzyżaka {'AB'[segment]} {_pasma_czesci(projekt, 0)} MHz"
+        return T("Płyta krzyżaka {0} {1} MHz").format('AB'[segment], _pasma_czesci(projekt, 0))
     if rodzaj == "walec" and projekt.Topologia == obl.SPIRALA:
-        return f"Tarcza spirali {_pasma_czesci(projekt, 0)} MHz"
+        return T("Tarcza spirali {0} MHz").format(_pasma_czesci(projekt, 0))
     if rodzaj == "walec":
-        koniec = f", część {segment + 1}" if projekt.Segmenty > 1 else ""
+        koniec = T(", część {0}").format(segment + 1) if projekt.Segmenty > 1 else ""
         return f"{NAZWY_SZKIELETOW[projekt.Szkielet]} {_pasma_formy(projekt, numer)} MHz{koniec}"
     if rodzaj == "druty" or rodzaj.startswith("szablon"):
-        return f"{NAZWY.get(rodzaj, 'Druty')} {_pasma_czesci(projekt, numer)} MHz"
+        return f"{NAZWY.get(rodzaj, T('Druty'))} {_pasma_czesci(projekt, numer)} MHz"
     if "Miejsce" in projekt.PropertiesList:
-        nazwa = "Głowica rury" if rodzaj == "podstawa" else NAZWY[rodzaj]
+        nazwa = T("Głowica rury") if rodzaj == "podstawa" else NAZWY[rodzaj]
         return f"{nazwa} {_pasma_czesci(projekt, 0)} MHz"
     return NAZWY[rodzaj]
 
 
 def _etykieta_puszki(projekt, rodzaj):
     if rodzaj == "zlacze":
-        return f"Złącze {GNIAZDA[projekt.MGniazdoTyp].nazwa}"
-    return NAZWY["komora"] if projekt.MSlupki else "Puszka ze złączem"
+        return T("Złącze {0}").format(T(GNIAZDA[projekt.MGniazdoTyp].nazwa))
+    return NAZWY["komora"] if projekt.MSlupki else T("Puszka ze złączem")
 
 
 def _pasma_czesci(projekt, numer):
@@ -698,7 +699,7 @@ def _szczelna_siatka(MeshPart, bryla):
         siatka.harmonizeNormals()
         if siatka.isSolid() and abs(siatka.Volume / bryla.Volume - 1) < 0.01:
             return siatka
-    raise RuntimeError("Nie powstała szczelna siatka STL. Zmień lekko wymiary części.")
+    raise RuntimeError(T("Nie powstała szczelna siatka STL. Zmień lekko wymiary części."))
 
 
 NAJWIEKSZA_LUKA = 6     # krawędzi; większa dziura to zgubiona ściana, a nie szczelina

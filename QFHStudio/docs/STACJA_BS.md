@@ -3,27 +3,29 @@
 Rura mieści odbiornik LC29H-BS i NodeMCU-32. Na górze stoi QFH dla L1 i L5, pod spodem wisi taka sama QFH dla Wi-Fi 2,4 GHz.
 Całość ma ok. 380 mm wysokości. Rura ma Ø 65 mm, a z uszami na wkręty 83 mm.
 
-**Obudowę wydrukowano i złożono częściowo.** Wyniki radiowe są symulacją gołego drutu. Szczelność i SWR trzeba sprawdzić.
+**Obudowę z wersji 7.2 wydrukowano i złożono częściowo, a obecną sprawdzono tylko w programie.** Wyniki radiowe są symulacją gołego drutu. Szczelność i SWR trzeba sprawdzić.
 
-## Znane błędy obudowy
+## Co poprawiono w 7.3
 
-Nie drukuj całej obudowy, dopóki te błędy nie są poprawione:
+- **Dławik jest po stronie przeciwnej do masztu.** Wcześniej siedział pod siodłem i trafiał w prosty maszt.
+- **Sanki mają okna otwarte aż do krawędzi.** Przewód z głowicy ma gdzie skręcić, z góry i z dołu, na obie strony.
+- **Sanki NodeMCU mają wymiary zmierzonej płytki** (48,3 × 25,6 mm) i ograniczniki, które nie pozwalają jej przesunąć się na boki.
 
-- **Dławik wychodzi po tej samej stronie co siodło masztu.** Dławik z kablem trafia w maszt, więc obudowy nie da się przypiąć do prostego masztu.
-- **Sanki sięgają samych głowic.** Głowice mają otwory na przewody anten, ale między nimi a sankami nie ma miejsca, żeby przewód wyprowadzić.
+Zmieniły się trzy części: rura i oba rodzaje sanek. Głowice, osłony, siodło, uszczelki i anteny z wersji 7.2 zostają.
+Poprawki sprawdzono tylko w programie, razem z masztem Ø 25, 32 i 48 mm, dławikiem i przewodami. Tej wersji nikt jeszcze nie złożył.
 
 ![Przekrój](obrazy/bs_przekroj.png)
 
 ## 1. Zanim wydrukujesz całość
 
-Wydrukuj **Próbkę gwintu dławika i wkręta** oraz sanki. Zmierz na swoich płytkach wymiary, których nie znam dokładnie:
+Wydrukuj **Próbkę gwintu dławika i wkręta** oraz oba rodzaje sanek. Zmierz na swoich płytkach wymiary, których nie znam dokładnie:
 
 | Co | Przyjęta wartość |
 |---|---|
 | Przewody stojące nad LC29H-BS, od spodu płytki | do 17 mm |
 | Wtyk SMA razem z łukiem przewodu | 39 mm |
 | Goldpiny z przylutowanymi przewodami pod NodeMCU | do 15 mm |
-| NodeMCU-32: długość, szerokość, grubość płytki | 49 × 25,5 × 1,6 mm |
+| NodeMCU-32: długość, szerokość, grubość płytki | 48,3 × 25,6 × 1,6 mm |
 | Otwory w LC29H-BS: rozstaw i odległość od krawędzi | 16 mm i 2,5 mm |
 
 Między przewodami odbiornika a ścianką rury zostaje ok. 2 mm.
@@ -34,9 +36,9 @@ Pliki 3MF mają już ustawioną orientację i nie wymagają podpór. Rozłóż c
 
 | Część | Wymiary na stole [mm] | Objętość |
 |---|---|---|
-| Rura | 72 × 75 × 122 | 132 cm³ |
+| Rura | 72 × 77 × 122 | 131 cm³ |
 | Sanki pod NodeMCU | 58 × 121 × 21 | 16 cm³ |
-| Sanki pod odbiornik | 58 × 121 × 9 | 12 cm³ |
+| Sanki pod odbiornik | 58 × 121 × 9 | 11 cm³ |
 | Siodło na maszt | 50 × 50 × 18 | 35 cm³ |
 | Wsporniki QFH GNSS | 45 × 45 × 104 | 16 cm³ |
 | Głowica górna | 72 × 72 × 26 | 67 cm³ |
@@ -95,7 +97,7 @@ Zapas to 5 mm na każdym końcu, tylko na lutowanie. Gięcia, schemat połącze�
 4. Odbiornik przykręć na słupkach sanek wkrętami 2 × 10, gniazdem SMA do góry. NodeMCU wciśnij między noski, gniazdem USB do góry
    i złączem IPEX w dół. Przewody między płytkami przełóż przez okna w sankach.
 5. Włóż uszczelkę i przykręć **dolną** głowicę do rury. Wkręć dławik i przełóż przewód zasilający z zapasem 170 mm.
-   Przewód Wi-Fi i zasilanie wyprowadź górą rury.
+   Przewód Wi-Fi poprowadź przez dolne okno sanek, a potem razem z zasilaniem wyprowadź górą rury.
 6. Złóż sanki plecami do siebie i wsuń je od góry w prowadnice tylko trochę. Podłącz IPEX, zasilanie i SMA, dopóki wszystko jest na wierzchu.
    Przewody przypnij opaskami 2,5 mm w szczelinach sanek.
 7. Opuść sanki razem z górną głowicą. Zapas przewodów zwinie się w dolnej komorze. Włóż uszczelkę i dokręć głowicę na krzyż.
@@ -117,6 +119,7 @@ Zasilaj układ dopiero po podłączeniu obu anten.
 
 - Siodło przykręć czterema wkrętami i przypnij do masztu dwiema opaskami. Obrócone o 90° pasuje do poziomego ramienia.
 - **Antena GNSS ma wystawać nad koniec masztu.** Najlepiej, żeby maszt kończył się na wysokości siodła.
+- Kabel zasilający wychodzi po stronie przeciwnej do masztu. Zrób na nim pętlę w dół, żeby woda nie spływała do dławika.
 - Antena Wi-Fi ma wisieć z boku masztu, na ramieniu co najmniej 15 cm od rury stalowej. Maszt tuż obok zasłania jedną stronę.
 - Na górne krawędzie osłony Wi-Fi daj cienki pasek silikonu: tam spływa woda.
 - Dwa otwory 2,5 mm w dolnej głowicy i otwór w czubku osłony odprowadzają skropliny. Nie zaklejaj ich.

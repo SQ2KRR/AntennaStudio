@@ -2,6 +2,7 @@
 
 Z tych samych wymiarów korzystają symulacja i bryły, więc obie widzą metal w tym samym miejscu.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass, replace
 from math import sqrt
@@ -16,7 +17,7 @@ NAKRETKI = {3: (5.5, 2.4), 4: (7.0, 3.2), 5: (8.0, 4.7), 6: (10.0, 5.2), 8: (13.
 PODKLADKA = 0.62        # promień podkładki w częściach rozmiaru nakrętki na płasko
 METAL, IZOLATOR = "metal", "izolator"
 OKRAGLE_IZOLACYJNE = ("pret_izol", "rurka_izol")
-TWORZYWA = {"gfrp": "laminat szklany GFRP", "pvc": "PVC", "pa": "poliamid", "pom": "POM", "inne": "inne nieprzewodzące tworzywo"}
+TWORZYWA = {"gfrp": T("laminat szklany GFRP"), "pvc": "PVC", "pa": T("poliamid"), "pom": "POM", "inne": T("inne nieprzewodzące tworzywo")}
 # Kwadrat o boku a zaburza pole tak jak walec o promieniu ok. 0,58 a (średnia z dipola elektrycznego i magnetycznego).
 WALEC_ZA_KWADRAT = 0.58
 WYSTAJE = 20.0          # mm nośnika przed ostatnim elementem; dalej pole nośnika już nie dotyczy
@@ -47,7 +48,7 @@ class Nosnik:
         self.scianka = p["scianka_n"] if self.rodzaj == "druk" else p.get("scianka_rurki", 1.0) if self.rodzaj == "rurka_izol" else 0.0
         self.tworzywo = TWORZYWA.get(p.get("tworzywo_n"), TWORZYWA["gfrp"])
         if self.rodzaj == "rurka_izol" and not 0 < 2 * self.scianka < self.szer:
-            raise ValueError("Ścianka rurki musi być cieńsza niż połowa średnicy.")
+            raise ValueError(T("Ścianka rurki musi być cieńsza niż połowa średnicy."))
 
     def _rozstaw_szpilki(self, p, rozstaw):
         self.szer = self.wys = float(self.sruba)
@@ -142,7 +143,7 @@ class Plan:
         if self.linia and self.miejsce == "wibrator":
             self.miejsce = "koniec"
             if self.gniazdo:
-                self.uwagi.append("Między anteną a gniazdem jest linia λ/4, więc gniazdo przeniesiono na koniec nośnika.")
+                self.uwagi.append(T("Między anteną a gniazdem jest linia λ/4, więc gniazdo przeniesiono na koniec nośnika."))
 
     @property
     def zasilany(self):
@@ -169,8 +170,7 @@ class Plan:
         if not self.gniazdo_w_skrzynce or wolne >= self.gniazdo.wtyk[1] + 8:
             return
         self.miejsce = "koniec"
-        self.uwagi.append(f"Za skrzynką zostaje {max(wolne, 0):.0f} mm, a wtyk potrzebuje {self.gniazdo.wtyk[1] + 8:.0f} mm. "
-                          "Gniazdo przeniesiono na koniec nośnika.")
+        self.uwagi.append(T("Za skrzynką zostaje {0:.0f} mm, a wtyk potrzebuje {1:.0f} mm. Gniazdo przeniesiono na koniec nośnika.").format(max(wolne, 0), self.gniazdo.wtyk[1] + 8))
 
     @property
     def zakres_x(self):

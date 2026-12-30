@@ -1,4 +1,5 @@
 """Bryły uchwytów SMA i kanałów na przewód."""
+from qfh_studio.jezyk import T
 
 from math import cos, radians, sin
 
@@ -136,7 +137,7 @@ def uchwyt(u):
     dodaj, odejmij = _kieszen(u, m) if u.konstrukcja in uch.KIESZENIOWE else _plyta(u, m)
     glowica = zloz(dodaj, odejmij)
     if len(glowica.Solids) != 1:
-        raise ValueError("Uchwyt rozpada się na części. Zwiększ ścianki albo podwyższenie.")
+        raise ValueError(T("Uchwyt rozpada się na części. Zwiększ ścianki albo podwyższenie."))
     glowica = _pochyl(glowica, u)
     ramka = glowica.BoundBox
     czesci = [glowica]
@@ -379,7 +380,7 @@ def omin(k, punkty, przeszkody):
         drut.translate(srodek)
         if all(drut.distToShape(p)[0] > 1e-6 and (drut.distToShape(p)[0] >= potrzeba or _wolny(k, trasa, p)) for p in przeszkody):
             return trasa
-    raise ValueError("Nie znalazłem trasy bez kolizji. Podaj punkty pośrednie ręcznie albo wybierz rurkę przestrzenną.")
+    raise ValueError(T("Nie znalazłem trasy bez kolizji. Podaj punkty pośrednie ręcznie albo wybierz rurkę przestrzenną."))
 
 
 def _wolny(k, trasa, przeszkoda):

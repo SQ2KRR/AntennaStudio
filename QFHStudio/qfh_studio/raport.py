@@ -1,4 +1,5 @@
 """Wyniki w liczbach i słowach: podsumowanie, instrukcja montażu, CSV i JSON."""
+from qfh_studio.jezyk import T, znak
 
 import csv
 import json
@@ -16,8 +17,8 @@ SPRZEZENIE_DUZE = 0.15
 ELEWACJE = tuple(range(0, 91, 5))
 
 
-SPELNIONO, NIE_SPELNIONO = "spełniono", "nie spełniono"
-NIE_OBLICZONO, POZA_ZAKRESEM = "nie obliczono", "poza zakresem modelu"
+SPELNIONO, NIE_SPELNIONO = T("spełniono"), T("nie spełniono")
+NIE_OBLICZONO, POZA_ZAKRESEM = T("nie obliczono"), T("poza zakresem modelu")
 ZNAKI = {SPELNIONO: "●", NIE_SPELNIONO: "▲", NIE_OBLICZONO: "○", POZA_ZAKRESEM: "■"}
 
 
@@ -81,7 +82,7 @@ def seria(p, i, postep=lambda _: None):
 
     [(co zmieniono, zmiana w %, długości cięcia, największe SWR, największe AR, najmniejszy zysk realizowany)]
     """
-    ktore = ("obie pętle", "tylko duża", "tylko mała") if p.topologia == obl.KLASYCZNA else ("cała antena",)
+    ktore = (T("obie pętle"), T("tylko duża"), T("tylko mała")) if p.topologia == obl.KLASYCZNA else (T("cała antena"),)
     wiersze = []
     for co in ktore:
         for zmiana in ZMIANY_SERII:
@@ -118,7 +119,7 @@ def zapisz_serie(plik, wiersze):
         arkusz.writerow(["zmieniono", "zmiana_%", "ciecie_mm", "najwieksze_SWR", "najwieksze_AR_dB", "najmniejszy_zysk_realizowany_dBic"])
         for co, zmiana, ciecia, *liczby in wiersze:
             arkusz.writerow([co, zmiana, " / ".join(_z_przecinkiem(c)[:-3] for c in ciecia)]
-                            + ["poza modelem" if x is None else _z_przecinkiem(x) for x in liczby])
+                            + [T("poza modelem") if x is None else _z_przecinkiem(x) for x in liczby])
 
 
 def zapisz_wykaz(plik, lista):
@@ -157,19 +158,19 @@ def _kryteria(p, i, antena, punkty, zbieznosc):
     zysk = min(w.zysk_realizowany for w in punkty)
     dobra_skretnosc = all(w.dobra_skretnosc for w in punkty)
     lista = [
-        ocena("SWR", f"do {p.swr_cel:g} przy {punkty[0].opor:.0f} Ω", swr, swr <= p.swr_cel, f"do {swr:.2f}"),
-        ocena("AR w zenicie", f"do {p.osiowosc_cel:g} dB", ar, ar <= p.osiowosc_cel, f"do {ar:.1f} dB"),
-        ocena("Skrętność w zenicie", skretnosc, 0, dobra_skretnosc, skretnosc if dobra_skretnosc else f"miejscami {przeciwna}"),
-        ocena("Zysk realizowany w zenicie", f"od {p.zysk_cel:g} dBic", zysk, zysk >= p.zysk_cel, f"od {zysk:.1f} dBic")]
+        ocena("SWR", T("do {0:g} przy {1:.0f} Ω").format(p.swr_cel, punkty[0].opor), swr, swr <= p.swr_cel, T("do {0:.2f}").format(swr)),
+        ocena(T("AR w zenicie"), T("do {0:g} dB").format(p.osiowosc_cel), ar, ar <= p.osiowosc_cel, T("do {0:.1f} dB").format(ar)),
+        ocena(T("Skrętność w zenicie"), skretnosc, 0, dobra_skretnosc, skretnosc if dobra_skretnosc else T("miejscami {0}").format(przeciwna)),
+        ocena(T("Zysk realizowany w zenicie"), T("od {0:g} dBic").format(p.zysk_cel), zysk, zysk >= p.zysk_cel, T("od {0:.1f} dBic").format(zysk))]
     if p.elewacja_cel < 90:
         lista.append(_kryterium_sektora(p, i, antena, pewne))
     if punkty[0].sprzezenie:
         sprzezenie = max(w.sprzezenie for w in punkty)
-        lista.append(Kryterium("Moc tracona w drugiej antenie", "", f"do {100 * sprzezenie:.0f}% przy 50 Ω na jej wyjściu", ""))
-    lista.append(Kryterium("Zbieżność siatki", "", f"zmiana odbicia do {zbieznosc.odbicie:.3f}, AR do {zbieznosc.osiowosc:.1f} dB",
+        lista.append(Kryterium(T("Moc tracona w drugiej antenie"), "", T("do {0:.0f}% przy 50 Ω na jej wyjściu").format(100 * sprzezenie), ""))
+    lista.append(Kryterium(T("Zbieżność siatki"), "", T("zmiana odbicia do {0:.3f}, AR do {1:.1f} dB").format(zbieznosc.odbicie, zbieznosc.osiowosc),
                            SPELNIONO if zbieznosc.dobra else POZA_ZAKRESEM))
-    lista.append(Kryterium("Wpływ plastiku, kabla i osłony", "", "wymaga pomiaru", NIE_OBLICZONO))
-    lista.append(Kryterium("Środek fazowy", "", "", NIE_OBLICZONO))
+    lista.append(Kryterium(T("Wpływ plastiku, kabla i osłony"), "", T("wymaga pomiaru"), NIE_OBLICZONO))
+    lista.append(Kryterium(T("Środek fazowy"), "", "", NIE_OBLICZONO))
     return lista
 
 
@@ -179,8 +180,8 @@ def _kryterium_sektora(p, i, antena, pewne):
     najgorszy = min(antena.charakterystyka(f, elewacje, True)[0].min() + antena.policz(f).niedopasowanie
                     for f in strojenie.czestotliwosci(p.pasma[i]))
     status = POZA_ZAKRESEM if not pewne else SPELNIONO if najgorszy >= p.zysk_cel else NIE_SPELNIONO
-    return Kryterium(f"Zysk realizowany od {p.elewacja_cel:.0f}° elewacji", f"od {p.zysk_cel:g} dBic",
-                     f"od {najgorszy:.1f} dBic", status)
+    return Kryterium(T("Zysk realizowany od {0:.0f}° elewacji").format(p.elewacja_cel), T("od {0:g} dBic").format(p.zysk_cel),
+                     T("od {0:.1f} dBic").format(najgorszy), status)
 
 
 # --- Podsumowanie w panelu -----------------------------------------------
@@ -190,36 +191,36 @@ def zloz(p, wyniki, uwagi, stol):
     ostrzezenia = list(uwagi) + _ostrzezenia(p, wyniki, stol)
     wiersze = [_antena(p, i, wynik) for i, wynik in enumerate(wyniki)]
     wiersze += [f"▲ {o}" for o in dict.fromkeys(ostrzezenia)]
-    wiersze.append("To symulacja samego drutu w powietrzu, a nie pomiar. Rozstrzyga pomiar gotowej anteny.")
+    wiersze.append(T("To symulacja samego drutu w powietrzu, a nie pomiar. Rozstrzyga pomiar gotowej anteny."))
     dobre = all(w.spelnione for w in wyniki)
     return po_polsku("<br>".join(wiersze)), "ok" if dobre and not ostrzezenia else "uwaga"
 
 
 def po_polsku(tekst):
     """Przecinek dziesiętny; daty i numery wersji tu nie występują."""
-    return re.sub(r"(\d)\.(\d)", r"\1,\2", tekst)
+    return re.sub(r"(?<=\d)\.(?=\d)", znak(), tekst)
 
 
 def opis_okien(b):
-    return " i ".join(f"{od:.0f}-{do:.0f}" for od, do in b.okna) + " MHz"
+    return T(" i ").join(f"{od:.0f}-{do:.0f}" for od, do in b.okna) + " MHz"
 
 
 def _antena(p, i, wynik):
     b = p.pasma[i]
-    kryteria = [f"{ZNAKI[k.status]} {k.nazwa}: {k.wynik} (cel {k.wymaganie}) – {k.status}"
+    kryteria = [T("{0} {1}: {2} (cel {3}) – {4}").format(ZNAKI[k.status], k.nazwa, k.wynik, k.wymaganie, k.status)
                 for k in wynik.kryteria if k.wymaganie]
     return "<br>".join([f"<b>{opis_okien(b)}</b> ({b.wzgledna:.1f}%)"] + kryteria
-                       + [f"Wszystkie cele naraz: {opis_przedzialow(wynik)}", _wymiary(p, i)])
+                       + [T("Wszystkie cele naraz: {0}").format(opis_przedzialow(wynik)), _wymiary(p, i)])
 
 
 def opis_przedzialow(wynik):
     """Zakres urwany na skraju skanu nie ma znanego końca, więc mówimy „co najmniej"."""
     if not wynik.przedzialy:
-        return "w żadnym miejscu skanu"
+        return T("w żadnym miejscu skanu")
     poczatek, koniec = wynik.skan[0][0], wynik.skan[-1][0]
     opisy = []
     for od, do in wynik.przedzialy:
-        urwany = "co najmniej " if od <= poczatek or do >= koniec else ""
+        urwany = T("co najmniej ") if od <= poczatek or do >= koniec else ""
         opisy.append(f"{urwany}{od:.0f}-{do:.0f}")
     return ", ".join(opisy) + " MHz"
 
@@ -229,7 +230,7 @@ def dlugosci_drutow(p, i, skala):
     if p.qfh:
         return obl.dlugosci_drutow(p, obl.petle_w_powietrzu(p, p.pasma[i]).razy(skala))
     krzywa = krzywe.helisa(p) if p.topologia == obl.HELISA else krzywe.spirala(p)
-    return [("ramię", krzywa.ramiona, krzywa.dlugosc * skala)]
+    return [(T("ramię"), krzywa.ramiona, krzywa.dlugosc * skala)]
 
 
 def _gabaryty(p, i):
@@ -242,24 +243,24 @@ def _gabaryty(p, i):
 def _wymiary(p, i):
     skala, (srednica, wysokosc) = p.pasma[i].skala, _gabaryty(p, i)
     druty = "; ".join(f"{nazwa} {sztuk} × {mm:.0f} mm" for nazwa, sztuk, mm in dlugosci_drutow(p, i, skala))
-    opis = f"Do wykonania: Ø {srednica * skala:.1f} × {wysokosc * skala:.1f} mm w osi drutu; {druty} + zapas"
+    opis = T("Do wykonania: Ø {0:.1f} × {1:.1f} mm w osi drutu; {2} + zapas").format(srednica * skala, wysokosc * skala, druty)
     if skala != 1:
-        opis += f"<br>W symulacji: Ø {srednica:.1f} × {wysokosc:.1f} mm; wydruk ma skalę {skala:.4g}"
+        opis += T("<br>W symulacji: Ø {0:.1f} × {1:.1f} mm; wydruk ma skalę {2:.4g}").format(srednica, wysokosc, skala)
     return opis
 
 
 def _ostrzezenia(p, wyniki, stol):
     lista = []
     if any(not w.zbieznosc.dobra for w in wyniki):
-        lista.append("Wynik zmienia się po zagęszczeniu siatki, więc nie wolno na nim polegać. Pomaga cieńszy drut.")
+        lista.append(T("Wynik zmienia się po zagęszczeniu siatki, więc nie wolno na nim polegać. Pomaga cieńszy drut."))
     for i, wynik in enumerate(wyniki):
         powody = {w.status for w in wynik.w_oknach} - {"ok"}
         if powody:
-            lista.append(f"{opis_okien(p.pasma[i])}: model dał wynik {', '.join(powody)}. Tych liczb nie wolno używać.")
+            lista.append(T("{0}: model dał wynik {1}. Tych liczb nie wolno używać.").format(opis_okien(p.pasma[i]), ', '.join(powody)))
         if max(w.sprzezenie for w in wynik.w_oknach) > SPRZEZENIE_DUZE:
-            lista.append(f"{opis_okien(p.pasma[i])}: dużo mocy ucieka do drugiej anteny.")
+            lista.append(T("{0}: dużo mocy ucieka do drugiej anteny.").format(opis_okien(p.pasma[i])))
     if len(p.pasma) == 2 and not zagniezdzone(p):
-        lista.append("Anteny stoją osobno i każdą policzono samą. Ustawione blisko siebie dadzą inny wynik.")
+        lista.append(T("Anteny stoją osobno i każdą policzono samą. Ustawione blisko siebie dadzą inny wynik."))
     lista += _ostrzezenia_topologii(p, wyniki) + _ostrzezenia_kalibracji(p)
     if stol is None:  # Panel porównuje gotowe bryły z trzema wymiarami drukarki.
         return lista
@@ -269,41 +270,38 @@ def _ostrzezenia(p, wyniki, stol):
 def _ostrzezenia_topologii(p, wyniki):
     opor = f"{wyniki[0].skan[0][1].opor:.0f} Ω"
     if p.keen:
-        lista = [f"Antena Keena wymaga dwóch symetryzatorów i przesuwnika 90°. SWR liczony względem {opor}, "
-                 "czyli jej oporu w rezonansie."]
+        lista = [T("Antena Keena wymaga dwóch symetryzatorów i przesuwnika 90°. SWR liczony względem {0}, czyli jej oporu w rezonansie.").format(opor)]
         grubosc = p.drut / obl.dlugosc_fali(p.pasma[0].f)
         if abs(grubosc - 0.0213) > 0.004:
-            lista.append(f"Wzór na pasmo Keena sprawdzono dla drutu 0,0213 λ, a tu jest {grubosc:.4f} λ. "
-                         "Liczy się wynik symulacji, nie wzór.")
+            lista.append(T("Wzór na pasmo Keena sprawdzono dla drutu 0,0213 λ, a tu jest {0:.4f} λ. Liczy się wynik symulacji, nie wzór.").format(grubosc))
         return lista
     if p.topologia == obl.HELISA:
-        zasilanie = "" if p.krzywa.ramiona == 1 else f" {p.krzywa.ramiona} ramiona mają idealne fazy co {360 // p.krzywa.ramiona}°."
-        return [f"SWR liczony względem {opor}; do kabla 50 Ω potrzebny jest transformator.{zasilanie} "
-                "Reflektor w modelu jest nieskończony, więc promieniowania do tyłu nie obliczono."]
+        zasilanie = "" if p.krzywa.ramiona == 1 else T(" {0} ramiona mają idealne fazy co {1}°.").format(p.krzywa.ramiona, 360 // p.krzywa.ramiona)
+        return [T("SWR liczony względem {0}; do kabla 50 Ω potrzebny jest transformator.{1} Reflektor w modelu jest nieskończony, więc promieniowania do tyłu nie obliczono.").format(opor, zasilanie)]
     if p.topologia == obl.SPIRALA:
-        reflektor = " Reflektor w modelu jest nieskończony." if p.krzywa.reflektor else \
-            " Bez reflektora antena promieniuje w obie strony, do tyłu z odwrotną skrętnością."
-        return [f"SWR liczony różnicowo względem {opor}; potrzebny jest szerokopasmowy symetryzator.{reflektor}"]
+        reflektor = T(" Reflektor w modelu jest nieskończony.") if p.krzywa.reflektor else \
+            T(" Bez reflektora antena promieniuje w obie strony, do tyłu z odwrotną skrętnością.")
+        return [T("SWR liczony różnicowo względem {0}; potrzebny jest szerokopasmowy symetryzator.{1}").format(opor, reflektor)]
     return []
 
 
 def _ostrzezenia_kalibracji(p):
     if all(b.skala == 1 for b in p.pasma):
-        return ["Bez kalibracji: wymiary dotyczą drutu w powietrzu. Drut oparty na plastiku rezonuje niżej; "
-                "dla pełnego walca z PETG zmierzono ok. 7%."]
+        return [T("Bez kalibracji: wymiary dotyczą drutu w powietrzu. Drut oparty na plastiku rezonuje niżej; "
+                "dla pełnego walca z PETG zmierzono ok. 7%.")]
     if any(b.skala == 0.93 for b in p.pasma) and not (p.topologia == obl.KLASYCZNA and p.szkielet == obl.WALEC
                                                       and all(1000 <= b.f <= 2000 for b in p.pasma)):
-        return ["Skala 0,93 pochodzi z jednego pomiaru pełnego walca QFH z PETG przy 1,2-1,6 GHz. "
-                "Tutaj to tylko domysł; popraw ją własnym pomiarem."]
+        return [T("Skala 0,93 pochodzi z jednego pomiaru pełnego walca QFH z PETG przy 1,2-1,6 GHz. "
+                "Tutaj to tylko domysł; popraw ją własnym pomiarem.")]
     return []
 
 
 def _ostrzezenia_druku_krzywej(p, stol):
     srednica, wysokosc = (x * p.pasma[0].skala for x in krzywe.gabaryty(p))
     if p.topologia == obl.HELISA and hypot(wysokosc, srednica) > 1.35 * stol:
-        return [f"Płyty krzyżaka mają {wysokosc:.0f} mm i nie zmieszczą się nawet po przekątnej stołu {stol:.0f} mm."]
+        return [T("Płyty krzyżaka mają {0:.0f} mm i nie zmieszczą się nawet po przekątnej stołu {1:.0f} mm.").format(wysokosc, stol)]
     if p.topologia == obl.SPIRALA and srednica + 24 > stol:
-        return [f"Tarcza ma ok. {srednica + 24:.0f} mm średnicy i nie zmieści się na stole {stol:.0f} mm."]
+        return [T("Tarcza ma ok. {0:.0f} mm średnicy i nie zmieści się na stole {1:.0f} mm.").format(srednica + 24, stol)]
     return []
 
 
@@ -312,9 +310,9 @@ def _ostrzezenia_druku(p, stol):
     for promien, z_gory in zip(uklad.promien_zewnetrzny, uklad.z_gory):
         srednica, wysokosc = 2 * promien + 4, z_gory + 4
         if srednica > stol:
-            lista.append(f"Forma Ø {srednica:.0f} mm nie zmieści się na stole {stol:.0f} mm.")
+            lista.append(T("Forma Ø {0:.0f} mm nie zmieści się na stole {1:.0f} mm.").format(srednica, stol))
         elif wysokosc / p.segmenty > stol:
-            lista.append(f"Forma ma {wysokosc:.0f} mm wysokości. Podziel ją na {int(wysokosc / stol) + 1} segmenty.")
+            lista.append(T("Forma ma {0:.0f} mm wysokości. Podziel ją na {1} segmenty.").format(wysokosc, int(wysokosc / stol) + 1))
     return list(uklad.uwagi) + lista
 
 
@@ -334,12 +332,12 @@ def zapisz_csv(plik, wyniki):
 
 
 def _z_przecinkiem(x):
-    return f"{x:.4f}".replace(".", ",")
+    return f"{x:.4f}".replace(".", znak())
 
 
 def zapisz_json(plik, p, m, wyniki):
-    dane = {"program": PODPIS, "zrodlo": "symulacja drutu w powietrzu, nie pomiar",
-            "konwencja": "czas exp(+jwt), polaryzacja IEEE, zysk względem mocy wejściowej",
+    dane = {"program": PODPIS, "zrodlo": T("symulacja drutu w powietrzu, nie pomiar"),
+            "konwencja": T("czas exp(+jwt), polaryzacja IEEE, zysk względem mocy wejściowej"),
             "antena": asdict(p), "mechanika": asdict(m), "modele": [asdict(x) for x in rejestr.uzyte(p, m)],
             "wyniki": [_do_json(w) for w in wyniki]}
     with open(plik, "w", encoding="utf-8") as f:
@@ -380,42 +378,40 @@ def zapisz_touchstone(podstawa, wynik):
 def instrukcja(p, m, wyniki, czesci, rysunki=()):
     """Instrukcja montażu w Markdown. `czesci`: [(nazwa, objętość w cm³)], `rysunki`: nazwy plików SVG."""
     skretnosc = "RHCP" if p.prawoskretna else "LHCP"
-    naglowek = [f"# {obl.NAZWY_ANTEN[p.topologia]}, instrukcja montażu ({skretnosc})", "", f"{PODPIS}. "
-                "Wyniki pochodzą z symulacji samego drutu w powietrzu, nie z pomiaru.", ""]
-    wiersze = sekcja_zlozenia(rysunki) + sekcja_drutow(druty.wykaz(p), rysunki, p.znaki and p.topologia == obl.KLASYCZNA and not p.na_rurze) + ["", "Wymiary walca w osi drutu:", ""]
+    naglowek = [T("# {0}, instrukcja montażu ({1})").format(obl.NAZWY_ANTEN[p.topologia], skretnosc), "", T("{0}. Wyniki pochodzą z symulacji samego drutu w powietrzu, nie z pomiaru.").format(PODPIS), ""]
+    wiersze = sekcja_zlozenia(rysunki) + sekcja_drutow(druty.wykaz(p), rysunki, p.znaki and p.topologia == obl.KLASYCZNA and not p.na_rurze) + ["", T("Wymiary walca w osi drutu:"), ""]
     for i, b in enumerate(p.pasma):
         srednica, wysokosc = (x * b.skala for x in _gabaryty(p, i))
-        wiersze.append(f"- {opis_okien(b)}: średnica {srednica:.1f} mm, wysokość {wysokosc:.1f} mm")
-    wiersze += ["", "## Części do wydrukowania", "", "| Część | Objętość |", "|---|---|"]
+        wiersze.append(T("- {0}: średnica {1:.1f} mm, wysokość {2:.1f} mm").format(opis_okien(b), srednica, wysokosc))
+    wiersze += ["", T("## Części do wydrukowania"), "", T("| Część | Objętość |"), "|---|---|"]
     wiersze += [f"| {nazwa} | {cm3:.1f} cm³ |" for nazwa, cm3 in czesci]
-    wiersze += [f"| **Razem** (pełne wypełnienie) | **{sum(c for _, c in czesci):.0f} cm³** |", "", "## Zasilanie", ""]
+    wiersze += [T("| **Razem** (pełne wypełnienie) | **{0:.0f} cm³** |").format(sum(c for _, c in czesci)), "", T("## Zasilanie"), ""]
     gotowy, brak = druty.polozenie_wejsc(p)
     if "schemat.svg" in rysunki:
-        wiersze += ["![Schemat połączeń](schemat.svg)", ""]
+        wiersze += [T("![Schemat połączeń](schemat.svg)"), ""]
     for zdanie in _zasilanie(p):
         wiersze += [zdanie, ""]
-    wiersze += [f"**Gotowość elektryczna: {'tak' if gotowy else 'nie'}.** {brak}".rstrip()] + ["", "## Kolejność", ""] + _kolejnosc(p, m)
-    wiersze += ["", "## Wyniki symulacji", ""]
+    wiersze += [T("**Gotowość elektryczna: {0}.** {1}").format(T('tak') if gotowy else T('nie'), brak).rstrip()] + ["", T("## Kolejność"), ""] + _kolejnosc(p, m)
+    wiersze += ["", T("## Wyniki symulacji"), ""]
     for i, wynik in enumerate(wyniki):
-        wiersze += [f"### {opis_okien(p.pasma[i])}", "", "| Kryterium | Cel | Wynik | Ocena |", "|---|---|---|---|"]
+        wiersze += [f"### {opis_okien(p.pasma[i])}", "", T("| Kryterium | Cel | Wynik | Ocena |"), "|---|---|---|---|"]
         wiersze += [f"| {k.nazwa} | {k.wymaganie or '-'} | {k.wynik or '-'} | {k.status or '-'} |" for k in wynik.kryteria]
-        wiersze += ["", f"Wszystkie cele naraz: {opis_przedzialow(wynik)}. Skan od {wynik.skan[0][0]:.0f} do "
-                    f"{wynik.skan[-1][0]:.0f} MHz, {len(wynik.skan)} próbek.", ""]
+        wiersze += ["", T("Wszystkie cele naraz: {0}. Skan od {1:.0f} do {2:.0f} MHz, {3} próbek.").format(opis_przedzialow(wynik), wynik.skan[0][0], wynik.skan[-1][0], len(wynik.skan)), ""]
     if jest_gnss(p):
         for i in range(len(p.pasma)):
             wiersze += _sekcja_gnss(p, i)
         wiersze += _sekcja_diagnostyki(p)
     # Tabela modeli zawiera numery równań i rozdziałów, a w nich kropka musi zostać.
-    modele = ["## Użyte modele", "", "| Model | Źródło | Zakres | Dowód |", "|---|---|---|---|"]
+    modele = [T("## Użyte modele"), "", T("| Model | Źródło | Zakres | Dowód |"), "|---|---|---|---|"]
     modele += [f"| {x.nazwa} | {x.zrodlo}, {x.miejsce} | {x.zakres} | {x.dowod} |" for x in rejestr.uzyte(p, m)]
     return "\n".join(naglowek + [po_polsku(w) for w in wiersze] + modele) + "\n"
 
 
 def sekcja_zlozenia(rysunki):
     """Rysunek złożeniowy i miejsce gniazda na początku instrukcji."""
-    opisy = {"zlozenie.svg": "Rysunek złożeniowy", "zlacze.svg": "Miejsce złącza"}
+    opisy = {"zlozenie.svg": T("Rysunek złożeniowy"), "zlacze.svg": T("Miejsce złącza")}
     wiersze = [w for nazwa, opis in opisy.items() if nazwa in rysunki for w in (f"![{opis}]({nazwa})", "")]
-    return ["## Złożenie", "", *wiersze] if wiersze else []
+    return [T("## Złożenie"), "", *wiersze] if wiersze else []
 
 
 def sekcja_drutow(lista, rysunki=(), znaki=False):
@@ -423,7 +419,7 @@ def sekcja_drutow(lista, rysunki=(), znaki=False):
     grupy = {}
     for d in lista:
         grupy.setdefault((d.nazwa, d.pasmo, round(d.ciecie, 2)), []).append(d)
-    wiersze = ["## Druty", "", "| Znak | Element | Szt. | Drut Ø | W osi | Zapas | Uciąć | Gięcia |", "|---|---|---|---|---|---|---|---|"]
+    wiersze = [T("## Druty"), "", T("| Znak | Element | Szt. | Drut Ø | W osi | Zapas | Uciąć | Gięcia |"), "|---|---|---|---|---|---|---|---|"]
     jedno_pasmo = len({d.pasmo for d in lista}) == 1
     for (nazwa, pasmo, ciecie), g in grupy.items():
         d = g[0]
@@ -431,17 +427,16 @@ def sekcja_drutow(lista, rysunki=(), znaki=False):
         wiersze.append(f"| {', '.join(x.znak for x in g)} | {nazwa}{'' if jedno_pasmo else ', ' + pasmo} | {len(g)} | {d.srednica:.2f} mm | {d.dlugosc:.1f} mm "
                        f"| {d.zapasy[0]:g} + {d.zapasy[1]:g} mm | **{ciecie:.1f} mm** | {giecia} |")
     metry, gramy = druty.masa_miedzi(lista)
-    wiersze += ["", "Gięcia: odległość od początku uciętego drutu, w mm.", "", f"Razem {metry:.2f} m drutu, ok. {gramy:.0f} g miedzi. Tolerancja długości: ±{1000 * druty.TOLERANCJA:.0f} promile, czyli "
-                f"±{druty.TOLERANCJA * max(d.dlugosc for d in lista):.1f} mm na najdłuższym drucie.",
-                "Długość w osi jest też długością elektryczną modelu: drut w powietrzu nie ma współczynnika skrócenia, a wpływ plastiku "
-                "ujmuje dopiero skala z pomiaru. Zapas jest na lutowanie; po zlutowaniu nie może wydłużać anteny.", ""]
+    wiersze += ["", T("Gięcia: odległość od początku uciętego drutu, w mm."), "", T("Razem {0:.2f} m drutu, ok. {1:.0f} g miedzi. Tolerancja długości: ±{2:.0f} promile, czyli ±{3:.1f} mm na najdłuższym drucie.").format(metry, gramy, 1000 * druty.TOLERANCJA, druty.TOLERANCJA * max(d.dlugosc for d in lista)),
+                T("Długość w osi jest też długością elektryczną modelu: drut w powietrzu nie ma współczynnika skrócenia, a wpływ plastiku "
+                "ujmuje dopiero skala z pomiaru. Zapas jest na lutowanie; po zlutowaniu nie może wydłużać anteny."), ""]
     if znaki:
-        wiersze += ["Nacięcia na górnym brzegu walca: jedno przy A1, dwa przy B1, trzy przy A2, cztery przy B2.", ""]
-    wiersze += ["| Znak | Odcinki od początku | Początek | Koniec |", "|---|---|---|---|"]
+        wiersze += [T("Nacięcia na górnym brzegu walca: jedno przy A1, dwa przy B1, trzy przy A2, cztery przy B2."), ""]
+    wiersze += [T("| Znak | Odcinki od początku | Początek | Koniec |"), "|---|---|---|---|"]
     for g in grupy.values():
         for d in g:
-            odcinki = "; ".join(f"{o.rodzaj} {o.dlugosc:.1f}" + (f" ({o.opis})" if o.opis and len(d.odcinki) < 8 else "") for o in d.odcinki if o.dlugosc)
-            wiersze.append(f"| {d.znak} | {odcinki if d is g[0] else 'jak ' + g[0].znak} | {d.poczatek} | {d.koniec} |")
+            odcinki = "; ".join(f"{T(o.rodzaj)} {o.dlugosc:.1f}" + (f" ({o.opis})" if o.opis and len(d.odcinki) < 8 else "") for o in d.odcinki if o.dlugosc)
+            wiersze.append(f"| {d.znak} | {odcinki if d is g[0] else T('jak ') + g[0].znak} | {d.poczatek} | {d.koniec} |")
     for nazwa in rysunki:
         if nazwa.startswith(("widoki", "rozwiniecie")):
             wiersze += ["", f"![{nazwa.split('.')[0]}]({nazwa})"]
@@ -450,12 +445,12 @@ def sekcja_drutow(lista, rysunki=(), znaki=False):
 
 def _sekcja_gnss(p, i):
     b = p.pasma[i]
-    wiersze = [f"### Wszystkie pasma GNSS na wyjściu {opis_okien(b)}", "",
-               "Zysk realizowany w dBic, drut w powietrzu, średnia po azymucie. Pasma spoza projektu pokazują, czego od tej anteny nie oczekiwać.", "",
-               "| Sygnał | MHz | SWR | Zenit | 30° | 10° | AR w zenicie |", "|---|---|---|---|---|---|---|"]
+    wiersze = [T("### Wszystkie pasma GNSS na wyjściu {0}").format(opis_okien(b)), "",
+               T("Zysk realizowany w dBic, drut w powietrzu, średnia po azymucie. Pasma spoza projektu pokazują, czego od tej anteny nie oczekiwać."), "",
+               T("| Sygnał | MHz | SWR | Zenit | 30° | 10° | AR w zenicie |"), "|---|---|---|---|---|---|---|"]
     for nazwa, f, swr, zyski, ar in tabela_gnss(p, i):
         if swr is None:
-            wiersze.append(f"| {nazwa} | {f:.2f} | poza modelem | | | | |")
+            wiersze.append(T("| {0} | {1:.2f} | poza modelem | | | | |").format(nazwa, f))
             continue
         wiersze.append(f"| {nazwa} | {f:.2f} | {min(swr, 99):.1f} | " + " | ".join(f"{round(zyski[e], 1) + 0.0:.1f}" for e in ELEWACJE_GNSS)
                        + f" | {min(ar, 40):.1f} dB |")
@@ -463,80 +458,76 @@ def _sekcja_gnss(p, i):
 
 
 def _sekcja_diagnostyki(p):
-    return ["## Gdy jedno pasmo odbiera słabiej", "",
-            "Najpierw porównaj tabelę wyżej: jeśli model daje w tym paśmie dużo mniejszy zysk, antena działa zgodnie z projektem i potrzebny "
-            "jest inny projekt, a nie strojenie. Jeśli model daje w obu pasmach podobnie, sprawdzaj po kolei:", "",
-            "1. Które druty połączono z żyłą i ekranem. Odwrócona jedna pętla kieruje wiązkę w dół.",
-            "2. Długości drutów po ugięciu i skalę wydruku; plastik obniża rezonans.",
-            "3. Tor za anteną: kabel, filtr, wzmacniacz i zasilanie anteny aktywnej mogą przenosić tylko jedno pasmo.",
-            "4. Odbiornik: czy L5 jest włączone i ile satelitów nad horyzontem w ogóle je nadaje.", "",
-            "Porównanie A/B dwóch anten: ten sam odbiornik, kabel, miejsce, wysokość i kierunek; zamieniaj anteny co 10 minut, co najmniej trzy razy. "
+    return [T("## Gdy jedno pasmo odbiera słabiej"), "",
+            T("Najpierw porównaj tabelę wyżej: jeśli model daje w tym paśmie dużo mniejszy zysk, antena działa zgodnie z projektem i potrzebny "
+            "jest inny projekt, a nie strojenie. Jeśli model daje w obu pasmach podobnie, sprawdzaj po kolei:"), "",
+            T("1. Które druty połączono z żyłą i ekranem. Odwrócona jedna pętla kieruje wiązkę w dół."),
+            T("2. Długości drutów po ugięciu i skalę wydruku; plastik obniża rezonans."),
+            T("3. Tor za anteną: kabel, filtr, wzmacniacz i zasilanie anteny aktywnej mogą przenosić tylko jedno pasmo."),
+            T("4. Odbiornik: czy L5 jest włączone i ile satelitów nad horyzontem w ogóle je nadaje."), "",
+            T("Porównanie A/B dwóch anten: ten sam odbiornik, kabel, miejsce, wysokość i kierunek; zamieniaj anteny co 10 minut, co najmniej trzy razy. "
             "Zapisuj C/N0 osobno dla każdego satelity i pasma, elewację, stan FIX albo FLOAT i czas do FIX. Porównuj tylko te same satelity "
-            "przy podobnej elewacji.", ""]
+            "przy podobnej elewacji."), ""]
 
 
 def _zasilanie(p):
-    zgodnie, przeciwnie = "zgodnie z zegarem", "przeciwnie do zegara"
+    zgodnie, przeciwnie = T("zgodnie z zegarem"), T("przeciwnie do zegara")
     if not p.prawoskretna:
         zgodnie, przeciwnie = przeciwnie, zgodnie
     if p.topologia == obl.HELISA:
         fazy = "" if p.krzywa.ramiona == 1 else (
-            f" Ramiona zasil równą mocą, każde następne {przeciwnie} (patrząc z góry) opóźnione o {360 // p.krzywa.ramiona}°.")
-        return ["Żyła kabla idzie do początku drutu przez otwór w reflektorze, ekran do reflektora." + fazy,
-                f"{druty.polozenie_wejsc(p)[1]} Koniec drutu zostaje otwarty."]
+            T(" Ramiona zasil równą mocą, każde następne {0} (patrząc z góry) opóźnione o {1}°.").format(przeciwnie, 360 // p.krzywa.ramiona))
+        return [T("Żyła kabla idzie do początku drutu przez otwór w reflektorze, ekran do reflektora.") + fazy,
+                T("{0} Koniec drutu zostaje otwarty.").format(druty.polozenie_wejsc(p)[1])]
     if p.topologia == obl.SPIRALA:
-        wejscia = "Dwa ramiona zasil przeciwsobnie przez symetryzator w środku." if p.krzywa.ramiona == 2 else (
-            f"Przeciwległe ramiona to jedna para z własnym symetryzatorem. Parę przesuniętą o 90° {przeciwnie} "
-            "(patrząc z góry) opóźnij o 90°.")
-        return [wejscia, f"Impedancja różnicowa projektowa: {p.opor:.0f} Ω. Końce zewnętrzne zostają otwarte."]
+        wejscia = T("Dwa ramiona zasil przeciwsobnie przez symetryzator w środku.") if p.krzywa.ramiona == 2 else (
+            T("Przeciwległe ramiona to jedna para z własnym symetryzatorem. Parę przesuniętą o 90° {0} (patrząc z góry) opóźnij o 90°.").format(przeciwnie))
+        return [wejscia, T("Impedancja różnicowa projektowa: {0:.0f} Ω. Końce zewnętrzne zostają otwarte.").format(p.opor)]
     if p.keen:
-        return [f"Cztery górne ramiona zasil kolejno fazami 0°, 90°, 180° i 270° opóźnienia, idąc {przeciwnie} "
-                "(patrząc z góry). W praktyce: przeciwległe ramiona to jedna para z własnym symetryzatorem, "
-                "a obie pary łączy przesuwnik (hybryda) 90°.",
-                "Dolne końce drutów zostają otwarte i odizolowane. Nie łącz ich ze sobą."]
-    return ["Każda antena ma jeden kabel, zasilanie u góry.",
-            f"Żyła: ramię dużej pętli i ramię małej leżące 90° dalej {zgodnie} (patrząc z góry). "
-            "Ekran: dwa pozostałe ramiona.",
-            "Na dole połącz w osi oba końce tej samej pętli. Duża pętla to ta z niższym dolnym otworem.",
-            "Odwrotne połączenie skieruje wiązkę w dół."]
+        return [T("Cztery górne ramiona zasil kolejno fazami 0°, 90°, 180° i 270° opóźnienia, idąc {0} (patrząc z góry). W praktyce: przeciwległe ramiona to jedna para z własnym symetryzatorem, a obie pary łączy przesuwnik (hybryda) 90°.").format(przeciwnie),
+                T("Dolne końce drutów zostają otwarte i odizolowane. Nie łącz ich ze sobą.")]
+    return [T("Każda antena ma jeden kabel, zasilanie u góry."),
+            T("Żyła: ramię dużej pętli i ramię małej leżące 90° dalej {0} (patrząc z góry). Ekran: dwa pozostałe ramiona.").format(zgodnie),
+            T("Na dole połącz w osi oba końce tej samej pętli. Duża pętla to ta z niższym dolnym otworem."),
+            T("Odwrotne połączenie skieruje wiązkę w dół.")]
 
 
 def _kolejnosc(p, m):
     kroki = _kroki_qfh(p) if p.qfh else _kroki_krzywej(p)
-    kroki.append("Zmierz SWR przed założeniem osłony i po nim; osłona, maszt i śruby też przesuwają rezonans.")
+    kroki.append(T("Zmierz SWR przed założeniem osłony i po nim; osłona, maszt i śruby też przesuwają rezonans."))
     if m.komora and m.gniazdo_sma:
-        kroki.append("Przykręć gniazdo od zewnątrz do puszki i przylutuj do niego kabel anteny: żyłę do styku, ekran do kołnierza albo oczka pod nakrętką.")
+        kroki.append(T("Przykręć gniazdo od zewnątrz do puszki i przylutuj do niego kabel anteny: żyłę do styku, ekran do kołnierza albo oczka pod nakrętką."))
     if m.komora:
-        plytka = "Płytkę przykręć na słupkach w komorze, a potem p" if m.slupki else "P"
-        kroki.append(f"{plytka}odstawę przykręć do puszki czterema wkrętami M3.")
+        if m.slupki:
+            kroki.append(T("Płytkę przykręć na słupkach w komorze."))
+        kroki.append(T("Podstawę przykręć do puszki czterema wkrętami M3."))
     if m.oslona and p.qfh:
-        kroki.append("Osłonę nasuń na talerz i zabezpiecz trzema wkrętami M3. Szczelność sprawdź sam; "
-                     "projekt nie gwarantuje klasy IP.")
+        kroki.append(T("Osłonę nasuń na talerz i zabezpiecz trzema wkrętami M3. Szczelność sprawdź sam; "
+                     "projekt nie gwarantuje klasy IP."))
     return [f"{n}. {krok}" for n, krok in enumerate(kroki, 1)]
 
 
 def _kroki_qfh(p):
-    kroki = ["Wsuń prosty koniec drutu dolnym otworem do osi i zagnij ciasno na krawędzi otworu." if not p.keen
-             else "Ułóż drut w rowku; dolny koniec kończy się na wysokości podanej w tabeli.",
-             "Ułóż drut w rowku, a górne ramię wciśnij w otwarte wycięcie."]
+    kroki = [T("Wsuń prosty koniec drutu dolnym otworem do osi i zagnij ciasno na krawędzi otworu.") if not p.keen
+             else T("Ułóż drut w rowku; dolny koniec kończy się na wysokości podanej w tabeli."),
+             T("Ułóż drut w rowku, a górne ramię wciśnij w otwarte wycięcie.")]
     if p.segmenty > 1:
-        kroki.insert(0, "Sklej segmenty; klin w złączu ustala kąt.")
+        kroki.insert(0, T("Sklej segmenty; klin w złączu ustala kąt."))
     if zagniezdzone(p):
-        kroki.append("Najpierw druty anteny wewnętrznej, potem zewnętrznej." if p.na_rurze else
-                     "Najpierw gotowa antena wewnętrzna z kablem, potem wsuń ją w zewnętrzny walec. "
-                     "Dolne druty zewnętrznej przechodzą przez oba walce i ustalają ich położenie.")
+        kroki.append(T("Najpierw druty anteny wewnętrznej, potem zewnętrznej.") if p.na_rurze else
+                     T("Najpierw gotowa antena wewnętrzna z kablem, potem wsuń ją w zewnętrzny walec. "
+                     "Dolne druty zewnętrznej przechodzą przez oba walce i ustalają ich położenie."))
     return kroki
 
 
 def _kroki_krzywej(p):
     reflektor = 0.75 * obl.dlugosc_fali(p.pasma[0].dol)
-    blacha = (f"Wytnij reflektor z blachy, średnica co najmniej {reflektor:.0f} mm (ok. 0,75 najdłuższej fali). "
-              "To zasada praktyczna: model liczy reflektor nieskończony.")
+    blacha = (T("Wytnij reflektor z blachy, średnica co najmniej {0:.0f} mm (ok. 0,75 najdłuższej fali). To zasada praktyczna: model liczy reflektor nieskończony.").format(reflektor))
     if p.topologia == obl.HELISA:
-        return [blacha, "Złóż dwie płyty na krzyż i wsuń je w stopę. Stopę przykręć przez reflektor do podstawy.",
-                "Nawiń drut na wałku o średnicy trochę mniejszej od podanej i wkręć go w wycięcia płyt od góry."]
-    kroki = ["Wciśnij druty w rowki tarczy, zaczynając od środka, i przełóż początki przez otwory przy osi."]
-    return kroki + ([blacha, "Tarczę przykręć na słupkach do reflektora."] if p.krzywa.reflektor else [])
+        return [blacha, T("Złóż dwie płyty na krzyż i wsuń je w stopę. Stopę przykręć przez reflektor do podstawy."),
+                T("Nawiń drut na wałku o średnicy trochę mniejszej od podanej i wkręć go w wycięcia płyt od góry.")]
+    kroki = [T("Wciśnij druty w rowki tarczy, zaczynając od środka, i przełóż początki przez otwory przy osi.")]
+    return kroki + ([blacha, T("Tarczę przykręć na słupkach do reflektora.")] if p.krzywa.reflektor else [])
 
 
 # --- Pomiar z analizatora ------------------------------------------------
@@ -555,11 +546,10 @@ def wczytaj_s1p(plik):
                 fr, a, b = (float(x) for x in wiersz.split()[:3])
                 modul = {"RI": (a * a + b * b) ** 0.5, "DB": 10 ** (a / 20), "MA": a}[uklad]
                 if modul >= 1:
-                    raise ValueError(f"|S11| = {modul:.3f} przy {fr * mnoznik:.0f} MHz. Antena bierna tyle nie odbija: "
-                                     "powtórz kalibrację w płaszczyźnie wejścia anteny.")
+                    raise ValueError(T("|S11| = {0:.3f} przy {1:.0f} MHz. Antena bierna tyle nie odbija: powtórz kalibrację w płaszczyźnie wejścia anteny.").format(modul, fr * mnoznik))
                 punkty.append((fr * mnoznik, (1 + modul) / (1 - modul)))
     if len(punkty) < 3:
-        raise ValueError("Plik nie zawiera pomiaru S11.")
+        raise ValueError(T("Plik nie zawiera pomiaru S11."))
     return punkty
 
 
@@ -583,5 +573,5 @@ def przesuniecie(pomiar, skan, pasmo):
     mnozniki = np.arange(0.8, 1.2, 0.002)
     bledy = [niezgodnosc(k) for k in mnozniki]
     if min(bledy) >= 1e9:
-        raise ValueError("Pomiar obejmuje za wąski zakres. Zmierz całe pasmo z zapasem 15% z każdej strony.")
+        raise ValueError(T("Pomiar obejmuje za wąski zakres. Zmierz całe pasmo z zapasem 15% z każdej strony."))
     return float(mnozniki[int(np.argmin(bledy))])

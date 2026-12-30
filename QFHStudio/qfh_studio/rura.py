@@ -3,6 +3,7 @@
 Rura stoi na z = 0, oś z biegnie w górę. Oba końce są jednakowe, więc głowice z antenami można zamieniać.
 Moduł ESP siedzi po stronie +y, odbiornik GNSS po stronie -y; po tej samej stronie co odbiornik są dławik i siodło masztu.
 """
+from qfh_studio.jezyk import T
 
 import json
 from dataclasses import asdict, dataclass, fields, replace
@@ -73,20 +74,20 @@ def koniec_z_json(tekst):
     try:
         dane = json.loads(tekst)
         if dane["format"] != FORMAT or dane["wersja"].split(".")[0] != WERSJA.split(".")[0] or dane["jednostki"] != "mm":
-            raise ValueError("inny format, wersja albo jednostki")
+            raise ValueError(T("inny format, wersja albo jednostki"))
         k = Koniec(**{nazwa: float(x) for nazwa, x in dane["koniec"].items()})
     except (ValueError, KeyError, TypeError, AttributeError) as blad:
-        raise ValueError(f"Definicja końca rury jest uszkodzona: {blad}") from None
+        raise ValueError(T("Definicja końca rury jest uszkodzona: {0}").format(blad)) from None
     return sprawdz_koniec(k)
 
 
 def sprawdz_koniec(k):
     if not all(isfinite(x) and x > 0 for x in asdict(k).values()):
-        raise ValueError("Wymiary końca rury muszą być dodatnie.")
+        raise ValueError(T("Wymiary końca rury muszą być dodatnie."))
     if not 20 <= k.promien_wewn <= 80 or not 2 <= k.scianka <= 8:
-        raise ValueError("Promień wnętrza rury: 20-80 mm, ścianka: 2-8 mm.")
+        raise ValueError(T("Promień wnętrza rury: 20-80 mm, ścianka: 2-8 mm."))
     if not k.pilot < 3.0 < k.przelot < k.leb or k.plyta < k.pod_lbem + 2:
-        raise ValueError("Pilot musi być mniejszy od 3 mm, przelot większy, a płyta grubsza o 2 mm od plastiku pod łbem.")
+        raise ValueError(T("Pilot musi być mniejszy od 3 mm, przelot większy, a płyta grubsza o 2 mm od plastiku pod łbem."))
     return k
 
 
@@ -95,15 +96,19 @@ def sprawdz_koniec(k):
 
 @dataclass(frozen=True)
 class PlytkaEsp:
-    """NodeMCU-32 z ESP32-WROOM-32UE. Pod płytką są goldpiny z przylutowanymi przewodami."""
-    dlugosc: float = 49.0
-    szerokosc: float = 25.5
+    """NodeMCU-32 z ESP32-WROOM-32UE. Pod płytką są goldpiny z przylutowanymi przewodami.
+
+    Wymiary laminatu zmierzone suwmiarką na płytce ze stacji, a nie z opisu sprzedawcy.
+    """
+    dlugosc: float = 48.3
+    szerokosc: float = 25.6
     laminat: float = 1.6
     nad_laminatem: float = 3.4
     pod_plytka: float = 15.5
     wtyk_ipex: float = 2.0
     os_ipex: float = 6.9
     usb: float = 1.1
+    luz_zatrzasku: float = 0.2      # na stronę, w obu kierunkach
 
 
 @dataclass(frozen=True)
@@ -188,25 +193,25 @@ def sprawdz(r):
     for pole in fields(r):
         x = getattr(r, pole.name)
         if isinstance(x, (int, float)) and not (isfinite(x) and 0 <= x <= 500):
-            raise ValueError(f"Wymiar „{pole.name.replace('_', ' ')}” musi mieścić się w 0-500 mm.")
+            raise ValueError(T("Wymiar „{0}” musi mieścić się w 0-500 mm.").format(pole.name.replace('_', ' ')))
     if r.dlawik not in DLAWIKI:
-        raise ValueError(f"Nieznany dławik. Do wyboru: {', '.join(DLAWIKI)}.")
+        raise ValueError(T("Nieznany dławik. Do wyboru: {0}.").format(', '.join(DLAWIKI)))
     sprawdz_koniec(r.koniec)
     uwagi = []
     zapas = r.promien_wewn - najdalej_od_osi(r)
     if zapas < 0.5:
-        raise ValueError(f"Płytki z przewodami nie mieszczą się w rurze. Promień wnętrza musi mieć co najmniej {najdalej_od_osi(r) + 0.5:.1f} mm.")
+        raise ValueError(T("Płytki z przewodami nie mieszczą się w rurze. Promień wnętrza musi mieć co najmniej {0:.1f} mm.").format(najdalej_od_osi(r) + 0.5))
     if r.dlugosc < potrzebna_dlugosc(r):
         r = replace(r, dlugosc=round(potrzebna_dlugosc(r) + 0.5))
-        uwagi.append(f"Rura wydłużona do {r.dlugosc:.0f} mm, żeby zmieścił się wtyk SMA z łukiem przewodu.")
+        uwagi.append(T("Rura wydłużona do {0:.0f} mm, żeby zmieścił się wtyk SMA z łukiem przewodu.").format(r.dlugosc))
     promien_gniazda = DLAWIKI[r.dlawik][0] / 2 + 4.0
     if r.wysokosc_dlawika < promien_gniazda or r.wysokosc_dlawika > r.dol_plytek - 6:
-        raise ValueError(f"Dławik musi być na wysokości od {promien_gniazda:.0f} do {r.dol_plytek - 6:.0f} mm, pod płytkami.")
+        raise ValueError(T("Dławik musi być na wysokości od {0:.0f} do {1:.0f} mm, pod płytkami.").format(promien_gniazda, r.dol_plytek - 6))
     if r.siodlo:
         dol, gora = r.wysokosc_dlawika + promien_gniazda + 32, r.dlugosc - r.wysokosc_konca - 24
         if gora < dol:
-            raise ValueError("Między dławikiem a górnym końcem brakuje miejsca na siodło. Wydłuż rurę.")
+            raise ValueError(T("Między dławikiem a górnym końcem brakuje miejsca na siodło. Wydłuż rurę."))
         if not dol <= r.wysokosc_siodla <= gora:
             r = replace(r, wysokosc_siodla=round(min(max(r.wysokosc_siodla, dol), gora), 1))
-            uwagi.append(f"Siodło przesunięte na wysokość {r.wysokosc_siodla:.0f} mm.")
+            uwagi.append(T("Siodło przesunięte na wysokość {0:.0f} mm.").format(r.wysokosc_siodla))
     return r, tuple(uwagi)

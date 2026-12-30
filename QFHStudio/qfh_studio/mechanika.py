@@ -2,6 +2,7 @@
 
 Moduł nie wie nic o falach: dostaje promień przyłącza, promień drutów i wysokość.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass, replace
 from math import acos, atan2, cos, degrees, hypot, pi, radians, sin
@@ -131,12 +132,11 @@ def normalizuj(m, o):
     if m.komora and m.gniazdo_sma and m.komora_wysokosc < _wysokosc_na_gniazdo(m):
         m = replace(m, komora_wysokosc=_wysokosc_na_gniazdo(m))
         if m.slupki:
-            uwagi.append(f"Komora podwyższona do {m.komora_wysokosc:.0f} mm, żeby zmieściło się gniazdo.")
+            uwagi.append(T("Komora podwyższona do {0:.0f} mm, żeby zmieściło się gniazdo.").format(m.komora_wysokosc))
     if m.mocowanie == GWINT_ZEWNETRZNY:
         scianka = gwinty.minimalna_scianka(wybrany_gwint(m), m.luz_gwintu, 2 * o.kanal)
         if scianka < 1.5:
-            uwagi.append(f"W gwincie {wybrany_gwint(m).nazwa} zostaje tylko {max(scianka, 0):.1f} mm ścianki "
-                         "przy kanale kabla. Wybierz większy gwint albo cieńszy kabel.")
+            uwagi.append(T("W gwincie {0} zostaje tylko {1:.1f} mm ścianki przy kanale kabla. Wybierz większy gwint albo cieńszy kabel.").format(wybrany_gwint(m).nazwa, max(scianka, 0)))
     if m.mocowanie in (DWIE_SRUBY, CZTERY_SRUBY):
         m = _dopasuj_plyte(m, o, uwagi)
     if m.mocowanie == ZLACZE:
@@ -149,15 +149,14 @@ def normalizuj(m, o):
 def _dopasuj_do_rury(m, o, uwagi):
     k = rury.koniec_z_json(m.rura)
     if m.komora:
-        uwagi.append("Puszkę z gniazdem i komorę LNA pominięto: elektronika jest w rurze.")
+        uwagi.append(T("Puszkę z gniazdem i komorę LNA pominięto: elektronika jest w rurze."))
         m = replace(m, komora=False)
     if m.odplyw and not m.odwrocona:
-        uwagi.append("Odpływ pominięto: prowadziłby wodę do elektroniki.")
+        uwagi.append(T("Odpływ pominięto: prowadziłby wodę do elektroniki."))
         m = replace(m, odplyw=False)
     najwiekszy = k.promien_srub - k.leb / 2 - 0.5
     if _promien_talerza(m, o) > najwiekszy:
-        raise ValueError(f"Osłona zasłoniłaby wkręty głowicy. Zmniejsz odstęp osłony o co najmniej "
-                         f"{_promien_talerza(m, o) - najwiekszy:.1f} mm albo weź szerszą rurę.")
+        raise ValueError(T("Osłona zasłoniłaby wkręty głowicy. Zmniejsz odstęp osłony o co najmniej {0:.1f} mm albo weź szerszą rurę.").format(_promien_talerza(m, o) - najwiekszy))
     return replace(m, rura=rury.koniec_do_json(k))
 
 
@@ -169,7 +168,7 @@ def _dopasuj_zlacze(m, o, uwagi):
     """Dopisuje do definicji to, co wynika z anteny: średnicę kołnierza i miejsce na wkręty."""
     z = definicja_zlacza(m)
     if z.kabel > z.kanal or o.kanal > z.kanal / 2 + 0.01:
-        uwagi.append(f"Antena prowadzi przewody w kanale {2 * o.kanal:.1f} mm, a złącze ma {z.kanal:g} mm.")
+        uwagi.append(T("Antena prowadzi przewody w kanale {0:.1f} mm, a złącze ma {1:g} mm.").format(2 * o.kanal, z.kanal))
     if z.rodzaj == definicja.OBEJMA:
         return replace(m, zlacze=definicja.do_json(z))
     kolnierz = 2 * (_promien_wkretow_adaptera(z) + definicja.WKRETY[z.wkret][2] / 2 + 1.5)
@@ -177,7 +176,7 @@ def _dopasuj_zlacze(m, o, uwagi):
         rozstaw = definicja.najmniejszy_rozstaw(z, max(promien_dolu(m, o), kolnierz / 2))
         if z.rozstaw < rozstaw:
             z = replace(z, rozstaw=float(round(rozstaw + 0.5)))
-            uwagi.append(f"Rozstaw wkrętów złącza zwiększony do {z.rozstaw:.0f} mm, żeby łby minęły podstawę.")
+            uwagi.append(T("Rozstaw wkrętów złącza zwiększony do {0:.0f} mm, żeby łby minęły podstawę.").format(z.rozstaw))
     elif z.kolnierz < kolnierz:
         z = replace(z, kolnierz=round(kolnierz + 0.05, 1))
     _, ostrzezenia = definicja.uwagi(z)
@@ -194,11 +193,11 @@ def _dopasuj_plyte(m, o, uwagi):
     promien = promien_dolu(m, o) + 1.2 * SRUBY[m.sruba][1]
     najmniejszy = 2 * promien / (1 if m.mocowanie == DWIE_SRUBY else 2 ** 0.5)
     if m.rozstaw < najmniejszy:
-        uwagi.append(f"Rozstaw śrub zwiększony z {m.rozstaw:.0f} do {najmniejszy:.0f} mm, żeby łby minęły podstawę.")
+        uwagi.append(T("Rozstaw śrub zwiększony z {0:.0f} do {1:.0f} mm, żeby łby minęły podstawę.").format(m.rozstaw, najmniejszy))
         m = replace(m, rozstaw=round(najmniejszy + 0.5))
     if m.wylot_boczny and m.grubosc < 2 * o.kanal + 1.5:
         m = replace(m, grubosc=2 * o.kanal + 1.5)
-        uwagi.append(f"Płyta pogrubiona do {m.grubosc:.1f} mm, żeby zmieścił się boczny wylot kabla.")
+        uwagi.append(T("Płyta pogrubiona do {0:.1f} mm, żeby zmieścił się boczny wylot kabla.").format(m.grubosc))
     return m
 
 

@@ -2,6 +2,7 @@
 
 Długości liczone są po osi drutu. Oznaczenia są te same w wykazie, na rysunkach i w schemacie połączeń.
 """
+from qfh_studio.jezyk import T
 
 from dataclasses import dataclass
 from math import atan, atan2, degrees, hypot, pi
@@ -56,7 +57,7 @@ class Drut:
 
 
 def _opis_pasma(b):
-    return " i ".join(f"{od:.0f}-{do:.0f}" for od, do in b.okna) + " MHz"
+    return T(" i ").join(f"{od:.0f}-{do:.0f}" for od, do in b.okna) + " MHz"
 
 
 def wykaz(p, zapas=ZAPAS):
@@ -77,39 +78,39 @@ def _klasyczna(p, b, koncowka, zapas):
     """Cztery połówki pętli. A to duża pętla, B mała; 1 idzie do żyły, 2 do ekranu."""
     petle, g = obl.petle_w_powietrzu(p, b).razy(b.skala), p.promien_giecia
     prosto = petle.promien - g
-    luk = Odcinek(LUK, pi / 2 * g, f"90°, promień {g:g} mm")
+    luk = Odcinek(LUK, pi / 2 * g, T("90°, promień {0:g} mm").format(g))
     druty = []
-    for litera, nazwa, h in (("A", "duża pętla", petle.duza), ("B", "mała pętla", petle.mala)):
+    for litera, nazwa, h in (("A", T("duża pętla"), petle.duza), ("B", T("mała pętla"), petle.mala)):
         spirala = hypot(h, petle.droga_w_poziomie) - 2 * g
         pochylenie = degrees(atan(h / petle.droga_w_poziomie))
-        helisa = Odcinek(HELISA, spirala, f"Ø {2 * petle.promien:.1f} mm w osi, obrót {360 * p.skret:.0f}°, pochylenie {pochylenie:.0f}°")
-        odcinki = (Odcinek(PROSTY, prosto, "górne ramię, do osi"), luk, helisa, luk, Odcinek(PROSTY, prosto, "dolne ramię, do osi"))
-        for n, wezel in ((1, "P1, żyła"), (2, "P2, ekran")):
+        helisa = Odcinek(HELISA, spirala, T("Ø {0:.1f} mm w osi, obrót {1:.0f}°, pochylenie {2:.0f}°").format(2 * petle.promien, 360 * p.skret, pochylenie))
+        odcinki = (Odcinek(PROSTY, prosto, T("górne ramię, do osi")), luk, helisa, luk, Odcinek(PROSTY, prosto, T("dolne ramię, do osi")))
+        for n, wezel in ((1, T("P1, żyła")), (2, T("P2, ekran"))):
             druty.append(Drut(f"{litera}{n}{koncowka}", nazwa, _opis_pasma(b), odcinki, wezel,
-                              f"na dole w osi z {litera}{3 - n}{koncowka}", (zapas, zapas), p.drut))
+                              T("na dole w osi z {0}{1}{2}").format(litera, 3 - n, koncowka), (zapas, zapas), p.drut))
     return druty
 
 
 def _keena(p, b, zapas):
     petle, g = obl.petle_w_powietrzu(p, b).razy(b.skala), p.promien_giecia
-    odcinki = (Odcinek(PROSTY, petle.promien - g, "górne ramię, do osi"), Odcinek(LUK, pi / 2 * g, f"90°, promień {g:g} mm"),
-               Odcinek(HELISA, hypot(petle.duza, petle.droga_w_poziomie) - g, f"Ø {2 * petle.promien:.1f} mm w osi, obrót {360 * p.skret:.0f}°"))
-    return [Drut(f"R{n + 1}", "ramię", _opis_pasma(b), odcinki, f"wejście {90 * n}°", "otwarty, odizolowany", (zapas, 0.0), p.drut)
+    odcinki = (Odcinek(PROSTY, petle.promien - g, T("górne ramię, do osi")), Odcinek(LUK, pi / 2 * g, T("90°, promień {0:g} mm").format(g)),
+               Odcinek(HELISA, hypot(petle.duza, petle.droga_w_poziomie) - g, T("Ø {0:.1f} mm w osi, obrót {1:.0f}°").format(2 * petle.promien, 360 * p.skret)))
+    return [Drut(f"R{n + 1}", T("ramię"), _opis_pasma(b), odcinki, T("wejście {0}°").format(90 * n), T("otwarty, odizolowany"), (zapas, 0.0), p.drut)
             for n in range(4)]
 
 
 def _krzywej(p, b, zapas):
     if p.topologia == obl.HELISA:
         h = krzywe.helisa(p).razy(b.skala)
-        odcinki = (Odcinek(PROSTY, h.trzpien, "od reflektora do pierwszego zwoju"),
-                   Odcinek(HELISA, h.dlugosc - h.trzpien, f"Ø {2 * h.r_dol:.1f} mm w osi, skok {h.skok:.1f} mm, zwojów {h.zwoje:g}"
-                           + (f", góra Ø {2 * h.r_gora:.1f} mm" if h.r_gora != h.r_dol else "")))
+        odcinki = (Odcinek(PROSTY, h.trzpien, T("od reflektora do pierwszego zwoju")),
+                   Odcinek(HELISA, h.dlugosc - h.trzpien, T("Ø {0:.1f} mm w osi, skok {1:.1f} mm, zwojów {2:g}").format(2 * h.r_dol, h.skok, h.zwoje)
+                           + (T(", góra Ø {0:.1f} mm").format(2 * h.r_gora) if h.r_gora != h.r_dol else "")))
         krok = 360 // h.ramiona
-        return [Drut(f"R{n + 1}", "ramię helisy", _opis_pasma(b), odcinki, f"wejście {krok * n}°" if h.ramiona > 1 else "P1, żyła",
+        return [Drut(f"R{n + 1}", T("ramię helisy"), _opis_pasma(b), odcinki, T("wejście {0}°").format(krok * n) if h.ramiona > 1 else T("P1, żyła"),
                      "otwarty", (zapas, 0.0), p.drut) for n in range(h.ramiona)]
     s = krzywe.spirala(p).razy(b.skala)
-    odcinki = (Odcinek(SPIRALA, s.dlugosc, f"od Ø {2 * s.r_wewn:.1f} do Ø {2 * s.r_zewn:.1f} mm, zwojów {s.zwoje:g}"),)
-    return [Drut(f"R{n + 1}", "ramię spirali", _opis_pasma(b), odcinki, f"wejście {360 // s.ramiona * n}°", "otwarty", (zapas, 0.0), p.drut)
+    odcinki = (Odcinek(SPIRALA, s.dlugosc, T("od Ø {0:.1f} do Ø {1:.1f} mm, zwojów {2:g}").format(2 * s.r_wewn, 2 * s.r_zewn, s.zwoje)),)
+    return [Drut(f"R{n + 1}", T("ramię spirali"), _opis_pasma(b), odcinki, T("wejście {0}°").format(360 // s.ramiona * n), T("otwarty"), (zapas, 0.0), p.drut)
             for n in range(s.ramiona)]
 
 
@@ -118,22 +119,22 @@ def wykaz_wifi(a, zapas=ZAPAS):
     if a.topologia == wifi.BIQUAD:
         bok = a.mm(a.bok)
         # Osiem boków z jednego drutu: siedem zagięć, a oba końce spotykają się przy osi.
-        odcinki, giecie = [], Odcinek(LUK, 0.0, "90°, ostro")
+        odcinki, giecie = [], Odcinek(LUK, 0.0, T("90°, ostro"))
         for n in range(8):
-            odcinki += [Odcinek(PROSTY, bok, f"bok {n + 1}")] + ([giecie] if n < 7 else [])
-        return [Drut("A", "pętla biquadu", pasmo, tuple(odcinki), "P1 lub P2 przy osi", "P1 lub P2 przy osi", (zapas, zapas), a.drut)]
+            odcinki += [Odcinek(PROSTY, bok, T("bok {0}").format(n + 1))] + ([giecie] if n < 7 else [])
+        return [Drut("A", T("pętla biquadu"), pasmo, tuple(odcinki), T("P1 lub P2 przy osi"), T("P1 lub P2 przy osi"), (zapas, zapas), a.drut)]
     punkty = [np.array(q) * a.skala for q in wifi.os_promiennika(a)]
     odcinki = []
     for n, (q, r) in enumerate(zip(punkty, punkty[1:])):
-        odcinki += ([Odcinek(LUK, 0.0, "90°, ostro")] if n else []) + [Odcinek(PROSTY, float(np.linalg.norm(r - q)))]
-    lista = [Drut("A", "promiennik", pasmo, tuple(odcinki), "P1, żyła", "otwarty", (zapas, 0.0), a.drut)]
+        odcinki += ([Odcinek(LUK, 0.0, T("90°, ostro"))] if n else []) + [Odcinek(PROSTY, float(np.linalg.norm(r - q)))]
+    lista = [Drut("A", T("promiennik"), pasmo, tuple(odcinki), T("P1, żyła"), T("otwarty"), (zapas, 0.0), a.drut)]
     for znak, nazwa, sztuk, dlugosc in wifi.druty(a)[1:]:
         if znak == "T":
-            lista.append(Drut("T", nazwa, pasmo, (Odcinek(PROSTY, dlugosc, "rurka"),), "P2, ekran, na całym obwodzie", "otwarty",
+            lista.append(Drut("T", nazwa, pasmo, (Odcinek(PROSTY, dlugosc, T("rurka")),), T("P2, ekran, na całym obwodzie"), T("otwarty"),
                               (0.0, 0.0), a.tuleja))
             continue
-        lista += [Drut(f"C{n + 1}", nazwa, pasmo, (Odcinek(PROSTY, dlugosc, f"{a.kat_przeciwwag:g}° w dół"),), "P2, otwór kołnierza",
-                       "otwarty", (zapas, 0.0), a.drut) for n in range(sztuk)]
+        lista += [Drut(f"C{n + 1}", nazwa, pasmo, (Odcinek(PROSTY, dlugosc, T("{0:g}° w dół").format(a.kat_przeciwwag)),), T("P2, otwór kołnierza"),
+                       T("otwarty"), (zapas, 0.0), a.drut) for n in range(sztuk)]
     return lista
 
 
@@ -212,15 +213,15 @@ def polozenie_wejsc(p):
     """Czy schemat połączeń jest kompletny? Zwraca (gotowy, czego brakuje)."""
     if p.topologia == obl.KLASYCZNA:
         if zagniezdzone(p):
-            return True, "Każda antena ma własny kabel. Dwa wyjścia łączy dopiero diplekser L1/L5, którego dodatek nie projektuje."
+            return True, T("Każda antena ma własny kabel. Dwa wyjścia łączy dopiero diplekser L1/L5, którego dodatek nie projektuje.")
         return True, ""
     if p.keen:
-        return False, "Potrzebne są dwa symetryzatory i sprzęgacz 90°. Dodatek ich nie projektuje, więc układ zasilania trzeba dobrać osobno."
+        return False, T("Potrzebne są dwa symetryzatory i sprzęgacz 90°. Dodatek ich nie projektuje, więc układ zasilania trzeba dobrać osobno.")
     if p.topologia == obl.HELISA and p.krzywa.ramiona == 1:
         if abs(p.opor - OPOR_ZA_LINIA_75) < 1:
-            return True, f"Dopasowanie: linia λ/4 z kabla 75 Ω, {dlugosc_linii_75(p):.1f} mm ekranu, zwinięta w puszce pod reflektorem."
-        return False, f"Potrzebny jest transformator z {p.opor:.0f} na 50 Ω. Ustaw impedancję odniesienia {OPOR_ZA_LINIA_75:g} Ω, a wystarczy odcinek kabla 75 Ω."
-    return False, "Potrzebny jest układ fazujący i symetryzator szerokopasmowy. Dodatek ich nie projektuje."
+            return True, T("Dopasowanie: linia λ/4 z kabla 75 Ω, {0:.1f} mm ekranu, zwinięta w puszce pod reflektorem.").format(dlugosc_linii_75(p))
+        return False, T("Potrzebny jest transformator z {0:.0f} na 50 Ω. Ustaw impedancję odniesienia {1:g} Ω, a wystarczy odcinek kabla 75 Ω.").format(p.opor, OPOR_ZA_LINIA_75)
+    return False, T("Potrzebny jest układ fazujący i symetryzator szerokopasmowy. Dodatek ich nie projektuje.")
 
 
 def masa_miedzi(lista):

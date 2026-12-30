@@ -1,4 +1,5 @@
 """Mocowanie, wspólne złącze z obudową i wyposażenie. Te same kontrolki dla anten GNSS i Wi-Fi."""
+from qfh_studio.jezyk import T, znak
 
 import os
 from dataclasses import replace
@@ -10,14 +11,14 @@ from .montaz import definicja, gwinty
 from .raport import po_polsku
 from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, etykieta, guzik
 
-MOCOWANIA = ((mech.BRAK, "Bez podstawy"), (mech.ZLACZE, "Złącze Studio: gwint, kołnierz, bagnet"),
-             (mech.RURA, "Głowica obudowy rurowej"),
-             (mech.GWINT_ZEWNETRZNY, "Prosty gwint zewnętrzny"), (mech.GWINT_WEWNETRZNY, "Prosty gwint wewnętrzny"),
-             (mech.OBEJMA, "Obejma na maszt"), (mech.DWIE_SRUBY, "Płyta na dwie śruby"),
-             (mech.CZTERY_SRUBY, "Płyta na cztery śruby"), (mech.KROCIEC, "Gładki króciec"))
-ZLACZA = ((definicja.GWINT, "Gwint z kanałem w osi"), (definicja.KOLNIERZ_2, "Kołnierz na 2 wkręty"),
-          (definicja.KOLNIERZ_4, "Kołnierz na 4 wkręty"), (definicja.BAGNET, "Bagnet"), (definicja.OBEJMA, "Obejma na rurę"))
-WKRETY = [(w, f"Wkręt {w:g} × 10 mm, pilot {p:g} mm".replace(".", ",")) for w, (p, *_) in definicja.WKRETY.items()]
+MOCOWANIA = ((mech.BRAK, T("Bez podstawy")), (mech.ZLACZE, T("Złącze Studio: gwint, kołnierz, bagnet")),
+             (mech.RURA, T("Głowica obudowy rurowej")),
+             (mech.GWINT_ZEWNETRZNY, T("Prosty gwint zewnętrzny")), (mech.GWINT_WEWNETRZNY, T("Prosty gwint wewnętrzny")),
+             (mech.OBEJMA, T("Obejma na maszt")), (mech.DWIE_SRUBY, T("Płyta na dwie śruby")),
+             (mech.CZTERY_SRUBY, T("Płyta na cztery śruby")), (mech.KROCIEC, T("Gładki króciec")))
+ZLACZA = ((definicja.GWINT, T("Gwint z kanałem w osi")), (definicja.KOLNIERZ_2, T("Kołnierz na 2 wkręty")),
+          (definicja.KOLNIERZ_4, T("Kołnierz na 4 wkręty")), (definicja.BAGNET, T("Bagnet")), (definicja.OBEJMA, T("Obejma na rurę")))
+WKRETY = [(w, T("Wkręt {0:g} × 10 mm, pilot {1:g} mm").format(w, p).replace(".", znak())) for w, (p, *_) in definicja.WKRETY.items()]
 
 
 class PolaZlacza(QtWidgets.QWidget):
@@ -28,27 +29,27 @@ class PolaZlacza(QtWidgets.QWidget):
         super().__init__()
         self.rodzaj = Lista(ZLACZA)
         self.rozmiar = Lista([(n, n) for n in definicja.ROZMIARY])
-        self.rozmiar.setToolTip("G to gwint rurowy walcowy BSPP. Nie pasuje do stożkowego R/BSPT ani do NPT.")
-        self.montaz = Lista(((definicja.NAKRETKA, "Nakrętka od środka, antena się nie obraca"),
-                             (definicja.WKRECANY, "Wkręcany w ściankę obudowy")))
-        self.uszczelka = Lista(((definicja.TPU, "Uszczelka z TPU"), (definicja.ORING, "O-ring"), (definicja.BEZ_USZCZELKI, "Bez uszczelki")))
+        self.rozmiar.setToolTip(T("G to gwint rurowy walcowy BSPP. Nie pasuje do stożkowego R/BSPT ani do NPT."))
+        self.montaz = Lista(((definicja.NAKRETKA, T("Nakrętka od środka, antena się nie obraca")),
+                             (definicja.WKRECANY, T("Wkręcany w ściankę obudowy"))))
+        self.uszczelka = Lista(((definicja.TPU, T("Uszczelka z TPU")), (definicja.ORING, "O-ring"), (definicja.BEZ_USZCZELKI, T("Bez uszczelki"))))
         self.wkret = Lista(WKRETY)
         self.listy = {n: getattr(self, n) for n in ("rodzaj", "rozmiar", "montaz", "uszczelka", "wkret")}
         self.pola = {
-            "kanal": Suwak("Kanał na przewód", 3, 40, "mm", 1), "kabel": Suwak("Średnica przewodu", 0.8, 11, "mm", 2),
-            "scianka": Suwak("Ścianka obudowy w miejscu złącza", 1.2, 12, "mm", 1),
-            "zazebienie": Suwak("Długość gwintu w ściance", 6, 40, "mm", 1), "rozstaw": Suwak("Rozstaw wkrętów", 20, 150, "mm", 1),
-            "srednica_czopa": Suwak("Średnica bagnetu", 16, 60, "mm", 1), "srednica_rury": Suwak("Średnica rury", 12, 60, "mm", 1),
-            "luz_promieniowy": Suwak("Luz promieniowy między stronami", 0.05, 0.8, "mm", 2),
-            "luz_osiowy": Suwak("Luz osiowy", 0, 1.5, "mm", 2), "kolnierz": Suwak("Średnica kołnierza (0 = dobierz)", 0, 150, "mm", 1),
-            "grubosc_kolnierza": Suwak("Grubość kołnierza", 3, 9, "mm", 1), "przekroj": Suwak("Grubość uszczelki", 1, 4, "mm", 2),
-            "sciskanie": Suwak("Ściśnięcie uszczelki (0,25 = 25%)", 0.05, 0.45, "", 2),
-            "wtyczka": Suwak("Obwiednia wtyczki na przewodzie", 2, 25, "mm", 1), "promien_giecia": Suwak("Promień gięcia przewodu", 3, 60, "mm", 0)}
+            "kanal": Suwak(T("Kanał na przewód"), 3, 40, "mm", 1), "kabel": Suwak(T("Średnica przewodu"), 0.8, 11, "mm", 2),
+            "scianka": Suwak(T("Ścianka obudowy w miejscu złącza"), 1.2, 12, "mm", 1),
+            "zazebienie": Suwak(T("Długość gwintu w ściance"), 6, 40, "mm", 1), "rozstaw": Suwak(T("Rozstaw wkrętów"), 20, 150, "mm", 1),
+            "srednica_czopa": Suwak(T("Średnica bagnetu"), 16, 60, "mm", 1), "srednica_rury": Suwak(T("Średnica rury"), 12, 60, "mm", 1),
+            "luz_promieniowy": Suwak(T("Luz promieniowy między stronami"), 0.05, 0.8, "mm", 2),
+            "luz_osiowy": Suwak(T("Luz osiowy"), 0, 1.5, "mm", 2), "kolnierz": Suwak(T("Średnica kołnierza (0 = dobierz)"), 0, 150, "mm", 1),
+            "grubosc_kolnierza": Suwak(T("Grubość kołnierza"), 3, 9, "mm", 1), "przekroj": Suwak(T("Grubość uszczelki"), 1, 4, "mm", 2),
+            "sciskanie": Suwak(T("Ściśnięcie uszczelki (0,25 = 25%)"), 0.05, 0.45, "", 2),
+            "wtyczka": Suwak(T("Obwiednia wtyczki na przewodzie"), 2, 25, "mm", 1), "promien_giecia": Suwak(T("Promień gięcia przewodu"), 3, 60, "mm", 0)}
         self.dodatkowe = [self.pola[n] for n in ("luz_promieniowy", "luz_osiowy", "kolnierz", "grubosc_kolnierza", "przekroj", "sciskanie",
                                                  "wtyczka", "promien_giecia")]
         self.stan = etykieta("", "stan")
-        self.wczytaj = guzik("Wczytaj definicję JSON…", self._wczytaj)
-        self.zapisz = guzik("Zapisz definicję JSON i STEP…", self._zapisz)
+        self.wczytaj = guzik(T("Wczytaj definicję JSON…"), self._wczytaj)
+        self.zapisz = guzik(T("Zapisz definicję JSON i STEP…"), self._zapisz)
         pion = QtWidgets.QVBoxLayout(self)
         pion.setContentsMargins(0, 0, 0, 0)
         for k in (self.rodzaj, self.rozmiar, self.montaz, self.uszczelka, self.wkret, *self.pola.values(), self.stan, self.wczytaj, self.zapisz):
@@ -86,13 +87,13 @@ class PolaZlacza(QtWidgets.QWidget):
     def _sprawdz(self):
         bledy, ostrzezenia = definicja.uwagi(self.odczytaj())
         wiersze = [f"■ {b}" for b in bledy] + [f"▲ {o}" for o in ostrzezenia]
-        self.stan.setText(po_polsku("<br>".join(wiersze)) or "● Złącze da się wykonać. Luz potwierdź próbką obu stron.")
+        self.stan.setText(po_polsku("<br>".join(wiersze)) or T("● Złącze da się wykonać. Luz potwierdź próbką obu stron."))
         self.stan.setProperty("poziom", "blad" if bledy else "uwaga" if ostrzezenia else "ok")
         self.stan.style().unpolish(self.stan)
         self.stan.style().polish(self.stan)
 
     def _wczytaj(self):
-        plik, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Definicja złącza", os.path.expanduser("~"), "Definicja złącza (*.json)")
+        plik, _ = QtWidgets.QFileDialog.getOpenFileName(self, T("Definicja złącza"), os.path.expanduser("~"), T("Definicja złącza (*.json)"))
         if plik:
             self.wczytaj_plik(plik)
 
@@ -101,13 +102,13 @@ class PolaZlacza(QtWidgets.QWidget):
         try:
             z = gniazdo.wczytaj_interfejs(plik)
         except (definicja.BladDefinicji, OSError) as blad:
-            self.stan.setText(f"■ Nie wczytano pliku. {blad}")
+            self.stan.setText(T("■ Nie wczytano pliku. {0}").format(blad))
             return
         self.ustaw(z)
         self.zmieniono.emit()
 
     def _zapisz(self):
-        katalog = QtWidgets.QFileDialog.getExistingDirectory(self, "Gdzie zapisać definicję?", os.path.expanduser("~"))
+        katalog = QtWidgets.QFileDialog.getExistingDirectory(self, T("Gdzie zapisać definicję?"), os.path.expanduser("~"))
         if katalog:
             self.zapisz_do(katalog)
 
@@ -116,14 +117,14 @@ class PolaZlacza(QtWidgets.QWidget):
         try:
             pliki = gniazdo.zapisz_interfejs(self.odczytaj(), katalog)
         except (definicja.BladDefinicji, OSError) as blad:
-            self.stan.setText(f"■ Nie zapisano. {blad}")
+            self.stan.setText(T("■ Nie zapisano. {0}").format(blad))
             return []
-        self.stan.setText("● Zapisano: " + ", ".join(os.path.basename(x) for x in pliki))
+        self.stan.setText(T("● Zapisano: ") + ", ".join(os.path.basename(x) for x in pliki))
         return pliki
 
 
 W_MOCOWANIU, W_PUSZCE = "mocowanie", "puszka"
-MIEJSCA_GNIAZDA = ((W_PUSZCE, "Z boku, w puszce pod anteną"), (W_MOCOWANIU, "Bez gniazda, kabel wychodzi przez mocowanie"))
+MIEJSCA_GNIAZDA = ((W_PUSZCE, T("Z boku, w puszce pod anteną")), (W_MOCOWANIU, T("Bez gniazda, kabel wychodzi przez mocowanie")))
 
 
 class SekcjaZlacza(Sekcja):
@@ -131,12 +132,12 @@ class SekcjaZlacza(Sekcja):
     zmieniono = QtCore.Signal()
 
     def __init__(self):
-        super().__init__("Złącze i zasilanie", True)
+        super().__init__(T("Złącze i zasilanie"), True)
         self.miejsce = Lista(MIEJSCA_GNIAZDA)
-        self.miejsce.setToolTip("Puszka z gniazdem powstaje pod anteną i łączy się z wybranym mocowaniem. Bez gniazda kabel idzie dalej, np. do wnętrza obudowy.")
-        self.typ = Lista([(k, g.nazwa) for k, g in GNIAZDA.items()])
-        self.typ.setToolTip("Wybrane gniazdo pojawi się w modelu, na rysunkach i w otworach.")
-        self.opis_miejsca, self.opis_typu = etykieta("Miejsce złącza", "opis"), etykieta("Rodzaj złącza", "opis")
+        self.miejsce.setToolTip(T("Puszka z gniazdem powstaje pod anteną i łączy się z wybranym mocowaniem. Bez gniazda kabel idzie dalej, np. do wnętrza obudowy."))
+        self.typ = Lista([(k, T(g.nazwa)) for k, g in GNIAZDA.items()])
+        self.typ.setToolTip(T("Wybrane gniazdo pojawi się w modelu, na rysunkach i w otworach."))
+        self.opis_miejsca, self.opis_typu = etykieta(T("Miejsce złącza"), "opis"), etykieta(T("Rodzaj złącza"), "opis")
         self.podglad = PodgladZlacza()
         self.w_glowicy = ""
         self.dodaj(self.opis_miejsca, self.miejsce, self.opis_typu, self.typ, self.podglad)
@@ -174,28 +175,28 @@ class PolaMechaniki(QtWidgets.QWidget):
         self.dodatkowe = [*self.zlacze.dodatkowe, self.pola_mocowania["luz_gwintu"], self.pola_wyposazenia["oslona_zapas"], self.probka]
 
     def _sekcja_mocowania(self):
-        sekcja = Sekcja("Mocowanie")
+        sekcja = Sekcja(T("Mocowanie"))
         self.mocowanie = Lista(MOCOWANIA)
-        self.gwint = Lista([(n, f"{n}  (Ø {g.srednica:g}, skok {g.skok:.3f} mm)".replace(".", ","))
-                            for n, g in gwinty.GWINTY.items()] + [("wlasny", "Własny metryczny")])
-        self.gwint.setToolTip("G to gwint rurowy walcowy BSPP. Nie pasuje do stożkowego R/BSPT ani do NPT.")
+        self.gwint = Lista([(n, T("{0}  (Ø {1:g}, skok {2:.3f} mm)").format(n, g.srednica, g.skok).replace(".", znak()))
+                            for n, g in gwinty.GWINTY.items()] + [("wlasny", T("Własny metryczny"))])
+        self.gwint.setToolTip(T("G to gwint rurowy walcowy BSPP. Nie pasuje do stożkowego R/BSPT ani do NPT."))
         for lista in (self.mocowanie, self.gwint):
             lista.currentIndexChanged.connect(lambda _: self.zmieniono.emit())
-        self.rura_masztu = Lista([(d, f"{n}  (Ø {d:g} mm)".replace(".", ",")) for n, d in mech.RURY.items()]
-                                 + [(None, "Własna średnica")])
+        self.rura_masztu = Lista([(d, f"{T(n)}  (Ø {d:g} mm)".replace(".", znak())) for n, d in mech.RURY.items()]
+                                 + [(None, T("Własna średnica"))])
         self.rura_masztu.activated.connect(self._wybierz_rure)
-        self.sruba = Lista([(s, f"Śruba M{s}") for s in mech.SRUBY])
-        self.stopka = QtWidgets.QCheckBox("Przedłużona stopka anteny")
-        self.stopka.setToolTip("Odznacz, żeby zrobić podstawę do pełnego walca, który już wydrukowałeś bez stopki.")
-        self.wylot_boczny = QtWidgets.QCheckBox("Boczny wylot kabla")
-        self.probka = QtWidgets.QCheckBox("Próbka do sprawdzenia pasowania")
-        self.probka.setToolTip("Dla złącza Studio drukuje obie strony, dla prostego gwintu krótki odcinek.")
+        self.sruba = Lista([(s, T("Śruba M{0}").format(s)) for s in mech.SRUBY])
+        self.stopka = QtWidgets.QCheckBox(T("Przedłużona stopka anteny"))
+        self.stopka.setToolTip(T("Odznacz, żeby zrobić podstawę do pełnego walca, który już wydrukowałeś bez stopki."))
+        self.wylot_boczny = QtWidgets.QCheckBox(T("Boczny wylot kabla"))
+        self.probka = QtWidgets.QCheckBox(T("Próbka do sprawdzenia pasowania"))
+        self.probka.setToolTip(T("Dla złącza Studio drukuje obie strony, dla prostego gwintu krótki odcinek."))
         self.pola_mocowania = {
-            "gwint_srednica": Suwak("Średnica gwintu", 6, 120, "mm", 2), "gwint_skok": Suwak("Skok gwintu", 0.5, 6, "mm", 2),
-            "luz_gwintu": Suwak("Luz gwintu (na średnicy)", 0, 1, "mm", 2),
-            "srednica_rury": Suwak("Średnica rury albo króćca", 8, 120, "mm", 1),
-            "dlugosc": Suwak("Długość mocowania", 6, 120, "mm", 0), "rozstaw": Suwak("Rozstaw śrub", 20, 300, "mm", 0),
-            "grubosc": Suwak("Grubość płyty", 3, 20, "mm", 1)}
+            "gwint_srednica": Suwak(T("Średnica gwintu"), 6, 120, "mm", 2), "gwint_skok": Suwak(T("Skok gwintu"), 0.5, 6, "mm", 2),
+            "luz_gwintu": Suwak(T("Luz gwintu (na średnicy)"), 0, 1, "mm", 2),
+            "srednica_rury": Suwak(T("Średnica rury albo króćca"), 8, 120, "mm", 1),
+            "dlugosc": Suwak(T("Długość mocowania"), 6, 120, "mm", 0), "rozstaw": Suwak(T("Rozstaw śrub"), 20, 300, "mm", 0),
+            "grubosc": Suwak(T("Grubość płyty"), 3, 20, "mm", 1)}
         self.zlacze = PolaZlacza()
         self.zlacze.zmieniono.connect(self.zmieniono)
         sekcja.dodaj(self.mocowanie, self.stopka, self.gwint, self.rura_masztu, self.sruba, *self.pola_mocowania.values(),
@@ -203,20 +204,20 @@ class PolaMechaniki(QtWidgets.QWidget):
         return sekcja
 
     def _sekcja_wyposazenia(self):
-        sekcja = Sekcja("Osłona i wyposażenie")
+        sekcja = Sekcja(T("Osłona i wyposażenie"))
         self.wyposazenie = {nazwa: QtWidgets.QCheckBox(opis) for nazwa, opis in (
-            ("oslona", "Osłona pogodowa"), ("uszczelka", "Rowek na sznur uszczelniający 2 mm"),
-            ("odplyw", "Otwory odpływowe"), ("wentylacja", "Otwory wentylacyjne u dołu osłony"), ("komora", "Komora na wzmacniacz LNA"),
-            ("zacisk", "Zacisk odciążający kabel"))}
-        self.oslona_ksztalt = Lista(((mech.OSLONA_WALEC, "Walec"), (mech.OSLONA_OSTROLUK, "Ostrołuk"), (mech.OSLONA_KOPULA, "Kopuła"), (mech.OSLONA_STOZEK, "Stożek")))
-        self.oslona_mocowanie = Lista(((mech.NA_WKRETY, "Wkręty (zalecane)"), (mech.NA_GWINT, "Gwint"), (mech.NA_BAGNET, "Bagnet"),
-                                       (mech.NA_ZATRZASK, "Zatrzaski")))
+            ("oslona", T("Osłona pogodowa")), ("uszczelka", T("Rowek na sznur uszczelniający 2 mm")),
+            ("odplyw", T("Otwory odpływowe")), ("wentylacja", T("Otwory wentylacyjne u dołu osłony")), ("komora", T("Komora na wzmacniacz LNA")),
+            ("zacisk", T("Zacisk odciążający kabel")))}
+        self.oslona_ksztalt = Lista(((mech.OSLONA_WALEC, "Walec"), (mech.OSLONA_OSTROLUK, T("Ostrołuk")), (mech.OSLONA_KOPULA, T("Kopuła")), (mech.OSLONA_STOZEK, T("Stożek"))))
+        self.oslona_mocowanie = Lista(((mech.NA_WKRETY, T("Wkręty (zalecane)")), (mech.NA_GWINT, T("Gwint")), (mech.NA_BAGNET, T("Bagnet")),
+                                       (mech.NA_ZATRZASK, T("Zatrzaski"))))
         self.pola_wyposazenia = {
-            "oslona_scianka": Suwak("Ścianka osłony", 0.8, 5, "mm", 1), "oslona_luz": Suwak("Odstęp osłony od drutu", 0.5, 20, "mm", 1),
-            "oslona_zapas": Suwak("Dodatkowa wysokość osłony", 0, 60, "mm", 0),
-            "plytka_dlugosc": Suwak("Długość płytki", 10, 120, "mm", 1), "plytka_szerokosc": Suwak("Szerokość płytki", 10, 120, "mm", 1),
-            "komora_wysokosc": Suwak("Wysokość komory", 8, 80, "mm", 0)}
-        self.wplyw_oslony = etykieta("Plastik osłony przesuwa rezonans w dół. Tego wpływu program nie liczy: zmierz SWR z osłoną i bez.", "opis")
+            "oslona_scianka": Suwak(T("Ścianka osłony"), 0.8, 5, "mm", 1), "oslona_luz": Suwak(T("Odstęp osłony od drutu"), 0.5, 20, "mm", 1),
+            "oslona_zapas": Suwak(T("Dodatkowa wysokość osłony"), 0, 60, "mm", 0),
+            "plytka_dlugosc": Suwak(T("Długość płytki"), 10, 120, "mm", 1), "plytka_szerokosc": Suwak(T("Szerokość płytki"), 10, 120, "mm", 1),
+            "komora_wysokosc": Suwak(T("Wysokość komory"), 8, 80, "mm", 0)}
+        self.wplyw_oslony = etykieta(T("Plastik osłony przesuwa rezonans w dół. Tego wpływu program nie liczy: zmierz SWR z osłoną i bez."), "opis")
         w, q = self.wyposazenie, self.pola_wyposazenia
         sekcja.dodaj(w["oslona"], self.oslona_ksztalt, self.oslona_mocowanie, q["oslona_scianka"], q["oslona_luz"], q["oslona_zapas"],
                      w["uszczelka"], w["odplyw"], w["wentylacja"], self.wplyw_oslony, w["komora"], q["plytka_dlugosc"], q["plytka_szerokosc"],

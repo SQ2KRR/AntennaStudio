@@ -3,6 +3,7 @@
 Działa na dowolnej bryle w dokumencie, także na wyniku Enclosure Studio. Oryginał zostaje nietknięty:
 powstaje zależny od niego obiekt, który przelicza się po zmianie obudowy.
 """
+from qfh_studio.jezyk import T, znak
 
 import os
 from dataclasses import replace
@@ -22,7 +23,7 @@ class Gniazdo:
         for typ, nazwa, opis in (("App::PropertyLink", "Obudowa", "Bryła, w której powstaje gniazdo"),
                                  ("App::PropertyPlacement", "Styk", "z = 0 na ściance, +z na zewnątrz"),
                                  ("App::PropertyString", "Zlacze", "Definicja JSON wspólna z anteną")):
-            obiekt.addProperty(typ, nazwa, "Gniazdo anteny", opis)
+            obiekt.addProperty(typ, nazwa, T("Gniazdo anteny"), opis)
         obiekt.Proxy = self
 
     def execute(self, obiekt):
@@ -45,13 +46,13 @@ def _wybierz_bryle(ksztalt, styk):
         for n, bryla in enumerate(ksztalt.Solids):
             if bryla.isInside(punkt, 1e-3, False):
                 return bryla, [b for i, b in enumerate(ksztalt.Solids) if i != n]
-    raise ValueError("Pod wybranym punktem nie ma plastiku. Wybierz pełne miejsce na zewnętrznej ściance.")
+    raise ValueError(T("Pod wybranym punktem nie ma plastiku. Wybierz pełne miejsce na zewnętrznej ściance."))
 
 
 def styk_na_scianie(sciana, dx=0.0, dy=0.0, obrot=0.0):
     """Położenie złącza na płaskiej ścianie, z przesunięciem od jej środka [mm] i obrotem [stopnie]."""
     if sciana.ShapeType != "Face" or not isinstance(sciana.Surface, Part.Plane):
-        raise ValueError("Zaznacz jedną płaską ścianę obudowy.")
+        raise ValueError(T("Zaznacz jedną płaską ścianę obudowy."))
     normalna = sciana.normalAt(*sciana.Surface.parameter(sciana.CenterOfMass))
     na_scianie = App.Rotation(App.Vector(0, 0, 1), normalna).multiply(App.Rotation(App.Vector(0, 0, 1), obrot))
     ramka = sciana.BoundBox.Center
@@ -65,10 +66,9 @@ def dopasuj_scianke(obudowa, styk, z):
     bryla, _ = _wybierz_bryle(Part.getShape(obudowa), styk)
     najmniej, najwiecej = bryly.zmierz_scianke(bryla, styk, z)
     if najmniej == 0:
-        raise ValueError(f"Kołnierz Ø {2 * z.promien_kolnierza:.0f} mm nie mieści się na tej ścianie. "
-                         "Przesuń złącze albo wybierz mniejsze.")
+        raise ValueError(T("Kołnierz Ø {0:.0f} mm nie mieści się na tej ścianie. Przesuń złącze albo wybierz mniejsze.").format(2 * z.promien_kolnierza))
     if z.rodzaj == definicja.GWINT and z.montaz == definicja.NAKRETKA and najwiecej > NAJGRUBSZA_SCIANKA:
-        raise ValueError(f"Ścianka ma w tym miejscu {najwiecej:.0f} mm, więc nakrętka nie sięgnie. Wybierz gwint w ściance.")
+        raise ValueError(T("Ścianka ma w tym miejscu {0:.0f} mm, więc nakrętka nie sięgnie. Wybierz gwint w ściance.").format(najwiecej))
     if z.rodzaj in (definicja.GWINT, definicja.BAGNET) and najwiecej <= NAJGRUBSZA_SCIANKA:
         z = replace(z, scianka=round(najwiecej, 2))
     return definicja.sprawdzone(z)
@@ -76,9 +76,9 @@ def dopasuj_scianke(obudowa, styk, z):
 
 def wykonaj(obudowa, styk, z):
     dokument = obudowa.Document
-    dokument.openTransaction("Gniazdo anteny")
+    dokument.openTransaction(T("Gniazdo anteny"))
     obiekt = dokument.addObject("Part::FeaturePython", "GniazdoAnteny")
-    obiekt.Label = f"{obudowa.Label} z gniazdem anteny"
+    obiekt.Label = T("{0} z gniazdem anteny").format(obudowa.Label)
     Gniazdo(obiekt)
     obiekt.Obudowa, obiekt.Styk, obiekt.Zlacze = obudowa, styk, definicja.do_json(z)
     if App.GuiUp:
@@ -87,7 +87,7 @@ def wykonaj(obudowa, styk, z):
     dokument.recompute()
     if "Invalid" in obiekt.State or obiekt.Shape.isNull():
         dokument.abortTransaction()
-        raise RuntimeError("Gniazdo nie powstało. Szczegóły są w Widoku raportu.")
+        raise RuntimeError(T("Gniazdo nie powstało. Szczegóły są w Widoku raportu."))
     dokument.commitTransaction()
     return obiekt
 
@@ -101,14 +101,14 @@ def zloz(gniazdo, projekt):
     uwagi = definicja.niezgodnosci(antena, obudowa)
     polozenie = gniazdo.Styk.multiply(App.Placement(App.Vector(0, 0, -obiekty.polozenie_styku(projekt)), App.Rotation()))
     dokument = gniazdo.Document
-    dokument.openTransaction("Złożenie stacji")
+    dokument.openTransaction(T("Złożenie stacji"))
     grupa = dokument.addObject("App::DocumentObjectGroup", "Stacja")
-    grupa.Label = f"Stacja: {projekt.Label}"
+    grupa.Label = T("Stacja: {0}").format(projekt.Label)
     for czesc in obiekty.czesci(projekt):
         if czesc.Rodzaj in ("para_antena", "para_obudowa", "probka", "zacisk", "slupek") or czesc.Rodzaj.startswith("szablon"):
             continue
         kopia = dokument.addObject("App::Link", "Stacja_" + czesc.Rodzaj)
-        kopia.LinkedObject, kopia.Placement, kopia.Label = czesc, polozenie, f"{czesc.Label} (stacja)"
+        kopia.LinkedObject, kopia.Placement, kopia.Label = czesc, polozenie, T("{0} (stacja)").format(czesc.Label)
         grupa.addObject(kopia)
         ksztalt = obiekty.ksztalt_czesci(czesc).copy()
         # Uszczelka z założenia wchodzi w ściankę o tyle, o ile się ugnie.
@@ -117,7 +117,7 @@ def zloz(gniazdo, projekt):
         ksztalt.Placement = polozenie.multiply(ksztalt.Placement)
         wspolne = ksztalt.common(gniazdo.Shape).Volume
         if wspolne > 1.0:
-            uwagi.append(f"{czesc.Label} wchodzi w obudowę ({wspolne:.0f} mm³). Zmień miejsce złącza.")
+            uwagi.append(T("{0} wchodzi w obudowę ({1:.0f} mm³). Zmień miejsce złącza.").format(czesc.Label, wspolne))
     dokument.recompute()
     dokument.commitTransaction()
     return grupa, uwagi
@@ -125,7 +125,7 @@ def zloz(gniazdo, projekt):
 
 def definicja_anteny(projekt):
     if projekt.MMocowanie != "zlacze":
-        raise ValueError("Ta antena nie ma wspólnego złącza. W sekcji Mocowanie wybierz „Złącze Studio” i zbuduj ją ponownie.")
+        raise ValueError(T("Ta antena nie ma wspólnego złącza. W sekcji Mocowanie wybierz „Złącze Studio” i zbuduj ją ponownie."))
     if obiekty.jest_wifi(projekt):
         from . import obiekty_wifi as modul
         m = modul.przygotuj(modul.odczytaj(projekt), obiekty.odczytaj_mechanike(projekt))[1]
@@ -176,11 +176,11 @@ def wykonaj_przejsciowke(z_anteny, z_obudowy):
         z_obudowy = replace(z_obudowy, rozstaw=max(z_obudowy.rozstaw, ceil(definicja.najmniejszy_rozstaw(z_obudowy, z_anteny.promien_kolnierza))))
     bryla = bryly.przejsciowka(z_anteny, definicja.sprawdzone(z_obudowy))
     dokument = App.ActiveDocument or App.newDocument("Przejsciowka")
-    dokument.openTransaction("Przejściówka")
+    dokument.openTransaction(T("Przejściówka"))
     obiekt = dokument.addObject("Part::Feature", "Przejsciowka")
-    obiekt.Label = f"Przejściówka: {opis(z_obudowy)} / {opis(z_anteny)}"
+    obiekt.Label = T("Przejściówka: {0} / {1}").format(opis(z_obudowy), opis(z_anteny))
     for nazwa, z in (("ZlaczeObudowy", z_obudowy), ("ZlaczeAnteny", z_anteny)):
-        obiekt.addProperty("App::PropertyString", nazwa, "Przejściówka", "Definicja JSON tej strony")
+        obiekt.addProperty("App::PropertyString", nazwa, T("Przejściówka"), T("Definicja JSON tej strony"))
         setattr(obiekt, nazwa, definicja.do_json(z))
     obiekt.Shape = bryla
     dokument.recompute()
@@ -195,8 +195,8 @@ def wczytaj_interfejs(plik):
 
 def opis(z):
     """Jedno zdanie do panelu."""
-    nazwa = {definicja.GWINT: f"gwint {z.rozmiar}, {'na nakrętkę' if z.montaz == definicja.NAKRETKA else 'wkręcany w ściankę'}",
-             definicja.KOLNIERZ_2: "kołnierz na 2 wkręty", definicja.KOLNIERZ_4: "kołnierz na 4 wkręty",
-             definicja.BAGNET: "bagnet", definicja.OBEJMA: f"obejma na rurę {z.srednica_rury:g} mm"}[z.rodzaj]
-    return f"{nazwa}, kanał {z.kanal:g} mm, ścianka {z.scianka:g} mm".replace(".", ",")
+    nazwa = {definicja.GWINT: T("gwint {0}, {1}").format(z.rozmiar, T('na nakrętkę') if z.montaz == definicja.NAKRETKA else T('wkręcany w ściankę')),
+             definicja.KOLNIERZ_2: T("kołnierz na 2 wkręty"), definicja.KOLNIERZ_4: T("kołnierz na 4 wkręty"),
+             definicja.BAGNET: T("bagnet"), definicja.OBEJMA: T("obejma na rurę {0:g} mm").format(z.srednica_rury)}[z.rodzaj]
+    return T("{0}, kanał {1:g} mm, ścianka {2:g} mm").format(nazwa, z.kanal, z.scianka).replace(".", znak())
 

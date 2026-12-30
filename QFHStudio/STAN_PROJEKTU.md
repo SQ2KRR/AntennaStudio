@@ -1,13 +1,12 @@
-# Stan projektu, 7.2
+# Stan projektu, 7.3
 
-## Znane błędy — stacja BS w rurze
+## 7.3 — 30.12.2026
 
-Wyszły przy składaniu prawdziwej obudowy, 30.12.2026. Do poprawy w następnej wersji:
+- Interfejs, rysunki, instrukcje i teoria po polsku, angielsku i rosyjsku. Katalogi: `qfh_studio/jezyki`.
+- Stacja BS w rurze: dławik naprzeciw siodła, okna sanek otwarte do krawędzi, sanki NodeMCU na płytkę 48,3 × 25,6 mm z ogranicznikami bocznymi. Zapis projektu bez zmian; po otwarciu starszego projektu i przebudowie rura i sanki dostają nowy kształt.
+- Próby `maszt` i `przewody` w `testy/bryly_rury_freecad.py` odrzucają geometrię z 7.2, a przechodzą obecną.
 
-- dławik jest po tej samej stronie co siodło i zderza się z prostym masztem,
-- między sankami a głowicami brakuje miejsca na przewód anteny.
-
-Próby do dopisania: złożenie z pionowym masztem, z dławikiem i kablem oraz z przewodami obu anten.
+Niesprawdzone: wydruk i złożenie poprawionej obudowy, Windows.
 
 ## Nowości 7.1 — kompletna biblioteka mechaniczna
 

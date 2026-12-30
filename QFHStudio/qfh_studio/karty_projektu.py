@@ -1,4 +1,5 @@
 """Karty „Wyniki” i „Rysunki” panelu: czytają gotowy projekt i niczego w nim nie zmieniają."""
+from qfh_studio.jezyk import T
 
 from . import dokument
 from .konstrukcje import rysunki, teoria
@@ -11,15 +12,15 @@ SWR_NA_WYKRESIE = 5.0
 class KartaWynikow(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
-        self.opis = etykieta("Kliknij „Zbuduj antenę”, a pojawią się wyniki symulacji.", "opis")
+        self.opis = etykieta(T("Kliknij „Zbuduj antenę”, a pojawią się wyniki symulacji."), "opis")
         self.opis.setTextFormat(QtCore.Qt.RichText)
         self.opis.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-        self.swr = Wykres("SWR względem 50 Ω, na gnieździe", "MHz")
-        self.swr.setToolTip("Zaznaczony pas to Twoje pasmo, a linia przerywana to cel SWR. Najedź kursorem, żeby odczytać wartość.")
-        self.impedancja = Wykres("Impedancja anteny [Ω]", "MHz")
-        self.impedancja.setToolTip("Opór R i reaktancja X w punktach P1-P2, jeszcze przed linią dopasowującą.")
-        self.zysk = Wykres("Zysk w płaszczyźnie poziomej [dBi]", "°")
-        self.zysk.setToolTip("0° to przód anteny, 180° to tył.")
+        self.swr = Wykres(T("SWR względem 50 Ω, na gnieździe"), "MHz")
+        self.swr.setToolTip(T("Zaznaczony pas to Twoje pasmo, a linia przerywana to cel SWR. Najedź kursorem, żeby odczytać wartość."))
+        self.impedancja = Wykres(T("Impedancja anteny [Ω]"), "MHz")
+        self.impedancja.setToolTip(T("Opór R i reaktancja X w punktach P1-P2, jeszcze przed linią dopasowującą."))
+        self.zysk = Wykres(T("Zysk w płaszczyźnie poziomej [dBi]"), "°")
+        self.zysk.setToolTip(T("0° to przód anteny, 180° to tył."))
         uklad = QtWidgets.QVBoxLayout(self)
         for k in (self.opis, self.swr, self.impedancja, self.zysk):
             uklad.addWidget(k)
@@ -32,18 +33,18 @@ class KartaWynikow(QtWidgets.QWidget):
         self.impedancja.ustaw([("R", fs, [x.z.real for x in o.skan]), ("X", fs, [x.z.imag for x in o.skan])], None, okno)
         katy, zysk = o.charakterystyka
         szczyt = max(zysk)
-        self.zysk.ustaw([("Zysk", katy, zysk)], (max(min(zysk), szczyt - 35) - 1, szczyt + 1))
+        self.zysk.ustaw([(T("Zysk"), katy, zysk)], (max(min(zysk), szczyt - 35) - 1, szczyt + 1))
 
 
 def _podsumowanie(o):
     s = o.srodek
-    wiersze = [f"<b>SWR w paśmie do {min(o.swr, 99):.2f}</b>, w środku {s.swr:.2f}", f"Zysk {s.zysk:.1f} dBi, czyli {s.zysk - 2.15:.1f} dBd",
-               f"Antena ma {s.z.real:.0f} {'+' if s.z.imag >= 0 else '-'} j{abs(s.z.imag):.0f} Ω. Dopasowanie: {o.dopasowanie.nazwa}"]
+    wiersze = [T("<b>SWR w paśmie do {0:.2f}</b>, w środku {1:.2f}").format(min(o.swr, 99), s.swr), T("Zysk {0:.1f} dBi, czyli {1:.1f} dBd").format(s.zysk, s.zysk - 2.15),
+               T("Antena ma {0:.0f} {1} j{2:.0f} Ω. Dopasowanie: {3}").format(s.z.real, '+' if s.z.imag >= 0 else '-', abs(s.z.imag), o.dopasowanie.nazwa)]
     if s.tyl == s.tyl and s.przod_tyl > 0.5:
-        wiersze.insert(2, f"Przód do tyłu {s.przod_tyl:.0f} dB")
+        wiersze.insert(2, T("Przód do tyłu {0:.0f} dB").format(s.przod_tyl))
     if s.ar == s.ar:
-        wiersze.insert(2, f"Współczynnik osiowy {s.ar:.1f} dB")
-    wiersze.append("To symulacja samego metalu w powietrzu, nie pomiar.")
+        wiersze.insert(2, T("Współczynnik osiowy {0:.1f} dB").format(s.ar))
+    wiersze.append(T("To symulacja samego metalu w powietrzu, nie pomiar."))
     return teoria.przecinki_w_tekscie("<br>".join(wiersze))
 
 
@@ -51,21 +52,21 @@ class KartaRysunkow(QtWidgets.QWidget):
     """Rysunki powstają dopiero po otwarciu karty, bo każdy to ok. sekunda liczenia zasłoniętych krawędzi."""
     zapis = QtCore.Signal()
     zapis_step = QtCore.Signal()
-    PUSTO = "Kliknij „Zbuduj antenę”, a pojawią się rysunki."
+    PUSTO = T("Kliknij „Zbuduj antenę”, a pojawią się rysunki.")
 
     def __init__(self):
         super().__init__()
         self.funkcje, self.gotowe = {}, {}
         self.lista = Lista([])
-        self.lista.setToolTip("Złożenie z wykazem części, zasilanie wibratora, elementy do ucięcia i miejsce złącza.")
+        self.lista.setToolTip(T("Złożenie z wykazem części, zasilanie wibratora, elementy do ucięcia i miejsce złącza."))
         self.obraz = QtWidgets.QLabel(self.PUSTO)
         self.obraz.setAlignment(QtCore.Qt.AlignCenter)
-        self.powieksz = guzik("Powiększ…", self._powieksz)
-        self.powieksz.setToolTip("Rysunek w osobnym oknie, w pełnym rozmiarze.")
-        zapis = guzik("Zapisz dokumentację…", self.zapis.emit)
-        zapis.setToolTip("Rysunki w PDF i SVG, teoria ze źródłami, instrukcja, wykaz części, szablony i dane projektu.")
-        step = guzik("STEP całego złożenia…", self.zapis_step.emit)
-        step.setToolTip("Złożenie z metalem i złączem, do dalszej pracy w CAD.")
+        self.powieksz = guzik(T("Powiększ…"), self._powieksz)
+        self.powieksz.setToolTip(T("Rysunek w osobnym oknie, w pełnym rozmiarze."))
+        zapis = guzik(T("Zapisz dokumentację…"), self.zapis.emit)
+        zapis.setToolTip(T("Rysunki w PDF i SVG, teoria ze źródłami, instrukcja, wykaz części, szablony i dane projektu."))
+        step = guzik(T("STEP całego złożenia…"), self.zapis_step.emit)
+        step.setToolTip(T("Złożenie z metalem i złączem, do dalszej pracy w CAD."))
         uklad = QtWidgets.QVBoxLayout(self)
         for k in (self.lista, self.obraz, self.powieksz, zapis, step):
             uklad.addWidget(k)
@@ -131,7 +132,7 @@ class PodgladZlacza(QtWidgets.QLabel):
     def __init__(self):
         super().__init__()
         self.setAlignment(QtCore.Qt.AlignCenter)
-        self.setToolTip("Tak wygląda wybrane złącze i takie otwory dostanie uchwyt.")
+        self.setToolTip(T("Tak wygląda wybrane złącze i takie otwory dostanie uchwyt."))
         self.znane = {}
 
     def pokaz(self, gniazdo):

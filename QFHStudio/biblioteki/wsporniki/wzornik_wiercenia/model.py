@@ -1,4 +1,5 @@
 """Otwarty od dołu wzornik z parami współosiowych prowadnic poprzecznych."""
+from qfh_studio.jezyk import T
 from FreeCAD import Vector as V
 import Part
 
@@ -8,7 +9,7 @@ def buduj(p):
     s, l, a = p["scianka"], p["dlugosc"], p["rozstaw"]
     r = (p["wiertlo"]+p["luz_wiertla"])/2
     if l/2-a/2-r < 2 or (a and a < 2*r+2) or h/2+s-r < 2:
-        raise ValueError("Za mało materiału wokół prowadnic: zmień długość, rozstaw lub grubość.")
+        raise ValueError(T("Za mało materiału wokół prowadnic: zmień długość, rozstaw lub grubość."))
     w = b+2*s
     # Dolne ramiona sięgają poniżej osi: prowadnica jest pełnym otworem.
     dol = -max(h/2, r+2)
@@ -22,8 +23,8 @@ def buduj(p):
     korpus = korpus.cut(kanal)
     for x in (-a/2,a/2) if a else (0,):
         korpus = korpus.cut(Part.makeCylinder(r,w+2,V(x,-w/2-1,0),V(0,1,0)))
-    return [("Wzornik wiercenia",korpus.removeSplitter(),True)], [
-        f"Prowadnice Ø{2*r:g} mm; rozstaw osi {a:g} mm.",
-        "Załóż od góry, ustal położenie wzdłuż boomu i unieruchom wzornik osobnym zaciskiem.",
-        "Drukowana prowadnica służy do znakowania lub próbnego wiercenia; do powtarzalnej pracy użyj metalowych tulei wiertarskich.",
-        "Nie trzymaj przyrządu ręką podczas wiercenia; nie osłabiaj boomu otworami bez sprawdzenia nośności."]
+    return [(T("Wzornik wiercenia"),korpus.removeSplitter(),True)], [
+        T("Prowadnice Ø{0:g} mm; rozstaw osi {1:g} mm.").format(2*r, a),
+        T("Załóż od góry, ustal położenie wzdłuż boomu i unieruchom wzornik osobnym zaciskiem."),
+        T("Drukowana prowadnica służy do znakowania lub próbnego wiercenia; do powtarzalnej pracy użyj metalowych tulei wiertarskich."),
+        T("Nie trzymaj przyrządu ręką podczas wiercenia; nie osłabiaj boomu otworami bez sprawdzenia nośności.")]

@@ -5,6 +5,7 @@ Układ współrzędnych, wspólny dla obu stron:
   +z      od obudowy do anteny; oś z jest osią złącza i kanału kabla,
   +x      znacznik kąta: pierwszy wkręt albo występ bagnetu; szczyt zwoju gwintu przecina tu z = 0.
 """
+from qfh_studio.jezyk import T
 
 import json
 from dataclasses import asdict, dataclass, fields, replace
@@ -174,49 +175,46 @@ def uwagi(z):
     """([błędy], [ostrzeżenia]) po polsku. Z błędami złącza nie wolno budować."""
     bledy, ostrzezenia = [], []
     if z.rodzaj not in RODZAJE:
-        return [f"Nieznany rodzaj złącza: {z.rodzaj}."], []
+        return [T("Nieznany rodzaj złącza: {0}.").format(z.rodzaj)], []
     if z.rozmiar not in ROZMIARY:
-        return [f"Nieznany gwint: {z.rozmiar}. Dostępne: {', '.join(ROZMIARY)}. NPT i R/BSPT nie są obsługiwane."], []
+        return [T("Nieznany gwint: {0}. Dostępne: {1}. NPT i R/BSPT nie są obsługiwane.").format(z.rozmiar, ', '.join(ROZMIARY))], []
     if z.wkret not in WKRETY:
-        return [f"Nieznany wkręt: {z.wkret:g} mm."], []
+        return [T("Nieznany wkręt: {0:g} mm.").format(z.wkret)], []
     if z.montaz not in (NAKRETKA, WKRECANY) or z.uszczelka not in (TPU, ORING, BEZ_USZCZELKI):
-        return ["Nieznany sposób montażu albo rodzaj uszczelki."], []
+        return [T("Nieznany sposób montażu albo rodzaj uszczelki.")], []
     for pole in fields(z):
         wartosc = getattr(z, pole.name)
         if isinstance(wartosc, (int, float)) and not (isfinite(wartosc) and 0 <= wartosc <= 300):
-            bledy.append(f"Wymiar „{pole.name}” musi mieścić się w 0-300 mm.")
+            bledy.append(T("Wymiar „{0}” musi mieścić się w 0-300 mm.").format(pole.name))
     if bledy:
         return bledy, []
     if z.scianka < 1.2 or z.grubosc_kolnierza < 3:
-        bledy.append("Ścianka obudowy musi mieć co najmniej 1,2 mm, a kołnierz 3 mm.")
+        bledy.append(T("Ścianka obudowy musi mieć co najmniej 1,2 mm, a kołnierz 3 mm."))
     if z.scianka_przy_kanale < SCIANKA_MIN:
-        bledy.append(f"Przy kanale {z.kanal:g} mm zostaje {max(z.scianka_przy_kanale, 0):.1f} mm plastiku, a potrzeba {SCIANKA_MIN:g}. "
-                     "Zmniejsz kanał albo wybierz większe złącze.")
+        bledy.append(T("Przy kanale {0:g} mm zostaje {1:.1f} mm plastiku, a potrzeba {2:g}. Zmniejsz kanał albo wybierz większe złącze.").format(z.kanal, max(z.scianka_przy_kanale, 0), SCIANKA_MIN))
     if not 0.05 <= z.sciskanie <= 0.45 and z.uszczelka != BEZ_USZCZELKI:
-        bledy.append("Ściśnięcie uszczelki musi wynosić 5-45%.")
+        bledy.append(T("Ściśnięcie uszczelki musi wynosić 5-45%."))
     if z.uszczelka != BEZ_USZCZELKI and z.rowek[2] > z.grubosc_kolnierza - 1.5:
-        bledy.append("Rowek uszczelki przebija kołnierz. Pogrub kołnierz albo weź cieńszą uszczelkę.")
+        bledy.append(T("Rowek uszczelki przebija kołnierz. Pogrub kołnierz albo weź cieńszą uszczelkę."))
     if z.rodzaj == GWINT and z.montaz == WKRECANY and z.zazebienie < 4 * z.gwint[1]:
-        bledy.append(f"Gwint {z.rozmiar} potrzebuje co najmniej {4 * z.gwint[1]:.1f} mm zazębienia.")
+        bledy.append(T("Gwint {0} potrzebuje co najmniej {1:.1f} mm zazębienia.").format(z.rozmiar, 4 * z.gwint[1]))
     if z.rodzaj in (KOLNIERZ_2, KOLNIERZ_4):
         najmniej = z.uszczelka_zewn + 1.5 + WKRETY[z.wkret][1] / 2
         if z.promien_wkretow < najmniej:
-            bledy.append(f"Wkręty wchodzą w uszczelkę. Rozstaw musi wynosić co najmniej "
-                         f"{2 * najmniej / (1 if z.rodzaj == KOLNIERZ_2 else 2 ** 0.5):.0f} mm.")
+            bledy.append(T("Wkręty wchodzą w uszczelkę. Rozstaw musi wynosić co najmniej {0:.0f} mm.").format(2 * najmniej / (1 if z.rodzaj == KOLNIERZ_2 else 2 ** 0.5)))
         if z.glebokosc_pilota < 4:
-            bledy.append("Kołnierz jest za gruby na wkręt 10 mm: zostaje mniej niż 4 mm w plastiku.")
+            bledy.append(T("Kołnierz jest za gruby na wkręt 10 mm: zostaje mniej niż 4 mm w plastiku."))
     if z.kabel > z.kanal:
-        bledy.append("Przewód jest grubszy od kanału.")
+        bledy.append(T("Przewód jest grubszy od kanału."))
     if not wtyczka_przejdzie(z):
-        ostrzezenia.append(f"Gotowa wtyczka ({z.wtyczka:g} mm) nie przejdzie przez kanał {z.kanal:g} mm. Wtyczkę trzeba "
-                           "założyć po przełożeniu przewodu.")
+        ostrzezenia.append(T("Gotowa wtyczka ({0:g} mm) nie przejdzie przez kanał {1:g} mm. Wtyczkę trzeba założyć po przełożeniu przewodu.").format(z.wtyczka, z.kanal))
     if z.promien_giecia < 4 * z.kabel:
-        ostrzezenia.append(f"Promień gięcia {z.promien_giecia:g} mm jest mniejszy od 4 średnic przewodu. Sprawdź kartę katalogową.")
+        ostrzezenia.append(T("Promień gięcia {0:g} mm jest mniejszy od 4 średnic przewodu. Sprawdź kartę katalogową.").format(z.promien_giecia))
     if z.rodzaj == GWINT and z.montaz == WKRECANY:
-        ostrzezenia.append("Przy wkręcaniu antena obraca się razem z przewodem: podłącz go dopiero po dokręceniu "
-                           "albo wybierz montaż na nakrętkę.")
+        ostrzezenia.append(T("Przy wkręcaniu antena obraca się razem z przewodem: podłącz go dopiero po dokręceniu "
+                           "albo wybierz montaż na nakrętkę."))
     if z.uszczelka == BEZ_USZCZELKI:
-        ostrzezenia.append("Bez uszczelki woda wejdzie do obudowy.")
+        ostrzezenia.append(T("Bez uszczelki woda wejdzie do obudowy."))
     return bledy, ostrzezenia
 
 
@@ -231,26 +229,26 @@ def niezgodnosci(antena, obudowa):
     """Dlaczego te dwie strony nie zejdą się bez dopasowywania. Pusta lista = pasują."""
     powody = []
     if antena.rodzaj != obudowa.rodzaj:
-        return [f"Inny rodzaj złącza: antena {antena.rodzaj}, obudowa {obudowa.rodzaj}."]
+        return [T("Inny rodzaj złącza: antena {0}, obudowa {1}.").format(antena.rodzaj, obudowa.rodzaj)]
     if antena.rodzaj == GWINT and antena.rozmiar != obudowa.rozmiar:
-        powody.append(f"Inny gwint: antena {antena.rozmiar}, obudowa {obudowa.rozmiar}.")
+        powody.append(T("Inny gwint: antena {0}, obudowa {1}.").format(antena.rozmiar, obudowa.rozmiar))
     if antena.rodzaj == GWINT and antena.montaz != obudowa.montaz:
-        powody.append("Jedna strona jest na nakrętkę, a druga na gwint w ściance.")
+        powody.append(T("Jedna strona jest na nakrętkę, a druga na gwint w ściance."))
     if antena.rodzaj in (KOLNIERZ_2, KOLNIERZ_4) and (antena.rozstaw, antena.wkret) != (obudowa.rozstaw, obudowa.wkret):
-        powody.append("Inny rozstaw albo średnica wkrętów.")
+        powody.append(T("Inny rozstaw albo średnica wkrętów."))
     if antena.rodzaj == BAGNET and antena.srednica_czopa != obudowa.srednica_czopa:
-        powody.append("Inna średnica bagnetu.")
+        powody.append(T("Inna średnica bagnetu."))
     if antena.rodzaj == OBEJMA and antena.srednica_rury != obudowa.srednica_rury:
-        powody.append("Inna średnica rury.")
+        powody.append(T("Inna średnica rury."))
     if antena.scianka < obudowa.scianka - 1e-6 and antena.rodzaj in (GWINT, BAGNET):
-        powody.append(f"Antena jest przygotowana na ściankę {antena.scianka:g} mm, a obudowa ma {obudowa.scianka:g} mm.")
+        powody.append(T("Antena jest przygotowana na ściankę {0:g} mm, a obudowa ma {1:g} mm.").format(antena.scianka, obudowa.scianka))
     if antena.rodzaj == BAGNET and antena.polka != obudowa.polka:
-        powody.append("Występy bagnetu trafią na inną głębokość.")
-    for nazwa, pole in (("luz promieniowy", "luz_promieniowy"), ("luz osiowy", "luz_osiowy")):
+        powody.append(T("Występy bagnetu trafią na inną głębokość."))
+    for nazwa, pole in ((T("luz promieniowy"), "luz_promieniowy"), (T("luz osiowy"), "luz_osiowy")):
         if abs(getattr(antena, pole) - getattr(obudowa, pole)) > 1e-6:
-            powody.append(f"Inny {nazwa} po obu stronach.")
+            powody.append(T("Inny {0} po obu stronach.").format(nazwa))
     if min(antena.kanal, obudowa.kanal) < max(antena.kabel, obudowa.kabel):
-        powody.append("Przewód nie przejdzie przez kanał jednej ze stron.")
+        powody.append(T("Przewód nie przejdzie przez kanał jednej ze stron."))
     return powody
 
 
@@ -276,32 +274,32 @@ def z_json(tekst):
     try:
         dane = json.loads(tekst)
     except ValueError as blad:
-        raise BladDefinicji(f"To nie jest poprawny plik JSON: {blad}.") from None
+        raise BladDefinicji(T("To nie jest poprawny plik JSON: {0}.").format(blad)) from None
     if not isinstance(dane, dict) or dane.get("format") != FORMAT:
-        raise BladDefinicji("To nie jest definicja złącza Studio.")
+        raise BladDefinicji(T("To nie jest definicja złącza Studio."))
     glowna = str(dane.get("wersja", "")).split(".")[0]
     if glowna != WERSJA.split(".")[0]:
-        raise BladDefinicji(f"Wersja {dane.get('wersja')} definicji nie jest obsługiwana; ten program zna {WERSJA}.")
+        raise BladDefinicji(T("Wersja {0} definicji nie jest obsługiwana; ten program zna {1}.").format(dane.get('wersja'), WERSJA))
     if dane.get("jednostki") != "mm":
-        raise BladDefinicji(f"Jednostki „{dane.get('jednostki')}” nie są obsługiwane; potrzebne są milimetry.")
+        raise BladDefinicji(T("Jednostki „{0}” nie są obsługiwane; potrzebne są milimetry.").format(dane.get('jednostki')))
     znane = {f.name: type(f.default) for f in fields(Zlacze)}
     zapisane = dane.get("zlacze")
     if not isinstance(zapisane, dict):
-        raise BladDefinicji("W pliku brakuje wymiarów złącza.")
+        raise BladDefinicji(T("W pliku brakuje wymiarów złącza."))
     nieznane = sorted(set(zapisane) - set(znane))
     if nieznane:
-        raise BladDefinicji(f"Nieznane pola: {', '.join(nieznane)}.")
+        raise BladDefinicji(T("Nieznane pola: {0}.").format(', '.join(nieznane)))
     try:
         z = replace(Zlacze(), **{k: znane[k](v) for k, v in zapisane.items()})
     except (TypeError, ValueError):
-        raise BladDefinicji("Wymiar złącza ma zły typ.") from None
+        raise BladDefinicji(T("Wymiar złącza ma zły typ.")) from None
     sprawdzone(z)
     for nazwa, wartosc in dane.get("pochodne", {}).items():
         if nazwa in znane or not hasattr(z, nazwa):
             continue
         if abs(getattr(z, nazwa) - float(wartosc)) > 0.01:
             # Druga strona liczy ten sam wymiar inaczej, więc wydrukowane części mogłyby do siebie nie pasować.
-            raise BladDefinicji(f"Wymiar „{nazwa}” wynosi {wartosc}, a z definicji wychodzi {getattr(z, nazwa):.3f} mm.")
+            raise BladDefinicji(T("Wymiar „{0}” wynosi {1}, a z definicji wychodzi {2:.3f} mm.").format(nazwa, wartosc, getattr(z, nazwa)))
     return z
 
 

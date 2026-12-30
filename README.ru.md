@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 7.2
+# Generator Anten 7.3
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 7.2 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 7.3 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 7.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.2.zip)
+### [⬇ Скачать версию 7.3](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.3.zip)
 
 <table>
 <tr>
@@ -43,8 +43,8 @@
 
 ## Первые шаги
 
-1. На вкладке **Projekt** выберите тип антенны, например **QFH klasyczna** (классическая QFH), и введите диапазон и диаметр провода.
-2. Нажмите **Zbuduj antenę** (построить антенну). Проверьте результаты и окно **Teoria i wzory** (теория и формулы).
+1. На вкладке **Проект** выберите тип антенны, например **Классическая QFH, один кабель**, и введите диапазон и диаметр провода.
+2. Нажмите **Построить антенну**. Проверьте результаты и окно **Теория и формулы**.
 3. Сохраните детали в STL или 3MF, а сборочный чертёж и перечень деталей в PDF.
 4. Соберите антенну по перечню и измерьте её. Пример с длинами проводов: [антенна QFH шаг за шагом (на польском)](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md).
 
