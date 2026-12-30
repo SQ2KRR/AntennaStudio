@@ -99,11 +99,11 @@ A second real-world print from Antenna Studio: GNSS antenna former (GLONASS/RTK 
 
 Antena QFH na drukowanym wsporniku z miedzianymi elementami antenowymi, zdejmowana osłona, obudowa i płyta montażowa elektroniki. Konstrukcja wykonana według wcześniejszego projektu; zdjęcia przekazane 28.12.2026.
 
-<p align="center"><a href="https://github.com/SQ2KRR/GeneratorPudelek/tree/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs"><img src="https://raw.githubusercontent.com/SQ2KRR/GeneratorPudelek/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs/02_antena_qfh.webp" height="420" alt="Rzeczywista stacja BS z odsłoniętą anteną QFH"></a></p>
+<p align="center"><a href="https://github.com/SQ2KRR/GeneratorPudelek/tree/main/grafiki/prototyp/bs"><img src="https://raw.githubusercontent.com/SQ2KRR/GeneratorPudelek/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs/02_antena_qfh.webp" height="420" alt="Rzeczywista stacja BS z odsłoniętą anteną QFH"></a></p>
 
 ![Stacja bazowa w widoku rozstrzelonym](https://raw.githubusercontent.com/SQ2KRR/GeneratorPudelek/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs/01_widok_rozstrzelony.webp)
 
-[Galeria montażu i elektroniki](https://github.com/SQ2KRR/GeneratorPudelek/tree/acfe7420a2583a7893fe408f0e13ef9ab6b83692/grafiki/prototyp/bs) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek). Fotografie autora jedynie wykadrowane; nie przedstawiają wyniku nowych pomiarów RF ani badania szczelności.
+[Galeria montażu i elektroniki](https://github.com/SQ2KRR/GeneratorPudelek/tree/main/grafiki/prototyp/bs) · [Generator Pudełek](https://github.com/SQ2KRR/GeneratorPudelek). Fotografie autora jedynie wykadrowane; nie przedstawiają wyniku nowych pomiarów RF ani badania szczelności.
 
 ### Przygotowanie uszczelnień stacji BS — 29.12.2026
 
@@ -111,7 +111,7 @@ Antena QFH na drukowanym wsporniku z miedzianymi elementami antenowymi, zdejmowa
 
 Nowe fotografie dokumentują przygotowanie czterech pierścieni uszczelniających do montażu osłon i korpusu. Nie potwierdzają szczelności ani parametrów RF.
 
-[Galeria montażu BS z nowymi zdjęciami i wersją prezentacyjną](https://github.com/SQ2KRR/GeneratorPudelek/tree/39d0101c0148d1de38b44a6eeee0565c27e6b8db/grafiki/prototyp/bs) · [Uszczelki — zbliżenia profilu wargowego](https://github.com/SQ2KRR/Uszczelki/tree/main/dokumentacja/obrazy/wydruki)
+[Galeria montażu i uszczelnień BS](https://github.com/SQ2KRR/GeneratorPudelek/tree/main/grafiki/prototyp/bs) · [Uszczelki — zbliżenia profilu wargowego](https://github.com/SQ2KRR/Uszczelki/tree/main/dokumentacja/obrazy/wydruki)
 
 ## Stan wydania
 
