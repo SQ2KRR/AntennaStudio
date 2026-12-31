@@ -16,9 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import FreeCAD as App
 import Mesh
-import MeshPart
 import Part
 
+from qfh_studio.siatka import szczelna
 from qfh_studio import (geometria_uchwytow as gu, gniazdo, krzywe, mechanika as mech, obiekty, obiekty_uchwytow, obiekty_wifi,
                         obliczenia as obl, uchwyty as uch, wifi)
 from qfh_studio.montaz import bryly, definicja as d
@@ -38,7 +38,7 @@ def bryla_ok(nazwa, bryla, siatka=True):
     dobra = bryla.isValid() and len(bryla.Solids) == 1 and bryla.Volume > 0
     if dobra and siatka:
         try:
-            m = obiekty._szczelna_siatka(MeshPart, bryla)
+            m = szczelna(bryla)
         except RuntimeError as blad:
             zapisz(nazwa, False, str(blad))
             return

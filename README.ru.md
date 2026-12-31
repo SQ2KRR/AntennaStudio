@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Генератор антенн) 9.0
+# Generator Anten (Генератор антенн) 9.1
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 9.0 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 9.1 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 9.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.0.zip)
+### [⬇ Скачать версию 9.1](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.1.zip)
 
 <table>
 <tr>
@@ -29,6 +29,7 @@
 - Формулы с источниками, подбор размеров и моделирование параметров
 - Крепления к траверсе и мачте, разъёмы, коробки и кожухи
 - Три уровня прочности и три способа усиления деталей, прочные изоляторы для проволочных антенн
+- Полевая коробка питания с прокладкой из TPU для проволочного диполя и Delta Loop
 - Сборочные чертежи и лист «Печать и покупка»
 - Экспорт в STL, 3MF, STEP, PDF, SVG и CSV
 

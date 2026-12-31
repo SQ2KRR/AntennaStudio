@@ -4,6 +4,9 @@ from math import cos,sin,radians
 from FreeCAD import Vector as V
 import Part
 
+from qfh_studio.konstrukcje.krawedzie import zlagodz
+
+
 def buduj(p):
     r = (p["rozporka"]+p["luz"])/2
     rm = (p["maszt"]+p["luz"])/2
@@ -17,11 +20,11 @@ def buduj(p):
     wew = max(rm+s,(r+s/2)/sin(radians(odstep/2)))
     zew = wew+l
     gr = 2*(r+s)
-    korpus = Part.makeCylinder(wew+s,gr,V(0,0,-gr/2))
+    korpus = zlagodz(Part.makeCylinder(wew+s,gr,V(0,0,-gr/2)),V(0,0,1))
     otwory = []
     for kat in katy:
         os = V(cos(radians(kat)),sin(radians(kat)),0)
-        korpus = korpus.fuse(Part.makeCylinder(r+s,l+s,os*(wew-s),os))
+        korpus = korpus.fuse(zlagodz(Part.makeCylinder(r+s,l+s,os*(wew-s),os),os,faza=0.35*s))
         otwory.append(Part.makeCylinder(r,l+1,os*wew,os))
     korpus = korpus.cut(otwory+[Part.makeCylinder(rm,gr+2,V(0,0,-gr/2-1))]).removeSplitter()
     return [(T("Piasta rozpórek"),korpus,True)], [

@@ -1,4 +1,16 @@
-# Stan projektu, 9.0
+# Stan projektu, 9.1
+
+## 9.1 — 31.12.2026
+
+- `konstrukcje/krawedzie.py`: zaokrąglenia i fazy. Bryła jest cięta na warstwy o stałym zarysie, zarys zaokrągla geometria na płaszczyźnie, a z niego powstaje nowa bryła. Nie używaj `makeFillet` ani `makeChamfer` na złożonych bryłach: przy zachodzących łukach OpenCASCADE kończy cały proces, a Python tego nie złapie.
+- `bryly.scal(dodaj, odejmij, os)` obrabia części o stałym zarysie wzdłuż `os` (kierunek warstw), zanim wytnie otwory. `os=None` zostawia krawędzie, gdy składasz z gotowych kawałków.
+- `siatka.py`: jedyne miejsce, w którym powstaje siatka do druku. `czysta` sprawdza część przy budowie, `szczelna` daje siatkę do zapisu.
+- `bryly.najgladsza` próbuje obróbki od pełnej do żadnej i bierze pierwszą z czystą siatką.
+- `konstrukcje/puszka.py`: terenowa puszka anten na linkach. Wymiary uszczelki i wpustu są stałymi na górze pliku. Moduł jest samodzielny.
+- `sprawdz_puszke.py`: szczelność zarysu (po sklejeniu brył wnęka ma być zamknięta), ścisk uszczelek, rozstaw śrub, krawędzie i wyloty izolatorów.
+- `naprezenia_izolatorow.py` liczy też koronę puszki i podaje naprężenie, które przekracza mniej niż 10 mm³ plastiku; maksimum z jednego węzła zależało od siatki.
+
+Niesprawdzone: wydruk puszki, uszczelek i nowych izolatorów, próba wodna, obciążenie, Windows.
 
 ## 9.0 — 31.12.2026
 

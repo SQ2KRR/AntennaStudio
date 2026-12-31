@@ -12,6 +12,7 @@ from . import geometria, geometria_krzywych, krzywe, mechanika as mech, obliczen
 from .konstrukcje import widok as widok_bryl
 from .konstrukcje.zlacza import GNIAZDA
 from .montaz import bryly as polaczenia, definicja
+from .siatka import szczelna
 from .strojenie import Swoboda
 
 IKONA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "ikony", "qfh.svg")
@@ -695,32 +696,6 @@ def _nazwa_pliku(projekt, czesc):
     return f"{_przedrostek(projekt)}_{czesc.Rodzaj}"
 
 
-# (odchyłka w mm, kąt w radianach). Kolejność od najładniejszej; ostatnie są grubsze, ale nadal poniżej warstwy druku.
-DOKLADNOSCI_SIATKI = ((0.04, 0.2), (0.05, 0.15), (0.03, 0.25), (0.06, 0.3), (0.05, 0.27), (0.02, 0.12), (0.03, 0.35),
-                      (0.08, 0.32), (0.1, 0.2), (0.15, 0.3), (0.12, 0.4))
-
-
-def _szczelna_siatka(MeshPart, bryla):
-    """Przy niektórych dokładnościach FreeCAD gubi w siatce całą ścianę, więc próbujemy kilku."""
-    dziurawe = []
-    for liniowa, katowa in DOKLADNOSCI_SIATKI:
-        siatka = MeshPart.meshFromShape(Shape=bryla, LinearDeflection=liniowa, AngularDeflection=katowa)
-        if siatka.isSolid():
-            return siatka
-        dziurawe.append(siatka)
-    # Na dnie zwoju gwintu zostają szczeliny o szerokości zero: brakuje pojedynczych trójkątów.
-    for siatka in dziurawe:
-        siatka.removeDuplicatedPoints()
-        siatka.fillupHoles(NAJWIEKSZA_LUKA, 0)
-        siatka.harmonizeNormals()
-        if siatka.isSolid() and abs(siatka.Volume / bryla.Volume - 1) < 0.01:
-            return siatka
-    raise RuntimeError(T("Nie powstała szczelna siatka STL. Zmień lekko wymiary części."))
-
-
-NAJWIEKSZA_LUKA = 6     # krawędzi; większa dziura to zgubiona ściana, a nie szczelina
-
-
 def _oslona_z_kopula(czesc):
     """Kopuły i ostrołuku nie da się postawić na czubku, więc drukuje się je krawędzią na stole."""
     return czesc.Rodzaj == "oslona" and czesc.Projekt.MOslonaKsztalt in (mech.OSLONA_KOPULA, mech.OSLONA_OSTROLUK)
@@ -748,9 +723,8 @@ def bryla_do_druku(czesc):
 
 def siatka_do_druku(czesc):
     """Siatka w położeniu drukowania: na środku stołu, osłona do góry dnem."""
-    import MeshPart
     bryla = bryla_do_druku(czesc)
-    siatka = _szczelna_siatka(MeshPart, bryla)
+    siatka = szczelna(bryla)
     # Ramka siatki jest dokładna; ramka bryły ze spiralą bywa za duża i część wisiałaby nad stołem.
     ramka = siatka.BoundBox
     siatka.translate(-ramka.Center.x, -ramka.Center.y, -ramka.ZMin)

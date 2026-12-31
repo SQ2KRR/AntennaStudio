@@ -1,5 +1,19 @@
 # Historia zmian
 
+## 9.1 — 31.12.2026
+
+- **Terenowa puszka z uszczelką** do dipola i Delta Loop na linkach. Naciąg drutu bierze gruba korona z trzema uchami, a pod nią wisi skrzynka: słupy śrub na zewnątrz uszczelki, wpust, uszczelka TPU w rowku, pokrywa z moletem. Osobne pierścienie z TPU uszczelniają gniazdo i zaciski M5, a kabel bez gniazda przechodzi przez dławik. W nowych projektach jest domyślna. Do wyboru zostaje też puszka bez uszczelki, z odpływem.
+- **Koniec z ostrymi krawędziami.** Drukowane części anten i modułów mają zaokrąglone naroża i fazy przy stole i na wierzchu. Otwory i pasowania się nie zmieniły. Części ze starszych edytorów (QFH, helisa, Wi‑Fi, uchwyty, stacja BS) są bez zmian.
+- **Gładkie izolatory.** Jajko, żebrowany i płytka mają nowe, obłe kształty, a wyloty kanałów rozszerzają się, żeby krawędź nie przecinała drutu ani linki.
+- Zaciski M5 są u góry puszki, blisko uszu, z szeroką podkładką i dwiema nakrętkami. Pokrywę trzyma dziewięć śrub M3 × 10.
+- **Poprawiony błąd:** wkręt docisku rdzenia wystawał ponad brzeg puszki, więc pokrywa z 9.0 opierała się na jego łbie. Wnęka jest teraz głębsza.
+- **Każda drukowana część anteny sprawdza swoją siatkę przy budowie.** Musi być szczelna i bez trójkątów, które się przecinają. Gdy ozdobna krawędź to psuje, program sam robi prostszą. Dzięki temu zapisują się do STL także części, z których 9.0 nie umiała zrobić pliku: słupek żebrowanego biquada na 863 MHz i uchwyty pętli QQ na 70 cm w stylu skręcanym.
+- **Poprawiony błąd:** w jednoczęściowym uchwycie pętli na 2,4 GHz zatrzaski pokrywy nie miały miejsca i nie dało się jej założyć.
+- W stylu skręcanym do nakrętek skrzynki wchodzi teraz klucz nasadowy.
+- **Lista „Część do druku”** pokazuje część od przodu i lekko z góry. Wcześniej kamera patrzyła na nią od tyłu i od spodu.
+- Dodatek nadal niczego nie potrzebuje: puszka jest częścią Generatora Anten i nie korzysta z żadnego innego dodatku.
+- Projekty z 9.0 otwierają się bez zmian w ustawieniach. Po przebudowie dostają nową puszkę bez uszczelki; włączysz ją w polu „Puszka zasilania”. Wymiary anten i symulacja są te same.
+
 ## 9.0 — 31.12.2026
 
 - **Nowe izolatory do anten z drutu.** Drut leży na szerokim łuku, a nie na krawędzi otworu. Domyślne „jajko” działa jak ceramiczne: drut i linka przechodzą przez siebie, więc plastik jest ściskany, a po pęknięciu antena zostaje na linkach. Do wyboru są też izolator żebrowany i płytka.

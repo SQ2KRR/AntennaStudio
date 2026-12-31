@@ -8,6 +8,8 @@ from math import isfinite, ceil
 from FreeCAD import Vector as V
 import Part
 
+from qfh_studio.konstrukcje.krawedzie import zlagodz
+
 LUZ_OTWORU = 0.4
 MIN_POD_WKLADKA = 1.5
 MIN_MOSTEK_RURKI = 2.0
@@ -97,6 +99,7 @@ def buduj(p):
             dol=dol.fuse(blok(-X,X,y1,y2,-w["rant"],EPS))
     gora=blok(-K,K,-Y,Y,hi,top)
     kanal=walec_y(2*r,0,-Y-1,Y+1,h)
+    dol,gora=(zlagodz(x.removeSplitter(),V(0,0,1),min(2.5,0.6*s),min(1.2,0.3*s)) for x in (dol,gora))
     dol=dol.cut(kanal)
     gora=gora.cut(kanal)
     otw=w["sr"]+LUZ_OTWORU

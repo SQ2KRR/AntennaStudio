@@ -1,11 +1,11 @@
-"""Bryły wszystkich konstrukcji: poprawność, brak kolizji i mieszczenie się na stole. Uruchom:
+"""Bryły wszystkich konstrukcji: poprawność, czysta siatka, brak kolizji i mieszczenie się na stole. Uruchom:
 
     freecadcmd -c "import runpy; runpy.run_path('testy/sprawdz_konstrukcje.py', run_name='__main__')"
 
 Samo `freecadcmd plik.py` wykonuje plik dwa razy i przemilcza wyjątki.
 
 Kolejne argumenty w zmiennej KONSTRUKCJE (np. „yagi,qq”) zawężają próbę. PELNA=0 to jeden wariant na pasmo,
-a PELNA=moc to każdy stopień i styl wzmocnienia, także z obejmami dzielonymi i na szpilkach.
+a PELNA=moc to każdy stopień i styl wzmocnienia, także z obejmami dzielonymi i na szpilkach. STYL=sruby zostawia tylko ten styl.
 """
 import itertools
 import os
@@ -20,6 +20,7 @@ from qfh_studio import konstrukcje as k
 from qfh_studio.konstrukcje import nosnik
 from qfh_studio.konstrukcje.bryly import poprawna
 from qfh_studio.konstrukcje.rysunki_czesci import cel
+from qfh_studio.siatka import czysta
 
 PASMA = {"yagi": ((144, 146), (430, 440), (1290, 1300), (2400, 2483.5)), "qq": ((50, 51), (144, 146), (430, 440), (1290, 1300), (2400, 2483.5)),
          "moxon": ((50, 51), (144, 146), (430, 440), (1290, 1300)), "delta": ((5.9, 6.2), (14, 14.35), (144, 146), (430, 440), (1290, 1300)),
@@ -30,6 +31,7 @@ PASMA = {"yagi": ((144, 146), (430, 440), (1290, 1300), (2400, 2483.5)), "qq": (
          "jpole": ((50, 52), (88, 108), (144, 146), (174, 230)), "qfh_ramiona": ((88, 108), (136.5, 138.5), (174, 230))}
 # Odstęp z pasowania to 0,15 mm na stronę, więc stykające się części mają objętość wspólną równą zeru.
 NAJWIEKSZA_KOLIZJA = 0.02       # mm³
+NAJWIEKSZY_SCISK = 0.25         # część objętości uszczelki
 POMIJANE = {("kabel", "druk"), ("kabel", "kabel")}  # kabel jest giętki, w podglądzie zakręca pod kątem prostym
 
 
@@ -37,7 +39,7 @@ def warianty(rodzina, f):
     """Każde złącze z każdym miejscem i każdy nośnik, bez mnożenia wszystkiego przez wszystko."""
     pola = {x.klucz: x for x in k.pola_konstrukcji(rodzina, f)}
     yield {}
-    for nazwa in ("nosnik", "material_n", "gniazdo", "miejsce", "ile_szpilek", "szpilka_m", "ile"):
+    for nazwa in ("nosnik", "material_n", "gniazdo", "miejsce", "pokrycie_w", "ile_szpilek", "szpilka_m", "ile"):
         for wartosc, _ in pola[nazwa].opcje if nazwa in pola else ():
             zmiany = {nazwa: wartosc}
             if nazwa in ("ile_szpilek", "szpilka_m"):
@@ -59,10 +61,10 @@ def wzmocnienia(rodzina, f):
     if "obejmy_n" in pola:
         nosniki.append({"nosnik": "rurka_izol", "obejmy_n": "dzielone"})
     if "izolator" in pola:
-        nosniki = [{"izolator": x} for x, _ in pola["izolator"].opcje]
+        nosniki = [{"izolator": x, "pokrycie_w": "tpu"} for x, _ in pola["izolator"].opcje] + [{"pokrycie_w": "tpu", "gniazdo": "kabel"}, {"gniazdo": "bnc"}]
     nosniki.append({"material_srub_masztu": "pa"})
     for stopien, _ in pola["moc"].opcje[1:]:
-        for styl, _ in pola["styl"].opcje:
+        for styl in (x for x, _ in pola["styl"].opcje if os.environ.get("STYL", x) == x):
             for n in nosniki:
                 yield {"moc": stopien, "styl": styl, **n}
 
@@ -81,8 +83,15 @@ def kolizje(czesci):
         if "Wkręt" in a.nazwa or "Wkręt" in c.nazwa:
             continue        # wkręt samogwintujący z założenia wcina się w plastik
         wspolna = objetosc_wspolna(a.ksztalt, c.ksztalt)
+        if _scisk(a, c, wspolna) or _scisk(c, a, wspolna):
+            continue
         if wspolna > NAJWIEKSZA_KOLIZJA:
             yield f"{a.nazwa} × {c.nazwa}: {wspolna:.3f} mm³"
+
+
+def _scisk(uszczelka, druga, wspolna):
+    """Uszczelka jest narysowana w stanie swobodnym, więc to, co ją dociska, ma w nią wchodzić. W rowku korpusu musi się mieścić cała."""
+    return uszczelka.nazwa.startswith("Uszczelka") and not druga.nazwa.startswith("Puszka") and wspolna < NAJWIEKSZY_SCISK * uszczelka.ksztalt.Volume
 
 
 def rozjazd_nosnika(q):
@@ -102,6 +111,8 @@ def sprawdz(rodzina, dol, gora, zmiany):
     for c in q.czesci:
         if c.druk and (len(c.ksztalt.Solids) != 1 or not poprawna(c.ksztalt)):
             bledy.append(f"niepoprawna bryła {c.nazwa}")
+        if c.druk and not czysta(c.ksztalt):
+            bledy.append(f"{c.nazwa}: siatka do druku ma dziury albo przecina sama siebie")
         if c.druk and not cel(c.nazwa):
             bledy.append(f"{c.nazwa}: arkusz „Drukuj i kup” nie mówi, po co ta część")
         if c.druk:

@@ -53,7 +53,7 @@ def _podstawa_j(q, s, gora):
     miejsca = [(y0 + zn * (pol_y - 1.5 * m), z) for zn in (1, -1) for z in wysokosci]
     wnetrze += [b.walec(m / 2 + 0.2, (-pol_x - 1, y, z), (pol_x + 1, y, z)) for y, z in miejsca]
     for nazwa, x in (("tył", (-pol_x - 20, -SZPARA / 2)), ("przód", (SZPARA / 2, pol_x + 20))):
-        polowka = b.scal([bryla.common(b.blok(x, (y0 - pol_y, y0 + pol_y), (dol, gora)))], wnetrze)
+        polowka = b.scal([bryla.common(b.blok(x, (y0 - pol_y, y0 + pol_y), (dol, gora)))], wnetrze, b.Z if moc.zebra else b.X)
         q.druk(f"Podstawa J, {nazwa}", polowka, T("PETG albo ASA; trzyma rurki i maszt"))
     for y, z in miejsca:
         nazwa, sruba = b.sruba_przelotowa(m, (pol_x, y, z), (-pol_x, y, z))
@@ -120,7 +120,7 @@ def _dystans_j(q, s, l_s):
         bryla = b.blok((-pol, pol), (-s - pol, pol), (z - h, z + h))
         dziury = [b.walec(q.r, (0, y, z - h - 1), (0, y, z + h + 1)) for y in (0.0, -s)]
         dziury.append(b.walec(b.PILOT_2 / 2, (0, 0, z), (0, pol + 1, z)))
-        q.druk("Dystans rurek J", b.scal([bryla], dziury), T("odstęp osi {0:.1f} mm").format(s))
+        q.druk("Dystans rurek J", b.scal([bryla], dziury, b.Z), T("odstęp osi {0:.1f} mm").format(s))
         q.dodaj("Wkręt 2 × 10", Part.Shape(), "sruba", T("blokuje dystans na rurce"))
 
 
@@ -148,7 +148,7 @@ def dodaj_karkas(q, r_z, r_k, r_w, katy_wkretow, kat_osi, kolnierz, dziury_szpil
               b.walec(b.PILOT_3 / 2, (0, 0, z2 + 14), (r_g + 1, 0, z2 + 14))]
     dziury += [b.walec(g.otwor / 2 + 1.3, (r_k * cos(radians(k)), r_k * sin(radians(k)), -1), (r_k * cos(radians(k)), r_k * sin(radians(k)), 2.0)) for k in kat_osi]
     dziury += [b.walec(b.PRZELOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -1), (r_w * cos(radians(k)), r_w * sin(radians(k)), kolnierz + 1)) for k in katy_wkretow] + dziury_szpilek
-    q.druk("Karkas cewki", b.scal(dodaj, dziury), T("PETG albo ASA, drukuj stojący; trzyma cewkę i promiennik"))
+    q.druk("Karkas cewki", b.scal(dodaj, dziury, b.Z), T("PETG albo ASA, drukuj stojący; trzyma cewkę i promiennik"))
     q.dodaj("Cewka", _cewka(r_c + d_c / 2 + 0.15, d_c, zwoje, skok, z1), "metal",
             T("{0:.2f} µH: {1:.1f} zwoju drutu Ø {2:g} mm na średnicy {3:g} mm, długość {4:.0f} mm").format(indukcyjnosc, zwoje, d_c, fi_c, zwoje * skok))
     q.dodaj("Wkręt M3 × 10", b.walec(1.35, (fi_p / 2, 0, z2 + 14), (r_g + 3, 0, z2 + 14)).fuse(b.walec(2.7, (r_g + 3, 0, z2 + 14), (r_g + 5, 0, z2 + 14))), "sruba",
@@ -231,7 +231,7 @@ class _Ramiona:
                 x, y = r_s * cos(radians(k)), r_s * sin(radians(k))
                 dziury.append(b.walec(b.PRZELOT_3 / 2, (x, y, spod - 1), (x, y, gora + 1)))
                 self.q.skrec(3, (x, y, gora), (x, y, spod))
-        self.q.druk("Piasta ramion", b.scal(dodaj, dziury), T("PETG albo ASA; nasuwana na rurę"))
+        self.q.druk("Piasta ramion", b.scal(dodaj, dziury, b.Z), T("PETG albo ASA; nasuwana na rurę"))
         for _ in (1, 2):
             self.q.dodaj("Wkręt 2 × 10", Part.Shape(), "sruba", T("blokuje piastę na rurze"))
         for n in (0, 1):
@@ -282,8 +282,8 @@ def _glowica_qfh(q, a):
     if moc.zebra:
         bryla += b.pletwy(r_g - 1.0, r_g + moc.zebro[0], moc.zebro[1], z_a - a.fi, spod, [22.5 + 45 * n for n in range(8)], 2 * moc.zebro[0])
     dziury.append(b.walec(b.PILOT_2 / 2, (0, 0, z_rury - 18), (r_g + 1, 0, z_rury - 18)))
-    q.druk("Głowica zasilania QFH", b.scal(bryla, dziury), T("PETG albo ASA; nasuwana na koniec rury"))
-    q.druk("Pokrywa głowicy", b.scal([b.walec(r_g, (0, 0, gora), (0, 0, gora + g_pokrywy))], [b.walec(2.25 if moc.sruby else b.PRZELOT_2 / 2, (x, y, gora - 1), (x, y, gora + 5)) for x, y in wkrety]), T("PETG albo ASA; brzeg uszczelnij silikonem"))
+    q.druk("Głowica zasilania QFH", b.scal(bryla, dziury, b.Z), T("PETG albo ASA; nasuwana na koniec rury"))
+    q.druk("Pokrywa głowicy", b.scal([b.walec(r_g, (0, 0, gora), (0, 0, gora + g_pokrywy))], [b.walec(2.25 if moc.sruby else b.PRZELOT_2 / 2, (x, y, gora - 1), (x, y, gora + 5)) for x, y in wkrety], b.Z), T("PETG albo ASA; brzeg uszczelnij silikonem"))
     for x, y in wkrety:
         if moc.sruby:
             q.skrec(4, (x, y, gora + g_pokrywy), (x, y, spod))

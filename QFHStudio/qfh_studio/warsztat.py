@@ -6,6 +6,8 @@ from math import cos, hypot, pi, sin, sqrt
 import FreeCAD as App
 import Part
 
+from .konstrukcje.krawedzie import zlagodz
+
 V = App.Vector
 X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
 
@@ -37,7 +39,7 @@ def obejma(p):
         otwory.append(walec(Y * (znak * rozstaw), Z, sruba / 2 + 0.25, 2 * pol + 2))
         if p["nakretki"]:
             otwory.append(_gniazdo_nakretki(p, dlugosc, znak * rozstaw, pol))
-    korpus = korpus.cut(otwory)
+    korpus = zlagodz(korpus, Z).cut(otwory)
     polowki = [(T("Połówka {0}").format(i), korpus.common(blok(Z * (strona * (pol / 2 + 0.15)), dlugosc + 2, 2 * rozstaw + 3 * sruba, pol - 0.3)), True)
                for i, strona in ((1, -1), (2, 1))]
     return polowki, [T("2 śruby M{0:g} z nakrętkami i podkładkami stalowymi (osprzęt poliamidowy tylko po ocenie nośności i pasowania), rozstaw {1:.2f} mm, grubość kompletu {2:.2f} mm. Użyj podkładek.").format(sruba, 2 * rozstaw, 2 * pol)]
@@ -66,9 +68,9 @@ def krzyzak(p):
     for u in (-1, 1):
         for v in (-1, 1):
             kierunek = V(0, u, v) / sqrt(2)
-            ramiona.append(walec(kierunek * (poczatek + gleboko / 2 - 2), kierunek, scianka, gleboko + 4))
+            ramiona.append(zlagodz(walec(kierunek * (poczatek + gleboko / 2 - 2), kierunek, scianka, gleboko + 4), kierunek, faza=0.9))
             otwory.append(walec(kierunek * (poczatek + (gleboko + 1) / 2), kierunek, r, gleboko + 1))
-    bryla = walec(V(), X, poczatek, 2 * scianka + 3).fuse(ramiona).cut(otwory)
+    bryla = zlagodz(walec(V(), X, poczatek, 2 * scianka + 3), X).fuse(ramiona).cut(otwory)
     return [(T("Krzyżak"), bryla, True)], [T("Początek gniazda R={0:.2f}, wsunięcie {1:.2f} mm").format(poczatek, gleboko)]
 
 
@@ -82,7 +84,10 @@ def _profil(p, dlugosc):
 def izolator(p):
     r = (p["drut"] + p["luz"]) / 2
     pol = max(10, 3 * r + 3)
-    bryla = blok(V(), 2 * pol, pol + 4, 5).cut([walec(X * (znak * pol / 2), Z, r, 7) for znak in (-1, 1)])
+    otwory = [walec(X * (znak * pol / 2), Z, r, 7) for znak in (-1, 1)]
+    # Rozwarte wyloty: ostra krawędź otworu przecina drut i linkę.
+    otwory += [Part.makeCone(r, r + 1.6, 1.6, V(znak * pol / 2, 0, strona * 1.0), Z * strona) for znak in (-1, 1) for strona in (-1, 1)]
+    bryla = zlagodz(blok(V(), 2 * pol, pol + 4, 5), Z, 6.0).cut(otwory)
     return [(T("Izolator"), bryla, True)], [T("Przełóż przewód przez pierwszy otwór, a linkę przez drugi.")]
 
 

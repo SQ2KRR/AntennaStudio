@@ -85,7 +85,7 @@ def zlozenie(q, program=""):
     _widok_z_boku(r, q, 40, 730, 640, 360)
     _widok_z_przodu(r, q, 720, 730, 300, 360)
     _tabela(r, pozycje, 1060, 100, 596, 1060)
-    for x, kolor, nazwa in ((560, rysunki_czesci.NIEBIESKI, T("drukujesz")), (680, rysunki_czesci.MIEDZ, T("metal do ucięcia")), (850, "#CCD1D9", T("kupujesz gotowe"))):
+    for x, kolor, nazwa in ((610, rysunki_czesci.NIEBIESKI, T("drukujesz")), (730, rysunki_czesci.MIEDZ, T("metal do ucięcia")), (900, "#CCD1D9", T("kupujesz gotowe"))):
         r.prostokat(x, 58, 18, 13, kolor, CIEMNY, 0.8)
         r.tekst(x + 25, 69, nazwa, 13, SZARY, "start")
     return r.svg()
@@ -351,7 +351,8 @@ def _zblizenie(r, q, x0, y0, szer, wys):
     o = widok.narysuj(czesci, (1.0, 0.55, 0.45) if klucz not in STOJACE else (0.8, -1.0, 0.5), 2 * szer, 2 * wys, przyblizenie=(srodek, promien * szer / wys))
     r.obraz(o, x0, y0)
     r.prostokat(x0, y0, szer, wys, "none", RAMKA, 1)
-    for punkt, nazwa, kolor, dx in ((p1, T("P1, żyła"), ZYLA, 120), (p2, T("P2, ekran"), EKRAN, -120)):
+    odsuniecie = 40 if q.rodzina.wisi(q.p, q.w) else 120
+    for punkt, nazwa, kolor, dx in ((p1, T("P1, żyła"), ZYLA, odsuniecie), (p2, T("P2, ekran"), EKRAN, -odsuniecie)):
         x, y = o.piksel(punkt)
         x, y = x0 + x / 2, y0 + y / 2
         r.etykieta(x, y, x + dx, y - 90 if klucz not in ("biquad", "double", "biquad_yagi") else y - 90 * (1 if dx > 0 else -1), nazwa, kolor)

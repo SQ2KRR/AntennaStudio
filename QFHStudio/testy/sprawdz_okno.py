@@ -237,7 +237,14 @@ def proba_wytrzymalosci(s):
     wybierz(s, "Radiofonia AM", "k:delta")
     pola = s.formularz.wiersze
     assert pola["moc"].wartosc() == "mocna" and not pola["izolator"].isHidden() and not pola["styl"].isHidden()
+    assert pola["pokrycie_w"].wartosc() == "tpu", "nowa antena na linkach ma mieć od razu szczelną puszkę"
     zbuduj(s)
+    uszczelki = sorted(o.Nazwa for o in pm.drukowane(s.projekt) if o.Nazwa.startswith("Uszczelka"))
+    assert uszczelki == ["Uszczelka gniazda TPU", "Uszczelka pokrywy TPU", "Uszczelka zacisku TPU", "Uszczelka zacisku TPU"], uszczelki
+    with tempfile.TemporaryDirectory() as katalog:
+        pliki = pm.eksportuj_3mf(s.projekt, katalog)
+        assert len(pliki) == 2 and "uszczelki_TPU" in pliki[1], pliki
+        assert pm.eksportuj_stl(s.projekt, katalog)
     puszka, jajko = objetosc("Puszka"), objetosc("Izolator")
     # Jajka z naroży stoją w antenie ukosem, a w pliku do druku mają stać na płaskim końcu.
     for o in pm.drukowane(s.projekt):
@@ -257,6 +264,9 @@ def proba_wytrzymalosci(s):
         s.pokaz_czesc()
         zdarzenia(80)
         Gui.getMainWindow().grab().save(f"{zdjecie}/wytrzymalosc.png")
+    pola["pokrycie_w"].kontrolka.ustaw("wkrety")
+    zbuduj(s)
+    assert not any(o.Nazwa.startswith("Uszczelka") for o in pm.drukowane(s.projekt)), "puszka bez uszczelki"
     pola["moc"].kontrolka.ustaw("zwykla")
     assert pola["styl"].isHidden()
     s._nowy()

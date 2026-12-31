@@ -1,4 +1,19 @@
-# Raport 9.0 — 31 grudnia 2026
+# Raport 9.1 — 31 grudnia 2026
+
+FreeCAD 26.3, Linux. Puszki, uszczelek ani nowych izolatorów nikt jeszcze nie wydrukował, nie zanurzył i nie obciążył.
+
+- Szczelność zarysu puszki: po sklejeniu wszystkich brył wnęka jest zamknięta w 36 odmianach (trzy stopnie, trzy style, cztery wyjścia kabla). Próba kontrolna na puszce z odpływem poprawnie zgłasza otwór. To dowód, że żaden otwór nie omija uszczelki, a nie próba wodna.
+- Uszczelki: obwodowa ugina się o 15% wysokości, płaskie pierścienie o 20%. Każda mieści się w swoim rowku. Odległość między śrubami pokrywy wynosi najwyżej 50 mm.
+- Wzmocnienia: 1284 nastawy we wszystkich 16 rodzinach, bez błędów. 93 nastawy program odrzucił z wyjaśnieniem, tak samo jak w 9.0.
+- Dotychczasowe nastawy: 1296, bez błędów, 13 odrzuconych z wyjaśnieniem. Doszły do nich wszystkie rodzaje pokryw.
+- Próba sprawdza teraz także siatkę do druku. Pierwszy przebieg wykazał 13 złych nastaw QQ: zatrzaski pokrywy bez miejsca na 2,4 GHz, skrzynkę w stylu skręcanym na 6 m i piastę na prętach gwintowanych. Są poprawione. Po ostatniej poprawce (piasta i zatrzaski) powtórzono 48 nastaw, których dotyczyła, a nie cały przebieg.
+- Zaokrąglanie z OpenCASCADE zamykało cały FreeCAD na jednym z uchwytów QQ. Nowa metoda go nie używa; ten kształt jest w stałej próbie `sprawdz_puszke.py`.
+- Naprężenia (gmsh i CalculiX, 300 N, drut Ø 2,26 mm, stopień wzmocniony): jajko 3,3 MPa, żebrowany 3,4 MPa, płytka 5,3 MPa, korona puszki 4,3 MPa. Tabela jest w instrukcji, rozdział 5. Liczone inną miarą niż w 9.0, więc tych liczb nie należy porównywać z poprzednimi.
+- Moduły „Części i moduły”: 11 z 11 poprawnych. Starsze edytory: 345 brył bez błędów.
+- Testy jednostkowe: 208 zaliczonych. Test `test_sanki_esp_cad` wymaga FreeCAD w ścieżce Pythona i nie był uruchamiany; tej części nie zmieniano.
+- Okno FreeCAD: cały katalog, nowa antena na linkach z puszką terenową, uszczelki w osobnym pliku 3MF, zmiana na puszkę bez uszczelki, dokumentacja, stare pliki. Panel obejrzany w motywie jasnym i ciemnym. Próba `proba_nosnika` nie przechodzi, tak samo jak w 7.4 (zdanie o projektach z 2.0).
+
+## Raport 9.0 — 31 grudnia 2026
 
 FreeCAD 26.3, Linux. Żadnej wzmocnionej części ani izolatora nikt jeszcze nie wydrukował i nie obciążył.
 

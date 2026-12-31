@@ -1,8 +1,9 @@
-"""Naprężenia w izolatorach metodą elementów skończonych: siatka gmsh, obliczenia CalculiX. Uruchamianie jak w sprawdz_konstrukcje.py.
+"""Naprężenia w izolatorach i w koronie puszki metodą elementów skończonych: siatka gmsh, obliczenia CalculiX. Uruchamianie jak w sprawdz_konstrukcje.py.
 
 Potrzebne programy `gmsh` i `ccx` w ścieżce. Materiał jest jednorodny (PETG, 2000 MPa), więc wynik porównuje kształty,
 a nie zastępuje próby prawdziwego wydruku, w którym warstwy trzymają się słabiej.
-SILA to obciążenie w niutonach, domyślnie 300.
+Podajemy naprężenie, które przekracza mniej niż 10 mm³ plastiku: maksimum z jednego węzła zależy głównie od siatki.
+SILA to obciążenie w niutonach, domyślnie 300, a SIATKA to liczba elementów na pełny łuk (do sprawdzenia, czy wynik od niej nie zależy).
 """
 import os
 import subprocess
@@ -14,11 +15,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import FreeCAD  # noqa: F401  uruchamia jądro CAD
 import numpy as np
+from qfh_studio.konstrukcje import bryly as b
 from qfh_studio.konstrukcje.izolatory import Izolator
-from qfh_studio.konstrukcje.wytrzymalosc import JAJKO, PLYTKA, ZEBROWANY
+from qfh_studio.konstrukcje.puszka import Puszka
+from qfh_studio.konstrukcje.wytrzymalosc import JAJKO, PLYTKA, ZEBROWANY, Moc
 
+POMIJANA_OBJETOSC = 10.0            # mm³
 DRUT, POD_DRUTEM = 2.26, 1.0        # mm; bliżej drutu niż 1 mm rządzi sam docisk, liczony osobno
-OPCJE_SIATKI = "Mesh.MeshSizeMin=1.0;\nMesh.MeshSizeMax=4.5;\nMesh.MeshSizeFromCurvature=10;\nMesh.ElementOrder=2;\nMesh.SecondOrderLinear=1;\n"
+OPCJE_SIATKI = "Mesh.MeshSizeMin=0.6;\nMesh.MeshSizeMax=4.5;\nMesh.MeshSizeFromCurvature=" + os.environ.get("SIATKA", "11") + ";\nMesh.ElementOrder=2;\nMesh.SecondOrderLinear=1;\n"
 
 
 def siatka(bryla):
@@ -46,11 +50,15 @@ def siatka(bryla):
     return np.array([wezly[n] for n in uzyte]), [[numer[n] for n in e] for e in elementy]
 
 
-def sily(xyz, k, sila):
+def luki_izolatora(k):
+    """[(łuk, y jego środka, strona wypukła, osie płaszczyzny łuku)]"""
+    return [(k.drut, k.drut.srodek, 1, (1, 2)), (k.linka, k.szczyt_linki - k.linka.srodek, -1, (1, 0) if k.ksztalt == JAJKO else (1, 2))]
+
+
+def sily(xyz, luki, sila):
     """Drut i linka naciskają na dno swoich łuków prostopadle do niego; obie siły się równoważą."""
     wynik = np.zeros_like(xyz)
-    # (łuk, y jego środka, strona wypukła, osie płaszczyzny łuku)
-    for luk, y0, strona, plaszczyzna in ((k.drut, k.drut.srodek, 1, (1, 2)), (k.linka, k.szczyt_linki - k.linka.srodek, -1, (1, 0) if k.ksztalt == JAJKO else (1, 2))):
+    for luk, y0, strona, plaszczyzna in luki:
         a, c = (xyz[:, plaszczyzna[0]] - y0) * strona, xyz[:, plaszczyzna[1]]
         w_bok = xyz[:, 3 - sum(plaszczyzna)]
         ro = np.hypot(a, c)
@@ -62,16 +70,20 @@ def sily(xyz, k, sila):
     return wynik
 
 
+def podpory(xyz):
+    """Trzy węzły, które odbierają bryle swobodę ruchu: jeden w środku i dwa na skrajach."""
+    srodek = xyz[:, 1].mean()
+    return [int(np.argmin(np.linalg.norm(xyz - np.array(p), axis=1))) for p in ((0, srodek, 0), (0, xyz[:, 1].max(), 0), (0, srodek, xyz[:, 2].max()))]
+
+
 def policz(xyz, elementy, obciazenie):
     """Tensor naprężenia w każdym węźle, w MPa."""
-    srodek = xyz[:, 1].mean()
-    a, b, c = (int(np.argmin(np.linalg.norm(xyz - np.array(p), axis=1))) + 1 for p in ((0, srodek, 0), (0, xyz[:, 1].max(), 0), (0, srodek, xyz[:, 2].max())))
+    n1, n2, n3 = (n + 1 for n in podpory(xyz))
     with open("proba.inp", "w") as plik:
         plik.write("*NODE,NSET=NALL\n" + "".join(f"{i},{x:.6f},{y:.6f},{z:.6f}\n" for i, (x, y, z) in enumerate(xyz, 1)))
         plik.write("*ELEMENT,TYPE=C3D10,ELSET=EALL\n" + "".join(f"{i}," + ",".join(str(n + 1) for n in e) + "\n" for i, e in enumerate(elementy, 1)))
-        plik.write("*MATERIAL,NAME=PETG\n*ELASTIC\n2000,0.38\n*SOLID SECTION,ELSET=EALL,MATERIAL=PETG\n*STEP\n*STATIC\n")
-        # Trzy węzły odbierają bryle swobodę ruchu; siły się równoważą, więc prawie nic nie przenoszą.
-        plik.write(f"*BOUNDARY\n{a},1,3\n{b},1,1\n{b},3,3\n{c},1,1\n*CLOAD\n")
+        plik.write("*MATERIAL,NAME=PETG\n*ELASTIC\n2000,0.38\n*SOLID SECTION,ELSET=EALL,MATERIAL=PETG\n*STEP\n*STATIC,SOLVER=ITERATIVE CHOLESKY\n")
+        plik.write(f"*BOUNDARY\n{n1},1,3\n{n2},1,1\n{n2},3,3\n{n3},1,1\n*CLOAD\n")
         plik.writelines(f"{i},{j},{v:.7g}\n" for i, f in enumerate(obciazenie, 1) for j, v in enumerate(f, 1) if v)
         plik.write("*EL FILE\nS\n*END STEP\n")
     subprocess.run(["ccx", "proba"], capture_output=True, check=True)
@@ -92,19 +104,43 @@ def odleglosc(xyz, od):
     return np.concatenate(czesci)
 
 
+def objetosci(xyz, elementy):
+    """Ile mm³ przypada na każdy węzeł."""
+    e = np.array(elementy)
+    a, c, d, f = (xyz[e[:, i]] for i in range(4))
+    czesc = abs(np.einsum("ij,ij->i", np.cross(c - a, d - a), f - a)) / 60
+    return np.bincount(e.ravel(), np.repeat(czesc, 10), len(xyz))
+
+
+def miarodajne(naprezenie, objetosc):
+    """Największa wartość po odrzuceniu najbardziej wytężonych 10 mm³."""
+    kolejno = np.argsort(-naprezenie)
+    return naprezenie[kolejno[np.searchsorted(np.cumsum(objetosc[kolejno]), POMIJANA_OBJETOSC)]]
+
+
 def zbadaj(ksztalt, stopien, sila):
     k = Izolator(ksztalt, DRUT, 0.0, stopien)
-    bryla = k.bryla()
+    # Jajko stoi w druku na końcu, a pozostałe leżą, więc warstwy są prostopadłe do innej osi.
+    opisz(ksztalt, stopien, k.bryla(), luki_izolatora(k), sila, 1 if ksztalt == JAJKO else 0)
+
+
+def zbadaj_korone(stopien, sila):
+    """Dwa druty ciągną koronę w przeciwne strony. Skrzynka pod nią nie bierze w tym udziału, więc jest ucięta."""
+    p = Puszka(0.0, DRUT, None, 5.0, True, Moc(stopien))
+    korona = p.korpus().common(b.blok((-60, 60), (-200, 200), (p.zg - 8, 100)))
+    opisz("korona", stopien, korona, [(p.ucho, p.y_ucha, -1, (1, 2)), (p.ucho, -p.y_ucha, 1, (1, 2))], sila, 0)
+
+
+def opisz(nazwa, stopien, bryla, luki, sila, os_warstw):
     xyz, elementy = siatka(bryla)
-    obciazenie = sily(xyz, k, sila)
+    obciazenie = sily(xyz, luki, sila)
     tensor = policz(xyz, elementy, obciazenie)
-    dalej = odleglosc(xyz, xyz[np.linalg.norm(obciazenie, axis=1) > 0]) > POD_DRUTEM
+    # Siatka nie jest symetryczna, więc podpory przenoszą resztki siły i w jednym węźle pokazują naprężenie, którego w wydruku nie ma.
+    dalej = (odleglosc(xyz, xyz[np.linalg.norm(obciazenie, axis=1) > 0]) > POD_DRUTEM) & (odleglosc(xyz, xyz[podpory(xyz)]) > 3.0)
     g = np.linalg.eigvalsh(tensor[dalej])
     zastepcze = np.sqrt(((g[:, 0] - g[:, 1]) ** 2 + (g[:, 1] - g[:, 2]) ** 2 + (g[:, 2] - g[:, 0]) ** 2) / 2)
-    # Jajko stoi w druku na końcu, a pozostałe leżą, więc warstwy są prostopadłe do innej osi.
-    os_warstw = 1 if ksztalt == JAJKO else 0
-    warstwy = tensor[dalej][:, os_warstw, os_warstw]
-    print(f"{ksztalt:10} stopień {stopien}: {bryla.Volume / 1000:4.0f} cm³, naprężenie zastępcze {zastepcze.max():5.1f} MPa, rozrywanie warstw {warstwy.max():4.1f} MPa", flush=True)
+    warstwy, objetosc = tensor[dalej][:, os_warstw, os_warstw], objetosci(xyz, elementy)[dalej]
+    print(f"{nazwa:10} stopień {stopien}: {bryla.Volume / 1000:4.0f} cm³, naprężenie zastępcze {miarodajne(zastepcze, objetosc):5.1f} MPa, rozrywanie warstw {miarodajne(warstwy, objetosc):4.1f} MPa", flush=True)
 
 
 if __name__ == "__main__":
@@ -116,4 +152,6 @@ if __name__ == "__main__":
         for ksztalt in (JAJKO, ZEBROWANY, PLYTKA):
             for stopien in range(3):
                 zbadaj(ksztalt, stopien, sila)
+        for stopien in range(3):
+            zbadaj_korone(stopien, sila)
         os.chdir(dom)

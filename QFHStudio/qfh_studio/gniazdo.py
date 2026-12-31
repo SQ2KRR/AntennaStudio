@@ -14,6 +14,7 @@ import Part
 
 from . import obiekty
 from .montaz import bryly, definicja
+from .siatka import szczelna
 
 NAJGRUBSZA_SCIANKA = 12.0
 
@@ -158,12 +159,11 @@ def zapisz_interfejs(z, katalog):
 
 def zapisz_bryly(ksztalt, katalog, nazwa):
     """STEP całości i szczelny STL każdej bryły. Zwykły eksport siatki bywa dziurawy na dnie gwintu."""
-    import MeshPart
     pliki = [os.path.join(katalog, f"{nazwa}.step")]
     ksztalt.exportStep(pliki[0])
     for n, bryla in enumerate(ksztalt.Solids, 1):
         pliki.append(os.path.join(katalog, f"{nazwa}{f'_{n}' if len(ksztalt.Solids) > 1 else ''}.stl"))
-        obiekty._szczelna_siatka(MeshPart, bryla).write(pliki[-1])
+        szczelna(bryla).write(pliki[-1])
     return pliki
 
 

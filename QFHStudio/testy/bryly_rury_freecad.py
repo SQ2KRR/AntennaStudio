@@ -11,7 +11,6 @@ from itertools import combinations
 
 import FreeCAD as App
 import Mesh
-import MeshPart
 import Part
 
 try:
@@ -19,6 +18,7 @@ try:
 except NameError:       # uruchomienie przez exec()
     KATALOG = "/home/claude/QFHStudio"
 sys.path.insert(0, KATALOG)
+from qfh_studio.siatka import szczelna
 from qfh_studio import geometria_rury as geo, mechanika as mech, obiekty, obiekty_rury as stacja, obliczenia as obl, rura as rr  # noqa: E402
 
 wyniki = []
@@ -33,10 +33,10 @@ def sprawdz(opis, prawda):
 def sprawna(opis, bryla, ile=1):
     sprawdz(f"{opis}: {ile} poprawna bryła", len(bryla.Solids) == ile and bryla.isValid() and bryla.Volume > 0)
     try:
-        szczelna = obiekty._szczelna_siatka(MeshPart, bryla).isSolid()
+        cala = szczelna(bryla).isSolid()
     except RuntimeError:
-        szczelna = False
-    sprawdz(f"{opis}: szczelna siatka", szczelna)
+        cala = False
+    sprawdz(f"{opis}: szczelna siatka", cala)
 
 
 def czesci_rury(r):

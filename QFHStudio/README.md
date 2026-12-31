@@ -1,4 +1,13 @@
-# Generator Anten 9.0
+# Generator Anten 9.1
+
+## Nowości 9.1
+
+- **Terenowa puszka z uszczelką** do dipola i Delta Loop na linkach. Naciąg drutu bierze gruba korona z trzema uchami, a pod nią wisi skrzynka: słupy śrub na zewnątrz uszczelki, wpust, uszczelka TPU w rowku, pokrywa z moletem. Osobne pierścienie z TPU uszczelniają gniazdo i zaciski M5, a kabel bez gniazda przechodzi przez dławik. W nowych projektach jest domyślna. Do wyboru zostaje też puszka bez uszczelki, z odpływem.
+- **Koniec z ostrymi krawędziami.** Drukowane części anten i modułów mają zaokrąglone naroża i fazy. Otwory i pasowania się nie zmieniły.
+- **Gładkie izolatory.** Jajko, żebrowany i płytka mają nowe, obłe kształty, a wyloty kanałów rozszerzają się, żeby krawędź nie przecinała drutu ani linki.
+- **Poprawiony błąd:** wkręt docisku rdzenia wystawał ponad brzeg puszki, więc pokrywa z 9.0 opierała się na jego łbie. Wnęka jest teraz głębsza.
+
+![Terenowa puszka zasilania](docs/obrazy/puszka_terenowa.png)
 
 ## Nowości 9.0
 

@@ -13,9 +13,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import FreeCAD as App
 import Mesh
-import MeshPart
 import Part
 
+from qfh_studio.siatka import szczelna
 from qfh_studio import krzywe, mechanika as mech, obiekty, obliczenia as obl
 from qfh_studio.montaz import gwinty
 
@@ -23,7 +23,7 @@ BLEDY = []
 
 
 def sprawdz(nazwa, bryla):
-    siatka = obiekty._szczelna_siatka(MeshPart, bryla)
+    siatka = szczelna(bryla)
     dobra = (bryla.isValid() and len(bryla.Solids) == 1 and bryla.Volume > 0 and siatka.isSolid()
              and abs(siatka.Volume / bryla.Volume - 1) < 0.04)
     _zapisz(nazwa, dobra, f"{bryla.Volume / 1000:.1f} cm³")

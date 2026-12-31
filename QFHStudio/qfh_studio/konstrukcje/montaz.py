@@ -9,7 +9,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 
 import Part
 
-from . import bryly as b, nosnik, rf, stojace, wiszace
+from . import bryly as b, krawedzie, nosnik, rf, stojace, wiszace
 from .bryly import Czesc
 from .wykaz import JEDEN_DRUT
 
@@ -119,7 +119,7 @@ class Projekt(nosnik.Plan):
             wnetrze = n.szer - 2 * n.scianka - n.luz, n.wys - 2 * n.scianka - n.luz
             if min(wnetrze) < 3:
                 raise ValueError(T("Nośnik drukowany jest za cienki na łącznik w środku. Zwiększ przekrój albo zmniejsz ściankę."))
-            self.druk("Łącznik odcinków", b.srodkowy((x - LACZNIK / 2, x + LACZNIK / 2), 0, n.z, *wnetrze), T("wklej do połowy w każdy odcinek"))
+            self.druk("Łącznik odcinków", krawedzie.zlagodz(b.srodkowy((x - LACZNIK / 2, x + LACZNIK / 2), 0, n.z, *wnetrze)), T("wklej do połowy w każdy odcinek"))
 
     def wymiary_obejmy(self, n, x=0.0):
         return b.Obejma(n, x, self.p["maszt_fi"], self.material_srub_masztu() == "stal")
@@ -202,15 +202,18 @@ def _obejma_elementu(q, n, korpus, x1, x2, nazwa, obrot=lambda k:k, dodatkowe=()
     gap = max(0.6,n.luz+0.2)/2
     # Uszy zachodzą na pierścień i zapewniają ściankę 1,3 mm przy otworze M3.
     pol_ucha = q.moc.grubosc(3.0)
-    uszy = b.blok((x1,x2),(-szer,szer),(z-pol_ucha,z+pol_ucha))
-    otwor = n.otwor(x1,x2)
+    surowe = b.blok((x1,x2),(-szer,szer),(z-pol_ucha,z+pol_ucha))
     dziury = [b.walec(b.PRZELOT_3/2,(x,y,z-pol_ucha-1),(x,y,z+pol_ucha+1)) for y in (-y_sr,y_sr)]
-    calosc = b.scal([korpus,uszy],[*otwor,*dziury,*dodatkowe])
-    bbox = calosc.BoundBox
-    dol = b.blok((bbox.XMin-1,bbox.XMax+1),(bbox.YMin-1,bbox.YMax+1),(bbox.ZMin-1,z-gap))
-    gora = b.blok((bbox.XMin-1,bbox.XMax+1),(bbox.YMin-1,bbox.YMax+1),(z+gap,bbox.ZMax+1))
-    dolna = calosc.common(dol).removeSplitter()
-    gorna = calosc.common(gora).removeSplitter()
+
+    def polowki(uszy):
+        # Korpus ma już otwór na nośnik. Drugie cięcie tym samym walcem po sklejeniu bywa pomijane, więc uszy dostają swój wcześniej.
+        calosc = b.scal([korpus,*uszy.cut(n.otwor(x1,x2)).Solids],[*dziury,*dodatkowe],None)
+        bbox = calosc.BoundBox
+        zakres = (bbox.XMin-1,bbox.XMax+1),(bbox.YMin-1,bbox.YMax+1)
+        return [calosc.common(b.blok(*zakres,zz)).removeSplitter() for zz in ((bbox.ZMin-1,z-gap),(z+gap,bbox.ZMax+1))]
+    dolna, gorna = polowki(krawedzie.zlagodz(surowe, b.Z))
+    if not (b.czysta(dolna) and b.czysta(gorna)):
+        dolna, gorna = polowki(surowe)
     if any(not t.isValid() or len(t.Solids)!=1 for t in (dolna,gorna)):
         raise ValueError(T("Nie można rozdzielić uchwytu na tym nośniku; wybierz mocowanie wsuwane."))
     q.druk("Dolna obejma "+nazwa,obrot(dolna),T("PETG albo ASA; ściskaj lekko"))
@@ -452,7 +455,7 @@ def buduj_petlowy(q):
     # Oba końce pętli λ/2 wychodzą górą, po bokach słupka; przy dnie zasłaniałby je nośnik.
     y_kabla = max(5.5 + r_kabla, s.pol_wneki - r_kabla)
     dziury += [b.walec(r_kabla, (x_kabla, zn * y_kabla, 0), (x_kabla, zn * y_kabla, s.pol_z + 1)) for zn in (1, -1)]
-    q_korpus = b.scal([_korpus_skrzynki(s, n, q=q), *slupek], dziury)
+    q_korpus = b.scal([_korpus_skrzynki(s, n, q=q), krawedzie.zlagodz(b.scal(slupek, os=None))], dziury, None)
     nakladka = b.blok((s.przod, s.przod + nakladka_g), (-szer, szer), (h - pol_gora, h + pol_gora))
     q.druk("Nakładka górnego pręta", b.scal([nakladka], [b.wzdluz_x(b.PRZELOT_2 / 2, s.przod - 1, s.przod + 9, y, z) for y, z in wkrety]))
     for y, z in wkrety:
@@ -474,7 +477,7 @@ def _petla_kabla(q, s, x, y):
 def _kanaly_ukosne(q, s, korpus, opadanie):
     """Ramiona odwróconego V wychodzą ze skrzynki pod kątem, więc rowki muszą iść za nimi."""
     osie = [((0.0, zn * q.p["szcz"] / 2, 0.0), (0.0, zn * (s.pol_y + 4) , -(s.pol_y + 4 - q.p["szcz"] / 2) * sin(opadanie) / cos(opadanie))) for zn in (1, -1)]
-    return b.scal([korpus], b.rowek(osie, q.r, s.przod + 1))
+    return b.scal([korpus], b.rowek(osie, q.r, s.przod + 1), None)
 
 
 
@@ -589,8 +592,9 @@ class _Krzyz:
         dodaj, odejmij = [b.wzdluz_x(self.r_piasty, x1, x2), *self.n.tuleja(x1, x2)], []
         for y, z in self._kierunki():
             u = y / hypot(y, z), z / hypot(y, z)
-            a, c = self.r_piasty - 2, self.r_piasty + self.wejscie
-            dodaj.append(b.walec(t, (xr, a * u[0], a * u[1]), (xr, c * u[0], c * u[1])))
+            c = self.r_piasty + self.wejscie
+            # Ramiona zaczynają się w osi, a nie w połowie tarczy: ich czoła stykały się tam ze sobą i psuły siatkę.
+            dodaj.append(b.walec(t, (xr, 0, 0), (xr, c * u[0], c * u[1])))
             odejmij.append(b.walec(r, (xr, self.r_piasty * u[0], self.r_piasty * u[1]), (xr, (c + 1) * u[0], (c + 1) * u[1])))
         if self.moc.zebra:
             dodaj.append(b.wzdluz_x(self.r_piasty + 0.7 * self.wejscie, x1, x1 + self.moc.zebro[1]))
@@ -805,8 +809,8 @@ def _duza_osemka(q, x, bok, podwojna):
         raise ValueError(T("Rozpórki nie mieszczą się między ósemką a blachą. Wybierz cieńsze rozpórki."))
     zebra = []
     if q.moc.zebra:
-        # Płetwy liczone są wokół osi Z, a słupek stoi wzdłuż X.
-        zebra = b.pletwy(1.0, r_stopy, q.moc.zebro[1], 10.5, min(10.5 + 1.2 * r_stopy, xr - t), (0, 90, 180, 270))
+        # Płetwy liczone są wokół osi Z, a słupek stoi wzdłuż X. Kończą się 1 mm przed brzegiem stopy i poprzeczki: styczne zostawiały strzępy w siatce.
+        zebra = b.pletwy(1.0, r_stopy - 1.0, q.moc.zebro[1], 10.5, min(10.5 + 1.2 * r_stopy, xr - t - 1.0), (0, 90, 180, 270))
         for k in zebra:
             k.rotate(b.V(), b.Y, 90)
     slupek = [*zebra, b.wzdluz_x(r_stopy, 0, 11), b.wzdluz_x(max(r_slupka, t), 10, przod), b.walec(t, (xr, -r_slupka - wejscie, 0), (xr, r_slupka + wejscie, 0)),
@@ -874,7 +878,7 @@ def _wspornik_masztu(q, zajete, zajete_kolo=0.0):
     if q.moc.zebra:
         nakladka.append(b.grzbiet(rm + 2.0 - m / 2, q.moc.zebro[0], -pol_z, pol_z, 180, (x_m - rm - g_nakladki, 0)))
     q.druk("Nakładka masztu", b.scal(nakladka, [b.walec(rm + 0.2, (x_m, 0, -100), (x_m, 0, 100)),
-                                                 *[b.wzdluz_x(m / 2 + 0.25, x_m - 60, x_m, y, z) for y, z in sruby]]))
+                                                 *[b.wzdluz_x(m / 2 + 0.25, x_m - 60, x_m, y, z) for y, z in sruby]], b.Z))
     dlugosc = max(glebokosc_nakretki, x_m + 6) + wys_nakretki + 0.2 - (x_m - rm - g_nakladki)
     handlowa = next(x for x in b.DLUGOSCI_SRUB if x >= dlugosc)
     for y, z in sruby:
@@ -954,7 +958,7 @@ def _wspornik_masztu_przy_szpilkach(q, y, wystaje):
         c = q.czesci[i]
         if c.nazwa == "Wspornik masztu":
             wneki = [b.wzdluz_x(promien + 0.8, -BLACHA - wystaje - 1.5, 1, zn * y) for zn in (1, -1)]
-            q.czesci[i] = Czesc(c.nazwa, b.scal([c.ksztalt], wneki), c.rodzaj, c.opis, c.material)
+            q.czesci[i] = Czesc(c.nazwa, b.scal([c.ksztalt], wneki, None), c.rodzaj, c.opis, c.material)
     return otwory
 
 
@@ -1030,7 +1034,7 @@ def buduj_gp(q):
         odejmij += [b.walec(m / 2 + 0.25, (x, y, spod - 1), (x, y, 1)) for x, y in szpilki]
         for x, y in szpilki:
             q.skrec(m, (x, y, g_docisku), (x, y, spod))
-    q.druk("Głowica na rurę", b.scal(dodaj, odejmij), T("drukuj górą do stołu"))
+    q.druk("Głowica na rurę", b.scal(dodaj, odejmij, b.Z), T("drukuj górą do stołu"))
     dziury_szpilek = [b.walec(m / 2 + 0.25, (x, y, -1), (x, y, g_docisku + 1)) for x, y in szpilki]
     if q.rodzina.KLUCZ == "gp":
         _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi, g_docisku, dziury_szpilek)
@@ -1066,7 +1070,7 @@ def _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi, grubosc, dziury_szpil
             wysokosc = min(gora - grubosc, 1.8 * (r_z - r_p))
             docisk += b.pletwy(r_p - 1.0, r_z, q.moc.zebro[1], grubosc - 0.5, grubosc + wysokosc, [22.5 + 90 * n for n in range(4)], wysokosc)
         dziury.append(b.walec(q.r, (0, 0, 3), (0, 0, gora + 1)))
-    q.druk("Docisk kołnierza", b.scal(docisk, dziury), T("PETG albo ASA; tuleja podpiera promiennik") if len(docisk) > 1 else T("PETG albo ASA"))
+    q.druk("Docisk kołnierza", b.scal(docisk, dziury, b.Z), T("PETG albo ASA; tuleja podpiera promiennik") if len(docisk) > 1 else T("PETG albo ASA"))
 
 
 def _promiennik_gp(q):

@@ -76,7 +76,7 @@ class Studio(PanelBazowy):
     def pokaz_czesc(self):
         obiekt = self._projekt_istnieje() and self.czesc.wartosc() and self.projekt.Document.getObject(self.czesc.wartosc())
         if obiekt:
-            obiekty.przybliz(obiekt, (1.0, -0.9, 0.5))
+            obiekty.przybliz(obiekt, (-1.0, 0.9, -0.5))
         else:
             self.pokaz_calosc(True)
 

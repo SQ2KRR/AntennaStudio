@@ -2,15 +2,17 @@
 
 O nośności decyduje docisk cienkiego drutu do plastiku, a maleje on z promieniem łuku. Dlatego drut nigdzie nie opiera się o krawędź otworu.
 """
-from dataclasses import dataclass
-from math import cos, degrees, pi, sin
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from math import cos, degrees, pi, radians, sin, sqrt, tan
 
 import Part
 
-from . import bryly as b, wytrzymalosc as w
+from . import bryly as b, krawedzie, wytrzymalosc as w
 
 LUZ = 0.6                   # mm na stronę
 LUZ_PRZEWLEKANIA = 2.5      # mm wolnego miejsca po nieobciążonej stronie łuku; w ciasny nie da się wepchnąć drutu
+ROZWARCIE = 27.0            # stopnie, o tyle odchylają się boki wylotów i rowków
 ODCINKOW = 10               # na tyle części dzieli się łuk w podglądzie
 
 
@@ -61,6 +63,20 @@ class Luk:
         return [luk, *(b.walec(r, (0, pocz.y, zn * self.promien * sin(kres)),
                                (0, pocz.y - 90 * cos(self.polkat), zn * (self.promien * sin(kres) + 90 * sin(self.polkat)))) for zn in (1, -1))]
 
+    def lejki(self, wyjscie):
+        """Rozwarte wyloty: ostra krawędź otworu przecina drut przy każdym poruszeniu na wietrze. `wyjscie` to długość prostego ramienia w plastiku."""
+        kres = pi / 2 - self.polkat
+        od, do, lista = wyjscie - 0.8 * self.margines, wyjscie + 12.0, []
+        for zn in (1, -1):
+            u = b.V(0, -cos(self.polkat), zn * sin(self.polkat))
+            start = b.V(0, self.srodek + self.promien * cos(kres), zn * self.promien * sin(kres)) + u * od
+            lista.append(Part.makeCone(self.r, self.r + (do - od) * tan(radians(ROZWARCIE)), do - od, start, u))
+        return lista
+
+    def wyjscie(self, glowa):
+        """Długość ramienia w okrągłej głowie, współśrodkowej z łukiem."""
+        return sqrt(glowa ** 2 - self.promien ** 2)
+
     def petla(self, wylot):
         """Koniec drutu wraca i jest skręcony ze sobą. `wylot` to y, na którym pętla opuściła już plastik."""
         skret = self.skret(wylot)
@@ -74,6 +90,12 @@ class Luk:
     def nosnosc(self):
         """N przy stałym obciążeniu. W pętli siłę dzielą oba ramiona."""
         return w.nosnosc(self.promien, self.d, 1 if self.polkat else 2)
+
+
+@lru_cache(maxsize=16)
+def _zbudowany(izolator):
+    """Trzy naroża Delta Loop to ten sam izolator, a po zmianie drutu albo puszki zostaje bez zmian."""
+    return izolator.zbuduj()
 
 
 @dataclass(frozen=True)
@@ -115,20 +137,23 @@ class Izolator:
         """Najdalszy punkt bryły po stronie linki."""
         if self.ksztalt == w.JAJKO:
             return self.drut.r + LUZ_PRZEWLEKANIA + self.margines
-        return self.szczyt_linki + self.linka.promien + self.linka.glowa
+        return self.szczyt_linki + self.linka.promien + self._glowy[1]
 
     @property
     def poczatek(self):
         """Najdalszy punkt bryły po stronie anteny."""
         if self.ksztalt == w.JAJKO:
             return self.szczyt_linki - self.linka.r - LUZ_PRZEWLEKANIA - self.margines
-        return self.drut.srodek - self.drut.glowa
+        return self.drut.srodek - self._glowy[0]
 
     # --- Bryły ---
 
     def bryla(self):
+        return _zbudowany(replace(self, polkat=round(self.polkat, 6))).copy()
+
+    def zbuduj(self):
         korpus = {w.JAJKO: self._jajko, w.ZEBROWANY: self._zebrowany, w.PLYTKA: self._plytka}[self.ksztalt]()
-        return b.scal(korpus, [*self.drut.kanal(), *(self._na_strone_linki(k) for k in self.linka.kanal()), *self._otwarcie()])
+        return b.scal([korpus], [*self.drut.kanal(), *(self._na_strone_linki(k) for k in self.linka.kanal()), *self._wyloty()], None)
 
     def _na_strone_linki(self, ksztalt):
         """Linka ciągnie w przeciwną stronę niż drut, a w jajku leży też w prostopadłej płaszczyźnie."""
@@ -138,46 +163,87 @@ class Izolator:
         ksztalt.translate(b.Y * self.szczyt_linki)
         return ksztalt
 
-    def _jajko(self):
-        y1, y2 = self.poczatek, self.koniec
+    def _obrys_jajka(self):
+        """(y1, y2, promień w pasie, promień na końcach, faza)"""
         r_max = self.promien + 0.6 * max(self.drut.r, self.linka.r) + 0.7 * self.margines
-        r_kon = 0.6 * r_max
-        luk = Part.Arc(b.V(0, y1, r_kon), b.V(0, (y1 + y2) / 2, r_max), b.V(0, y2, r_kon)).toShape()
-        boki = [Part.makeLine(b.V(0, y1, 0), b.V(0, y1, r_kon)), luk, Part.makeLine(b.V(0, y2, r_kon), b.V(0, y2, 0)), Part.makeLine(b.V(0, y2, 0), b.V(0, y1, 0))]
-        return [Part.Face(Part.Wire(boki)).revolve(b.V(), b.Y, 360)]
+        return self.poczatek, self.koniec, r_max, 0.66 * r_max, 0.16 * r_max
 
-    def _otwarcie(self):
-        """W jajku ramiona biegną po powierzchni, więc kanał musi być tam otwartym rowkiem."""
+    def _jajko(self):
+        y1, y2, r_max, r_kon, faza = self._obrys_jajka()
+        # Oba końce mają szeroką fazę: na jednym jajko stoi w druku, a drugi wygląda tak samo.
+        luk = Part.Arc(b.V(r_kon, y1 + faza, 0), b.V(r_max, (y1 + y2) / 2, 0), b.V(r_kon, y2 - faza, 0)).toShape()
+        rogi = [b.V(r_kon, y2 - faza, 0), b.V(r_kon - faza, y2, 0), b.V(0, y2, 0), b.V(0, y1, 0), b.V(r_kon - faza, y1, 0), b.V(r_kon, y1 + faza, 0)]
+        return Part.Face(Part.Wire([luk, *Part.makePolygon(rogi).Edges])).revolve(b.V(), b.Y, 360)
+
+    def _wyloty(self):
+        """W jajku ramiona biegną po powierzchni, więc zamiast lejków są tam otwarte rowki o rozchylonych bokach."""
         if self.ksztalt != w.JAJKO:
-            return []
-        r, y = self.linka.r, self.szczyt_linki - self.linka.srodek
-        rowki = [b.blok((zn * self.promien, zn * 60), (y, 90), (-r, r)) for zn in (1, -1)]
-        if not self.polkat:
-            r = self.drut.r
-            rowki += [b.blok((-r, r), (-90, self.drut.srodek), (zn * self.promien, zn * 60)) for zn in (1, -1)]
-        return rowki
+            r1, r2 = self._glowy
+            return [*self.drut.lejki(self.drut.wyjscie(r1)), *(self._na_strone_linki(k) for k in self.linka.lejki(self.linka.wyjscie(r2)))]
+        rowki = [self._na_strone_linki(self._rowek(self.linka, zn)) for zn in (1, -1)]
+        if self.polkat:
+            return rowki + self.drut.lejki(self._droga_w_jajku())
+        return rowki + [self._rowek(self.drut, zn) for zn in (1, -1)]
+
+    @staticmethod
+    def _rowek(luk, zn):
+        """Rowek wzdłuż ramienia, na końcu okrągły. Boki są styczne do kanału, więc przejście jest gładkie."""
+        s, c, dalej = sin(radians(ROZWARCIE)), cos(radians(ROZWARCIE)), 60.0
+        z1, x1 = luk.promien - luk.r * s, luk.r * c
+        z2, x2 = z1 + dalej * c, x1 + dalej * s
+        rogi = [b.V(x, luk.srodek, zn * z) for x, z in ((x1, z1), (x2, z2), (-x2, z2), (-x1, z1))]
+        rowek = Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(b.Y * -90)
+        return rowek.fuse(Part.makeCone(x1, x2, z2 - z1, b.V(0, luk.srodek, zn * z1), b.Z * zn))
+
+    def _droga_w_jajku(self):
+        """Ile mm rozchylone ramię biegnie w plastiku, zanim przebije bok jajka."""
+        y1, y2, r_max, r_kon, faza = self._obrys_jajka()
+        pol, wysokosc = (y2 - y1) / 2 - faza, r_max - r_kon
+        r_luku = (pol ** 2 + wysokosc ** 2) / (2 * wysokosc)
+        kres, t = pi / 2 - self.polkat, 0.0
+        while t < 80.0:
+            y = self.drut.srodek + self.promien * cos(kres) - t * cos(self.polkat)
+            z = self.promien * sin(kres) + t * sin(self.polkat)
+            od_srodka = abs(y - (y1 + y2) / 2)
+            if od_srodka >= pol or z >= r_max - r_luku + sqrt(r_luku ** 2 - od_srodka ** 2):
+                break
+            t += 0.25
+        return t
 
     @property
     def _pol_x(self):
         return max(self.drut.pol_x, self.linka.pol_x)
 
+    @property
     def _glowy(self):
-        return [b.wzdluz_x(self.drut.glowa, -self._pol_x, self._pol_x, self.drut.srodek),
-                b.wzdluz_x(self.linka.glowa, -self._pol_x, self._pol_x, self.szczyt_linki - self.linka.srodek)]
+        """Promienie głów po stronie drutu i linki. Płytka ma obie takie same, bo jej boki są proste."""
+        r1, r2 = self.drut.glowa, self.linka.glowa
+        return (max(r1, r2),) * 2 if self.ksztalt == w.PLYTKA else (r1, r2)
+
+    def _kosc(self, polowa, przejscie=0.0):
+        """Dwie okrągłe głowy i trzon o podanej połowie szerokości, bez ostrych krawędzi."""
+        (r1, r2), pol_x, y1, y2 = self._glowy, self._pol_x, self.drut.srodek, self.szczyt_linki - self.linka.srodek
+        czesci = [b.wzdluz_x(r1, -pol_x, pol_x, y1), b.wzdluz_x(r2, -pol_x, pol_x, y2), b.blok((-pol_x, pol_x), (y1, y2), (-polowa, polowa))]
+        return krawedzie.zlagodz(b.scal(czesci, os=None), promien=przejscie, faza=0.25 * pol_x, luk=0.5 * pol_x)
 
     def _zebrowany(self):
-        """Zaokrąglone talerze wydłużają drogę wody po powierzchni. Od spodu bryła jest ścięta, żeby drukować ją na leżąco."""
+        """Zaokrąglone talerze wydłużają drogę wody po powierzchni. Od spodu są ścięte, żeby drukować izolator na leżąco."""
         pol_x, krok, do = self._pol_x, self.krok_zeber, self.szczyt_linki
-        talerz, obrzeze = pol_x + 0.7 * krok, 0.28 * krok
-        czesci = [*self._glowy(), b.walec(pol_x + 1.0, (0, 0, 0), (0, do, 0))]
+        trzon, talerz = pol_x + 1.0, pol_x + 0.75 * krok
+        poczatek, koniec = do / 2 - 2.5 * krok, do / 2 + 2.5 * krok
+        # Walec talerzy kończy się w głowach, tam gdzie są od niego szersze; brzeg pod kątem 45° przecina ich wierzch czysto.
+        punkty = [(poczatek - 5.5, 0, 0), (poczatek - 5.5, trzon - 2.0, 0), (poczatek - 3.5, trzon, 0)]
         for n in range(5):
             y = do / 2 + (n - 2) * krok
-            czesci += [b.walec(talerz - obrzeze, (0, y - obrzeze, 0), (0, y + obrzeze, 0)), Part.makeTorus(talerz - obrzeze, obrzeze, b.V(0, y, 0), b.Y)]
-        return [czesci[0].fuse(czesci[1:]).cut(b.blok((-60, -pol_x), (-90, do + 90), (-60, 60)))]
+            # Boki talerza są pochylone, a doliny okrągłe: deszcz je płucze, a wydruk nie ma karbów.
+            punkty += [(y + a * krok, x, r * krok) for a, x, r in ((-0.33, trzon, 0.18), (-0.2, talerz, 0.17), (0.2, talerz, 0.17), (0.33, trzon, 0.18))]
+        punkty += [(koniec + 3.5, trzon, 0), (koniec + 5.5, trzon - 2.0, 0), (koniec + 5.5, 0, 0)]
+        talerze = Part.Face(krawedzie.profil(punkty)).revolve(b.V(), b.Y, 360).cut(b.blok((-90, -pol_x), (-90, do + 90), (-90, 90)))
+        # Trzon kości chowa się w walcu talerzy; styczne powierzchnie zostawiłyby w bryle strzępy.
+        return b.scal([self._kosc(0.55 * pol_x, 0.25 * self.drut.glowa), talerze], os=None)
 
     def _plytka(self):
-        waska = min(self.drut.glowa, self.linka.glowa)
-        return [*self._glowy(), b.blok((-self._pol_x, self._pol_x), (self.drut.srodek, self.szczyt_linki - self.linka.srodek), (-waska, waska))]
+        return self._kosc(self._glowy[0])
 
     # --- To, co przez izolator przechodzi ---
 

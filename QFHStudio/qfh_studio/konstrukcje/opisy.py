@@ -71,7 +71,8 @@ def _rdzen(q):
                   T("Uzwojenie od gniazda: jeden koniec do styku, drugi do kołnierza. Uzwojenie od anteny: końce do obu śrub M5 (P1 i P2)."))
     return [nawijanie, od_gniazda, T("Załóż rdzeń na słupek w puszce i przykręć docisk. Nie dokręcaj mocno: ferryt jest kruchy."),
             T("Drut anteny przewlecz przez ucho, owiń na sobie 5-6 razy i dopiero jego koniec zaprowadź pod śrubę M5. Ciężar trzyma ucho, a nie śruba."),
-            T("Dolny otwór Ø 3 mm zostaw drożny: tędy wycieka skroplona woda.")]
+            T("Zanim zamkniesz puszkę, sprawdź omomierzem, czy każde uzwojenie ma przejście. Potem włóż torebkę żelu krzemionkowego i załóż uszczelkę.") if q.p.get("pokrycie_w") == "tpu"
+            else T("Dolny otwór Ø 3 mm zostaw drożny: tędy wycieka skroplona woda.")]
 
 
 def _petlowy(q):
@@ -130,7 +131,7 @@ def montaz(q):
     if q.rodzina.wisi(q.p, q.w):
         kroki += [T("Izolatory i puszkę drukuj z PETG albo ASA, z wypełnieniem 100%. Jajko stawiaj na płaskim końcu, płytkę i izolator żebrowany kładź płasko. PLA mięknie na słońcu, więc się nie nadaje."),
                   T("Zanim zawiesisz antenę, powieś na każdym izolatorze i uchu puszki ok. {0:.0f} kg na dobę, tuż nad ziemią. To dwa razy więcej, niż pociągnie drut przy silnym wietrze.").format(2 * q.sila / 9.81),
-                  T("Zmontuj puszkę: gniazdo od dołu, rdzeń na słupek, śruby M5 w boczne ściany."),
+                  T("Zmontuj puszkę: gniazdo od dołu, rdzeń na słupek, śruby M5 w boczne ściany, łbem do środka. Koniec drutu zaciśnij między dwiema nakrętkami."),
                   T("Przewlecz drut przez kanały w uchach i izolatorach, a wolny koniec owiń co najmniej pięć razy wokół drutu. Linka idzie przez drugi kanał. Naciągaj stopniowo i zostaw zwis.")]
     elif klucz == "jpole":
         kroki += [T("Skręć albo zlutuj rurki z mostkiem w literę J. Ustaw równy odstęp osi: {0} mm.").format(_mm(q.rodzina.odstep(q.p))),
@@ -173,7 +174,10 @@ def montaz(q):
         kroki += [T("Zaznacz położenia elementów. Załóż korpusy i dolne obejmy promieniowo, skręć parami śrub nylonowych M3 z nakrętkami. Nie zgniataj rurki. Obejma masztu, kołnierz i osobna płytka złącza zachowują dotychczasowe mocowania.")]
     if n in ("pret_izol", "rurka_izol"):
         kroki += [T("Nie używaj włókna węglowego ani metalowych tulei w pobliżu elementów. Dociśnij uchwyty lekko; cienką rurkę łatwo zgnieść. Sprawdź obrót każdego uchwytu i wykonaj pomiar RF po montażu.")]
-    if q.p.get("pokrycie_w") == "tpu":
+    if q.p.get("pokrycie_w") == "tpu" and q.rodzina.wisi(q.p, q.w):
+        kroki += [T("Załóż pierścienie z TPU: jeden pod kołnierz gniazda i po jednym pod szeroką podkładkę każdej śruby M5. Włóż do środka torebkę żelu krzemionkowego."),
+                  T("Ułóż uszczelkę w rowku, szerokim spodem w dół, na sucho, bez silikonu. Śruby pokrywy dokręcaj na krzyż i po trochu, aż pokrywa dotknie korpusu na całym obwodzie.")]
+    elif q.p.get("pokrycie_w") == "tpu":
         kroki += [T("Załóż płaską uszczelkę TPU i skręć pokrywę równomiernie. Uszczelnij osobno przepusty przewodów; sprawdź szczelność.")]
     elif q.p.get("pokrycie_w") == "zatrzask":
         kroki += [T("Załóż pokrywę ostrożnie, aż oba języki wejdą w kieszenie. Nie używaj siły; wydrukuj próbkę.")]

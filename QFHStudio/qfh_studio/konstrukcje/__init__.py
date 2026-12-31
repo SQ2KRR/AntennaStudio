@@ -58,9 +58,7 @@ def pola_konstrukcji(rodzina, f):
                           grupa=pola.NOSNIK, opcje=(("wsuwane", T("Wsuwane z blokadą")), ("dzielone", T("Dzielone na śruby M3"))),
                           gdy=("nosnik", ("pret_izol", "rurka_izol"))))
     if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "petlowy", "krzyzowa", "qq", "petla", "delta"):
-        lista.append(Pole("pokrycie_w", T("Pokrywa puszki wibratora"), "wkrety",
-                          T("Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno."),
-                          grupa=pola.ZASILANIE, opcje=(("wkrety", T("Na wkręty")), ("tpu", T("Na wkręty z uszczelką TPU")), ("zatrzask", T("Zatrzaskowa")))))
+        lista.append(_pokrywa(_na_linkach(rodzina, f)))
     maszt = pola.pola_masztu(f)
     if rodzina.KLUCZ in (*NA_RURZE, "jpole"):
         # Ta antena stoi na maszcie, więc nie ma obejmy, którą można by wyłączyć.
@@ -69,6 +67,16 @@ def pola_konstrukcji(rodzina, f):
         maszt = tuple(replace(x, gdy=(), etykieta=T("Średnica rury nośnej"), podpowiedz=T("Rura PVC z hydrauliki, w osi anteny. Metalowa popsuje antenę."))
                       for x in maszt if x.klucz == "maszt_fi")
     return tuple(lista + list(maszt)) + wytrzymalosc.pola(_na_linkach(rodzina, f))
+
+
+def _pokrywa(na_linkach):
+    if na_linkach:
+        return Pole("pokrycie_w", T("Puszka zasilania"), "wkrety",
+                    T("Terenowa ma uszczelkę w rowku, pierścienie pod gniazdem i śrubami oraz dławik na kabel. Bez uszczelki puszka dostaje otwór odpływowy."),
+                    grupa=pola.ZASILANIE, opcje=(("tpu", T("Terenowa, z uszczelką TPU")), ("wkrety", T("Bez uszczelki, z odpływem"))))
+    return Pole("pokrycie_w", T("Pokrywa puszki wibratora"), "wkrety",
+                T("Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno."),
+                grupa=pola.ZASILANIE, opcje=(("wkrety", T("Na wkręty")), ("tpu", T("Na wkręty z uszczelką TPU")), ("zatrzask", T("Zatrzaskowa"))))
 
 
 def _na_linkach(rodzina, f):
@@ -82,8 +90,8 @@ def pola_nowego_projektu(rodzina, f):
     if rodzina.KLUCZ in ("yagi", "krzyzowa", "biquad_yagi"):
         nowe.update(nosnik="rurka_izol", obejmy_n="dzielone" if f > 300 else "wsuwane")
     if _na_linkach(rodzina, f):
-        # Cała siła wisi tu na plastiku, więc zapas ma być od razu.
-        nowe["moc"] = "mocna"
+        # Cała siła wisi tu na plastiku, a puszka moknie cały rok, więc zapas i uszczelka mają być od razu.
+        nowe.update(moc="mocna", pokrycie_w="tpu")
     if f > 800:
         nowe.update(material_masztu="gfrp", material_srub_masztu="pa")
         # Ground Plane ma rurę mieszczącą wtyk; nie zmniejszamy jej w ciemno.

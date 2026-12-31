@@ -3,6 +3,9 @@ from qfh_studio.jezyk import T
 from FreeCAD import Vector as V
 import Part
 
+from qfh_studio.konstrukcje.krawedzie import zlagodz
+
+
 def buduj(p):
     b = p["szer"] + p["luz"]
     h = b if p["okragly"] else p["wys"] + p["luz"]
@@ -13,7 +16,7 @@ def buduj(p):
     w = b+2*s
     # Dolne ramiona sięgają poniżej osi: prowadnica jest pełnym otworem.
     dol = -max(h/2, r+2)
-    korpus = Part.makeBox(l,w,h/2+s-dol,V(-l/2,-w/2,dol))
+    korpus = zlagodz(Part.makeBox(l,w,h/2+s-dol,V(-l/2,-w/2,dol)),V(0,0,1),min(2.5,0.6*s),0.3*s)
     if p["okragly"]:
         kanal = Part.makeCylinder(b/2,l+2,V(-l/2-1,0,0),V(1,0,0))
         otwarcie = Part.makeBox(l+2,b,-dol+0.01,V(-l/2-1,-b/2,dol-0.01))

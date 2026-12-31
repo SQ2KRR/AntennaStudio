@@ -13,6 +13,7 @@ from . import obiekty
 from .konstrukcje.bryly import Czesc, poprawna
 from .konstrukcje.wykaz import w_jezyku
 from .program import NAZWA, WERSJA
+from .siatka import szczelna
 
 CIENKI_DRUT = 4.5       # mm; takie druty dostają w widoku 3D linię, która nie znika po oddaleniu
 KOLOR_DRUKU = (0.44, 0.65, 0.83)
@@ -216,7 +217,6 @@ def _styk(ksztalt, kierunek):
 
 def _uklad_druku(grupa):
     """[(nazwa pliku, etykieta, siatka, sztuk)]; jednakowe części są jedną pozycją."""
-    import MeshPart
     pozycje = {}
     for obiekt in drukowane(grupa):
         klucz = getattr(obiekt, "Nazwa", obiekt.Label), round(obiekt.Shape.Volume, 1)
@@ -226,7 +226,7 @@ def _uklad_druku(grupa):
         nazwa = nazwa_pliku(w_jezyku(etykieta))
         uzyte[nazwa] += 1
         koniec = f"_{uzyte[nazwa]}" if uzyte[nazwa] > 1 else ""
-        wynik.append((nazwa + koniec, etykieta, obiekty._szczelna_siatka(MeshPart, do_druku(lista[0].Shape)), len(lista)))
+        wynik.append((nazwa + koniec, etykieta, szczelna(do_druku(lista[0].Shape)), len(lista)))
     return wynik
 
 
@@ -248,12 +248,15 @@ def eksportuj_stl(grupa, katalog):
     return pliki
 
 
+def _z_tpu(nazwa):
+    return nazwa.startswith("Uszczelka") and nazwa.endswith("TPU")
+
+
 def eksportuj_3mf(grupa, katalog):
     pozycje = _uklad_druku(grupa)
     # Osobny plik dla miękkiego materiału: nie drukujemy TPU z nastawami PETG.
-    nazwy_tpu = ("Uszczelka pokrywy TPU", "Uszczelka TPU")
-    tpu = [p for p in pozycje if p[1] in nazwy_tpu]
-    sztywne = [p for p in pozycje if p[1] not in nazwy_tpu]
+    tpu = [p for p in pozycje if _z_tpu(p[1])]
+    sztywne = [p for p in pozycje if not _z_tpu(p[1])]
     pliki = []
     for lista, koniec in ((sztywne, "do_druku"), (tpu, "uszczelki_TPU")):
         if lista:

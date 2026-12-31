@@ -11,7 +11,8 @@ import FreeCAD as App
 import Part
 
 from ..montaz.bryly import zloz
-from . import nosnik
+from ..siatka import czysta
+from . import krawedzie, nosnik
 from .nosnik import NAKRETKI, TYL_SKRZYNKI
 
 V = App.Vector
@@ -20,6 +21,7 @@ X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
 # Wkręt 2 × 10 w otworze 1,8 mm trzyma w wydruku najlepiej; M3 × 10 sam nacina otwór 2,6 mm.
 PILOT_2, PRZELOT_2, PILOT_3, PRZELOT_3 = 1.8, 2.3, 2.6, 3.4
 POKRYWA = 2.5
+KLUCZ_NASADOWY = 8.6         # mm, zewnętrzna średnica nasadki 5,5 mm na nakrętkę M3
 DLUGOSCI_SRUB = (10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160)
 NAJDLUZSZA_SRUBA = 80        # mm; dłuższą zastępuje kawałek pręta gwintowanego
 
@@ -287,10 +289,12 @@ class Skrzynka(nosnik.Skrzynka):
         rowki = rowek((((self.x, -self.pol_y - 1, self.z), (self.x, self.pol_y + 1, self.z)),), self.r, self.przod + 1)
         if self.pokrycie == "zatrzask":
             wkrety = [blok((self.przod - 7.3, self.przod - 4.7), (y - znak*0.9, y + znak*0.2), (z-2.7,z+2.7)) for znak,y,z in self._zatrzaski()]
+            # Języki idą po zewnętrznej stronie ścian, a w jednoczęściowym uchwycie pętli jest tam plastik.
+            wkrety += [blok((self.przod - 7.5, self.przod + 1), (y, y + znak*2.3), (z-3, z+3)) for znak,y,z in self._zatrzaski()]
         elif self.na_wylot:
             wkrety = [wzdluz_x(PRZELOT_3 / 2, self.tyl - 1, self.przod + 1, y, z) for y, z in self.katy()]
-            # Do nakrętki z tyłu musi wejść klucz, nawet gdy obok wyrasta uchwyt.
-            wkrety += [wzdluz_x(3.8, self.tyl - 40, self.tyl, y, z) for y, z in self.katy()]
+            # Do nakrętki z tyłu musi wejść klucz nasadowy, nawet gdy obok wyrasta uchwyt. Węższy otwór byłby styczny do boku i zostawiał ściankę o grubości zero.
+            wkrety += [wzdluz_x(KLUCZ_NASADOWY / 2, self.tyl - 40, self.tyl, y, z) for y, z in self.katy()]
         else:
             wkrety = [wzdluz_x(PILOT_2 / 2, self.przod - 8.5, self.przod + 1, y, z) for y, z in self.katy()]
         if self.gniazdo:
@@ -306,7 +310,7 @@ class Skrzynka(nosnik.Skrzynka):
             return None
         a, c = self.przod, self.przod + self.odstep_pokrywy
         # Płaska uszczelka na obwodzie; przejścia śrub pozostają wolne.
-        brzeg = blok((a,c), (-self.pol_y,self.pol_y),(self.z-self.pol_z,self.z+self.pol_z))
+        brzeg = krawedzie.zlagodz(blok((a,c), (-self.pol_y,self.pol_y),(self.z-self.pol_z,self.z+self.pol_z)), promien=2.0, faza=0)
         otwor = blok((a-1,c+1),(-self.pol_y+2.2,self.pol_y-2.2),(self.z-self.pol_z+2.2,self.z+self.pol_z-2.2))
         return brzeg.cut([otwor, *[wzdluz_x(self._przelot, a-1,c+1,y,z) for y,z in self.katy()]]).removeSplitter()
 
@@ -325,7 +329,7 @@ class Skrzynka(nosnik.Skrzynka):
                 zaczep = blok((a-7,a-5), (y-znak*0.65,y+znak*0.45),(z-2,z+2))
                 jezyki += [jezyk,most,zaczep]
             return zloz([plytka,*jezyki],[])
-        return zloz([plytka], [wzdluz_x(self._przelot, a - 1, a + 9, y, z) for y, z in self.katy()])
+        return scal([plytka], [wzdluz_x(self._przelot, a - 1, a + 9, y, z) for y, z in self.katy()])
 
     def wkrety(self):
         """[(nazwa, bryła)]"""
@@ -352,12 +356,38 @@ def poprawna(ksztalt):
     return k.isValid()
 
 
-def scal(dodaj, odejmij):
-    """Jak `zloz`, ale z komunikatem, który mówi, co zmienić."""
-    try:
-        return zloz(dodaj, odejmij)
-    except RuntimeError:
-        raise ValueError(T("Uchwyt rozpada się na części. Zmniejsz nośnik, gniazdo albo średnicę drutu.")) from None
+def najgladsza(sposoby):
+    """Pierwsza bryła z czystą siatką. Sposoby idą od najładniejszego, a ostatni to zwykłe ostre krawędzie. None, gdy żaden nie dał bryły."""
+    wynik = None
+    for sposob in sposoby:
+        try:
+            wynik = sposob()
+        except RuntimeError:
+            continue
+        if czysta(wynik):
+            break
+    return wynik
+
+
+def _obrobione(dodaj, os, **jak):
+    """Kawałki o stałym zarysie skleja przed obróbką, żeby faza biegła dookoła całości, a nie każdego z osobna."""
+    proste = [k for k in dodaj if krawedzie.warstwowa(k, os)]
+    if not proste:
+        return dodaj
+    razem = proste[0].fuse(proste[1:]).removeSplitter() if len(proste) > 1 else proste[0]
+    return [krawedzie.zlagodz(k, os, **jak) for k in razem.Solids] + [k for k in dodaj if not any(k is x for x in proste)]
+
+
+def scal(dodaj, odejmij=(), os=X):
+    """Jak `zloz`, ale z obrobionymi krawędziami i z komunikatem, który mówi, co zmienić.
+
+    `os` to kierunek, w którym rosną warstwy. None zostawia krawędzie bez zmian: tak składa się część z kawałków już obrobionych.
+    """
+    obrobki = ({}, {"ostroznie": True}, {"ostroznie": True, "faza": 0.0}) if os else ()
+    wynik = najgladsza([*(lambda jak=jak: zloz(_obrobione(dodaj, os, **jak), odejmij) for jak in obrobki), lambda: zloz(dodaj, odejmij)])
+    if wynik is None:
+        raise ValueError(T("Uchwyt rozpada się na części. Zmniejsz nośnik, gniazdo albo średnicę drutu."))
+    return wynik
 
 
 def wspornik_gniazda(n, g, x, z):
@@ -462,7 +492,7 @@ class Obejma:
             # Łuk grubszy w środku: nakładka zgina się między śrubami, więc tam potrzebuje plastiku.
             pol = self.r + self._obok_masztu - self.sruba - 1.0
             dodaj.append(grzbiet(pol, self.moc.zebro[0], z1, z2, 90, (self.x, self.grzbiet)))
-        return scal(dodaj, self._wspolne())
+        return scal(dodaj, self._wspolne(), Z)
 
     def sruby(self):
         """[(nazwa, bryła)]"""

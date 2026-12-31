@@ -1,4 +1,11 @@
-# Generator Anten 9.0
+# Generator Anten 9.1
+
+## Nowości 9.1
+
+- **Terenowa puszka z uszczelką** do dipola i Delta Loop na linkach. Naciąg drutu bierze gruba korona z trzema uchami, a pod nią wisi skrzynka: słupy śrub na zewnątrz uszczelki, wpust, uszczelka TPU w rowku, pokrywa z moletem. Osobne pierścienie z TPU uszczelniają gniazdo i zaciski M5, a kabel bez gniazda przechodzi przez dławik. W nowych projektach jest domyślna. Do wyboru zostaje też puszka bez uszczelki, z odpływem.
+- **Koniec z ostrymi krawędziami.** Drukowane części anten i modułów mają zaokrąglone naroża i fazy. Otwory i pasowania się nie zmieniły.
+- **Gładkie izolatory.** Jajko, żebrowany i płytka mają nowe, obłe kształty, a wyloty kanałów rozszerzają się, żeby krawędź nie przecinała drutu ani linki.
+- **Poprawiony błąd:** wkręt docisku rdzenia wystawał ponad brzeg puszki, więc pokrywa z 9.0 opierała się na jego łbie. Wnęka jest teraz głębsza.
 
 ## Nowości 9.0
 
@@ -174,15 +181,38 @@ Grubsza ściana jest mocniejsza dopiero z odpowiednim wydrukiem: co najmniej 5 o
 
 Gdy grubsze części nie mieszczą się w małej antenie, program odmawia i mówi, co zmienić. Powyżej 300 MHz dodatkowy plastik może obniżyć rezonans, a symulacja go nie liczy.
 
+#### Puszka zasilania na linkach
+
+![Terenowa puszka zasilania](obrazy/puszka_terenowa.png)
+
+Dipol i Delta Loop na linkach mają w **Złącze i zasilanie → Puszka zasilania** dwie odmiany:
+
+| Odmiana | Co dostajesz |
+|---|---|
+| **Terenowa, z uszczelką TPU** (domyślna w nowych projektach) | Uszczelka 2,2 × 2,6 mm w rowku, ścisk 15%, pierścienie pod gniazdem i zaciskami M5, dławik na kabel, gdy nie ma gniazda |
+| **Bez uszczelki, z odpływem** | Ta sama puszka bez rowka. Brzeg uszczelniasz silikonem, a w dnie jest otwór Ø 3 mm na skropliny |
+
+Jak ją złożyć:
+
+1. Korpus drukuj tylną ścianą do stołu, pokrywę gładką stroną do stołu, z PETG albo ASA. Uszczelki drukuj z TPU 95A, płasko, z wypełnieniem 100%. W eksporcie 3MF są w osobnym pliku.
+2. Przykręć gniazdo od dołu, z pierścieniem TPU pod kołnierzem. Gniazda na nakrętkę mają własny O-ring.
+3. Włóż śruby M5 łbem do środka. Na zewnątrz idą kolejno: pierścień TPU, szeroka podkładka Ø 15 mm, nakrętka, koniec drutu, druga nakrętka.
+4. Załóż rdzeń z uzwojeniem na słupek i dociśnij wkrętem M3 × 10.
+5. Włóż torebkę żelu krzemionkowego. Uszczelkę ułóż w rowku na sucho, szerokim spodem w dół.
+6. Dziewięć wkrętów M3 × 10 dokręcaj na krzyż i po trochu, aż pokrywa dotknie korpusu na całym obwodzie.
+
+**Szczelność jest policzona, a nie sprawdzona.** Zanim zawiesisz antenę, zamknij w puszce suchą chusteczkę i zanurz ją na 30 minut w wodzie.
+
 #### Izolatory i siły
 
-Naprężenia obliczone dla siły 300 N i drutu Ø 2,26 mm, metodą elementów skończonych (`testy/naprezenia_izolatorow.py`). Materiał jest w obliczeniu pełny i jednorodny:
+Naprężenia obliczone dla siły 300 N i drutu Ø 2,26 mm, metodą elementów skończonych (`testy/naprezenia_izolatorow.py`). Materiał jest w obliczeniu pełny i jednorodny. Podana wartość to naprężenie, które przekracza mniej niż 10 mm³ plastiku. Wersja 9.0 podawała maksimum z jednego punktu, więc tych liczb nie porównuj z poprzednimi:
 
 | Kształt | Zwykły | Wzmocniony | Pancerny | Plastik (wzmocniony) |
 |---|---|---|---|---|
-| Jajko | 6,4 MPa | 4,3 MPa | 3,3 MPa | 46 cm³ |
-| Żebrowany | 6,4 MPa | 4,3 MPa | 3,0 MPa | 87 cm³ |
-| Płytka | 9,1 MPa | 6,5 MPa | 5,6 MPa | 54 cm³ |
+| Jajko | 5,2 MPa | 3,3 MPa | 2,7 MPa | 43 cm³ |
+| Żebrowany | 4,9 MPa | 3,4 MPa | 2,6 MPa | 85 cm³ |
+| Płytka | 7,5 MPa | 5,3 MPa | 4,2 MPa | 56 cm³ |
+| Korona puszki | 6,9 MPa | 4,3 MPa | 3,2 MPa | cała puszka 215 cm³ |
 
 Jajko jest tak samo mocne jak żebrowany, a zużywa połowę plastiku. Żebrowany ma za to najdłuższą drogę prądu po powierzchni, więc lepiej znosi deszcz, brud i dużą moc.
 
@@ -194,7 +224,7 @@ Najsłabszym miejscem jest nacisk cienkiego drutu na plastik. Program przyjmuje 
 
 W Yagi-Uda, Yagi krzyżowej, Moxonie, dipolu sztywnym i Biquad Yagi wybierz nośnik **Gładki pręt izolacyjny** lub **Rurka izolacyjna**, a poniżej **Uchwyty na gładkim nośniku → Dzielone na śruby M3**. Program zachowuje osie przewodników i dodaje dolne obejmy oraz śruby nylonowe M3 z nakrętkami. Obejmy zakładasz promieniowo; nie trzeba zdejmować sąsiednich elementów. Nie ściskaj cienkiej rurki aż do deformacji. Obejma masztu, kołnierz reflektora i osobna płytka złącza zachowują poprzednią konstrukcję.
 
-Dla Yagi-Uda, Yagi krzyżowej, Moxona, dipola, QQ i Delty wybierz **Złącze i zasilanie → Pokrywa puszki wibratora**: na wkręty, na wkręty z płaską uszczelką TPU 1 mm albo zatrzaskowa. Pokrywa jest dopasowana do właściwej lokalizacji zasilania; otwory, przejścia ramion i dopasowanie RF nie zmieniają położenia. Zatrzaski są po bokach, mają płytkie kieszenie i wymagają próbki. Uszczelka płaska nie zapewnia szczelności całej puszki — osobno zabezpiecz przepusty.
+Dla Yagi-Uda, Yagi krzyżowej, Moxona, dipola, QQ i Delty wybierz **Złącze i zasilanie → Pokrywa puszki wibratora** (dipol i Delta na linkach mają zamiast niej puszkę terenową, opisaną wyżej): na wkręty, na wkręty z płaską uszczelką TPU 1 mm albo zatrzaskowa. Pokrywa jest dopasowana do właściwej lokalizacji zasilania; otwory, przejścia ramion i dopasowanie RF nie zmieniają położenia. Zatrzaski są po bokach, mają płytkie kieszenie i wymagają próbki. Uszczelka płaska nie zapewnia szczelności całej puszki — osobno zabezpiecz przepusty.
 
 Eksport 3MF z uszczelką tworzy dwa pliki, odpowiednio na tworzywo sztywne i TPU. W STL uszczelka jest osobną częścią. Wczytaj plik uszczelki oddzielnie i wybierz właściwy profil TPU. Domyślne opcje montażu zachowują zachowanie wersji 3.0.
 
