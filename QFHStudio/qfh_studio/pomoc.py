@@ -1,13 +1,11 @@
 """Podpowiedzi po najechaniu kursorem: opisy wspólnych kontrolek i jeden przełącznik dla wszystkich paneli."""
-from qfh_studio.jezyk import T, przycisk_jezyka
+from pathlib import Path
 
-from .widzety import Lista, QtCore, QtWidgets
+from qfh_studio.jezyk import T
 
-
-def preferencje():
-    # Panel bazowy korzysta z tego modułu, więc import nie może stać na górze.
-    from .panel_bazowy import preferencje as pobierz
-    return pobierz()
+from .program import NAZWA, PODPIS, WERSJA
+from .widzety import Lista, QtWidgets, role
+from .wyglad import Naglowek, ubierz
 
 
 OPISY={
@@ -146,34 +144,22 @@ LISTY = {
     'drut_listy': T('Przekrój drutu instalacyjnego. Do symulacji trafia jego średnica.')}
 
 
-class Filtr(QtCore.QObject):
-    """Zatrzymuje dymki, gdy użytkownik je wyłączył."""
-
-    def eventFilter(self, pole, zdarzenie):
-        return zdarzenie.type() == QtCore.QEvent.ToolTip and not preferencje().GetBool("Dymki", True)
-
-
 def dodaj_pomoc(panel):
-    """Wiersz na górze panelu (dymki i język) oraz filtr dymków na wszystkich jego kontrolkach."""
-    panel.filtr = Filtr(panel)
-    panel.dymki = QtWidgets.QCheckBox(T("Podpowiedzi techniczne"))
-    panel.dymki.setToolTip(T("Dymki z wyjaśnieniem po najechaniu kursorem na ustawienie."))
-    panel.dymki.setChecked(preferencje().GetBool("Dymki", True))
-    panel.dymki.toggled.connect(_zmien_wszedzie)
-    gora = QtWidgets.QHBoxLayout()
-    gora.addWidget(panel.dymki, 1)
-    gora.addWidget(przycisk_jezyka(panel))
-    uklad = panel.widget().layout()
-    if hasattr(uklad, "insertLayout"):
-        uklad.insertLayout(0, gora)
-    else:
-        uklad.addLayout(gora)
-    if hasattr(panel, "formularz"):
-        # Formularz powstaje od nowa przy każdej zmianie anteny, więc sam zakłada filtr nowym kontrolkom.
-        panel.formularz.filtr = panel.filtr
-    for kontrolka in (panel, *panel.findChildren(QtWidgets.QWidget)):
+    """Wspólny nagłówek dodatków nad panelem i opisy jego kontrolek. Dymki włącza i wyłącza sam nagłówek."""
+    tresc = panel.widget()
+    calosc = QtWidgets.QWidget()
+    pion = QtWidgets.QVBoxLayout(calosc)
+    pion.setContentsMargins(0, 0, 0, 0)
+    pion.setSpacing(0)
+    # Główny panel ma w tytule karty nazwę dodatku z wersją, pozostałe nazwę swojego edytora.
+    opis = T("Anteny do druku 3D") if panel.TYTUL == PODPIS else panel.TYTUL
+    panel.naglowek = Naglowek(NAZWA, f"{opis} · {WERSJA}", Path(__file__).parents[1] / "ikony" / "qfh.svg")
+    pion.addWidget(panel.naglowek)
+    pion.addWidget(tresc, 1)
+    panel.setWidget(calosc)
+    ubierz(calosc, role)
+    for kontrolka in (panel, *tresc.findChildren(QtWidgets.QWidget)):
         _opisz(kontrolka)
-        kontrolka.installEventFilter(panel.filtr)
 
 
 # Klucze to napisy z ekranu, więc idą w tym samym języku co kontrolki.
@@ -188,11 +174,3 @@ def _opisz(kontrolka):
             lista.setToolTip(LISTY.get(nazwa, ""))
     if isinstance(kontrolka, QtWidgets.QAbstractButton) and not kontrolka.toolTip():
         kontrolka.setToolTip(OPISY.get(kontrolka.text()) or PRZYCISKI.get(kontrolka.text(), ""))
-
-
-def _zmien_wszedzie(tak):
-    from .panel_bazowy import _panele
-    preferencje().SetBool("Dymki", tak)
-    for panel in _panele.values():
-        if hasattr(panel, "dymki"):
-            panel.dymki.setChecked(tak)

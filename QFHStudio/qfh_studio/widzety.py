@@ -8,48 +8,31 @@ try:
 except ImportError:  # poza FreeCADem (testy, składanie PDF)
     from PySide6 import QtCore, QtGui, QtWidgets
 
-BARWY = dict(base="#121418", panel="#1b1e23", raised="#23272d", sunken="#0d0f12", line="#30353d",
-             field="#69727e", ink="#e9ecf0", muted="#b3bac4", faint="#959eaa", on="#0d0f12",
-             scale="#5a626d", ok="#52c46e", warn="#f2b53c", error="#ff6b6b", accent="#b39af5", tint="#2d2940")
+from . import wyglad  # noqa: E402  dopiero po wyborze PySide powyżej
 
-STYL = """
-#QFHStudio {{ color: {ink}; background: {panel}; }}
-#QFHStudio, #QFHStudio QWidget {{ background: {panel}; color: {ink}; font-family: 'IBM Plex Sans','Segoe UI','Noto Sans'; font-size: 13px; }}
-#QFHStudio::title {{ background: {raised}; color: {ink}; padding: 5px; }}
-#QFHStudio QLabel[rola="tytul"] {{ font-size: 18px; font-weight: 600; }}
-#QFHStudio QLabel[rola="sekcja"] {{ color: {accent}; font-size: 12px; font-weight: 600; border-top: 1px solid {line}; padding-top: 10px; margin-top: 4px; }}
-#QFHStudio QLabel[rola="opis"] {{ color: {muted}; }}
-#QFHStudio QLabel[rola="stan"] {{ background: {raised}; border: 1px solid {line}; border-radius: 4px; padding: 8px; }}
-#QFHStudio QLabel[poziom="ok"] {{ border-color: {ok}; }}
-#QFHStudio QLabel[poziom="uwaga"] {{ border-color: {warn}; }}
-#QFHStudio QLabel[poziom="blad"] {{ border-color: {error}; }}
-#QFHStudio QPushButton {{ background: {base}; border: 1px solid {field}; border-radius: 4px; min-height: 26px; padding: 2px 8px; }}
-#QFHStudio QPushButton:hover {{ background: {raised}; border-color: {accent}; }}
-#QFHStudio QPushButton:checked {{ background: {tint}; border-color: {accent}; font-weight: 600; }}
-#QFHStudio QPushButton[rola="glowny"] {{ background: {accent}; color: {on}; border-color: {accent}; font-weight: 600; min-height: 32px; }}
-#QFHStudio QPushButton[rola="sekcja"] {{ background: {raised}; border: none; border-left: 3px solid {accent}; border-radius: 0; text-align: left; font-weight: 600; min-height: 30px; padding-left: 10px; }}
-#QFHStudio QPushButton[rola="sekcja"]:hover {{ background: {tint}; }}
-#QFHStudio QComboBox {{ background: {base}; border: 1px solid {field}; border-radius: 2px; min-height: 26px; padding: 0 6px; }}
-#QFHStudio QComboBox QAbstractItemView {{ background: {base}; color: {ink}; selection-background-color: {tint}; }}
-#QFHStudio QProgressBar {{ border: none; background: {sunken}; max-height: 4px; }}
-#QFHStudio QProgressBar::chunk {{ background: {accent}; }}
-#QFHStudio QPushButton:disabled {{ color: {faint}; background: {sunken}; border-color: {line}; }}
-#QFHStudio QDoubleSpinBox {{ background: {base}; border: 1px solid {field}; border-radius: 2px; min-height: 26px; padding: 0 6px; font-family: 'IBM Plex Mono','Consolas','DejaVu Sans Mono'; }}
-#QFHStudio QDoubleSpinBox:focus {{ border-color: {accent}; }}
-#QFHStudio QCheckBox {{ spacing: 8px; min-height: 24px; }}
-#QFHStudio QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {field}; border-radius: 2px; background: {base}; }}
-#QFHStudio QCheckBox::indicator:checked {{ background: {accent}; border-color: {accent}; }}
-#QFHStudio QScrollArea {{ border: none; }}
-#QFHStudio QTabWidget::pane {{ border: none; border-top: 1px solid {line}; }}
-#QFHStudio QTabBar {{ background: {panel}; }}
-#QFHStudio QTabBar::tab {{ background: {panel}; color: {muted}; border: none; border-bottom: 3px solid transparent; padding: 7px 13px; }}
-#QFHStudio QTabBar::tab:hover {{ color: {ink}; }}
-#QFHStudio QTabBar::tab:selected {{ color: {ink}; border-bottom-color: {accent}; font-weight: 600; }}
-#QFHStudio QScrollBar:vertical {{ background: transparent; width: 10px; }}
-#QFHStudio QScrollBar::handle:vertical {{ background: {line}; border-radius: 4px; min-height: 32px; margin: 2px; }}
-#QFHStudio QScrollBar::add-line:vertical, #QFHStudio QScrollBar::sub-line:vertical {{ height: 0; background: transparent; border: none; }}
-#QFHStudio QScrollBar::add-page:vertical, #QFHStudio QScrollBar::sub-page:vertical {{ background: transparent; }}
-""".format(**BARWY)
+# Nazwy barw używane na wykresach i noniuszu → nazwy ze wspólnego wyglądu dodatków.
+NAZWY_BARW = {"base": "powierzchnia", "line": "linia", "field": "linia_pola", "ink": "tekst", "muted": "tekst_drugi",
+              "faint": "tekst_trzeci", "scale": "skala", "accent": "akcent"}
+
+
+def barwa(nazwa):
+    return QtGui.QColor(wyglad.barwy()[NAZWY_BARW[nazwa]])
+
+
+def role(k):
+    """Elementy paneli, których nie opisuje wspólny wygląd (wyglad.py)."""
+    return f"""
+QLabel[rola="tytul"] {{ font-weight: 600; }}
+QLabel[rola="sekcja"] {{ color: {k['akcent']}; font-weight: 600; border-top: 1px solid {k['linia']}; padding-top: 10px; margin-top: 4px; }}
+QLabel[rola="opis"] {{ color: {k['tekst_drugi']}; }}
+QLabel[rola="stan"] {{ background: {k['podniesienie']}; border: 1px solid {k['linia']}; border-radius: 4px; padding: 8px; }}
+QLabel[poziom="ok"] {{ border-color: {k['ok']}; }}
+QLabel[poziom="uwaga"] {{ border-color: {k['uwaga']}; }}
+QLabel[poziom="blad"] {{ border-color: {k['blad']}; }}
+QPushButton[rola="sekcja"] {{ background: {k['podniesienie']}; border: none; border-left: 3px solid {k['akcent']}; border-radius: 0;
+  text-align: left; font-weight: 600; padding-left: 10px; }}
+QPushButton[rola="sekcja"]:hover {{ background: {k['odcien']}; }}
+"""
 
 
 class Noniusz(QtWidgets.QSlider):
@@ -65,12 +48,12 @@ class Noniusz(QtWidgets.QSlider):
         szer, dol = self.width() - 12, self.height() - 4
         for i in range(41):
             x = 6 + szer * i / 40
-            r.setPen(QtGui.QColor(BARWY["field" if i % 10 == 0 else "scale"]))
+            r.setPen(barwa("field" if i % 10 == 0 else "scale"))
             r.drawLine(QtCore.QPointF(x, dol), QtCore.QPointF(x, dol - (9 if i % 10 == 0 else 5)))
         x = 6 + szer * self.value() / 1000
         r.setRenderHint(QtGui.QPainter.Antialiasing)
         r.setPen(QtCore.Qt.NoPen)
-        r.setBrush(QtGui.QColor(BARWY["accent"]))
+        r.setBrush(barwa("accent"))
         r.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(*q) for q in
                                        ((x - 5, 2), (x + 5, 2), (x + 5, 9), (x, 15), (x - 5, 9))]))
 

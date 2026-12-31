@@ -1,4 +1,8 @@
-# Raport 8.0 — 31 grudnia 2026
+# Raport 8.1 — 31 grudnia 2026
+
+Wersja 8.1 zmienia tylko okno i wygląd panelu; obliczenia i bryły są z 8.0. Panel sprawdzono w oknie FreeCAD 26.3 pod Linuksem, w motywie jasnym i ciemnym.
+
+## Raport 8.0 — 31 grudnia 2026
 
 FreeCAD 26.3, Linux. Wyniki radiowe to symulacja. Żadnej z nowych części nikt jeszcze nie wydrukował ani nie złożył.
 

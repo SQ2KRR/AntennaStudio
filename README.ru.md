@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 8.0
+# Generator Anten 8.1
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 8.0 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 8.1 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 8.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.0.zip)
+### [⬇ Скачать версию 8.1](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.1.zip)
 
 <table>
 <tr>

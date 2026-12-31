@@ -11,10 +11,9 @@ from . import obiekty, strojenie
 from .okno_teorii import OknoTeorii
 from .program import NAZWA
 from .raport import po_polsku
-from .widzety import STYL, QtCore, QtWidgets, etykieta, guzik
-from .uklad_okna import pokaz_czytelnie
+from .widzety import QtCore, QtWidgets, etykieta, guzik
+from .wyglad import pokaz_dok
 
-STREFA = QtCore.Qt.RightDockWidgetArea
 PREFERENCJE = "User parameter:BaseApp/Preferences/Mod/QFHStudio"
 PODPOWIEDZI = {
     "Start": T("Wybierz gotowy zestaw i kliknij „Zbuduj antenę”. Reszta ustawień może zostać taka, jaka jest."),
@@ -97,7 +96,6 @@ class PanelBazowy(QtWidgets.QDockWidget):
     def __init__(self, okno):
         super().__init__(self.TYTUL, okno)
         self.setObjectName(self.NAZWA)
-        self.setStyleSheet(STYL.replace("#QFHStudio", "#" + self.NAZWA))
         self.obliczenia_trwaja = False
         self.projekt, self.watek = None, None
         self.poprzedni_komunikat = "", ""
@@ -339,20 +337,12 @@ def schowaj_panele():
 def pokaz_panel(klasa, projekt=None, klucz=None):
     """Jeden panel danego rodzaju; następne otwierają się jako karty w tym samym miejscu."""
     okno = Gui.getMainWindow()
-    pierwszy = klasa not in _panele
-    if pierwszy:
+    if klasa not in _panele:
         nowy = _panele[klasa] = klasa(okno)
         # Nowe klucze omijają zapisaną w 1.0 pozycję pod drzewem Modelu.
-        # Nazwy obiektów dokumentu i selektory stylu pozostają niezależne.
         nowy.setObjectName("ASPanel_" + nowy.NAZWA)
-        nowy.setStyleSheet(STYL.replace("#QFHStudio", "#" + nowy.objectName()))
-        okno.addDockWidget(STREFA, nowy, QtCore.Qt.Horizontal)
         from .pomoc import dodaj_pomoc
         dodaj_pomoc(nowy)
-        for inny in _panele.values():
-            if inny is not nowy and not inny.isFloating() and okno.dockWidgetArea(inny) == STREFA:
-                okno.tabifyDockWidget(inny, nowy)
-                break
     panel = _panele[klasa]
     if projekt is not None:
         panel.otworz(projekt)
@@ -360,7 +350,7 @@ def pokaz_panel(klasa, projekt=None, klucz=None):
         for karta in okno.tabifiedDockWidgets(panel):
             if karta in _panele.values():
                 karta.show()
-    pokaz_czytelnie(okno, panel)
+    pokaz_dok(panel)
     if klucz:
         podpowiedz(panel, klucz)
     return panel

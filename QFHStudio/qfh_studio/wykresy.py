@@ -3,7 +3,7 @@ from qfh_studio.jezyk import T
 
 from bisect import bisect_left
 
-from .widzety import BARWY, QtCore, QtGui, QtWidgets
+from .widzety import QtCore, QtGui, QtWidgets, barwa as kolor
 
 # Para sprawdzona pod kątem rozróżnialności przy zaburzeniach widzenia barw na ciemnym tle.
 SERIE = ("#9478ea", "#c2702a")
@@ -48,7 +48,7 @@ class Wykres(QtWidgets.QWidget):
     def paintEvent(self, zdarzenie):
         r = QtGui.QPainter(self)
         r.setRenderHint(QtGui.QPainter.Antialiasing)
-        r.fillRect(self.rect(), QtGui.QColor("#16191e"))
+        r.fillRect(self.rect(), kolor("base"))
         czcionka = r.font()
         czcionka.setPixelSize(12)
         r.setFont(czcionka)
@@ -65,7 +65,7 @@ class Wykres(QtWidgets.QWidget):
         self._odczyt(r)
 
     def _tekst(self, r, x, y, tekst, barwa):
-        r.setPen(QtGui.QColor(BARWY[barwa]))
+        r.setPen(kolor(barwa))
         r.drawText(QtCore.QPointF(x, y), tekst)
 
     def _tlo(self, r):
@@ -74,14 +74,14 @@ class Wykres(QtWidgets.QWidget):
             lewy, prawy = (min(max(self._x(f), pole.left()), pole.right()) for f in (od, do))
             r.fillRect(QtCore.QRectF(lewy, pole.top(), max(prawy - lewy, 2), pole.height()), QtGui.QColor(148, 120, 234, 38))
         for y in _podzialka(*self.zakres_y):
-            r.setPen(QtGui.QPen(QtGui.QColor(BARWY["line"]), 1))
+            r.setPen(QtGui.QPen(kolor("line"), 1))
             r.drawLine(QtCore.QPointF(pole.left(), self._y(y)), QtCore.QPointF(pole.right(), self._y(y)))
             self._tekst(r, 6, self._y(y) + 4, f"{y:g}", "faint")
         xs = self.serie[0][1]
         for x in _podzialka(xs[0], xs[-1]):
             self._tekst(r, self._x(x) - 12, self.height() - 6, f"{x:g}", "faint")
         if self.cel is not None:
-            r.setPen(QtGui.QPen(QtGui.QColor(BARWY["muted"]), 1, QtCore.Qt.DashLine))
+            r.setPen(QtGui.QPen(kolor("muted"), 1, QtCore.Qt.DashLine))
             r.drawLine(QtCore.QPointF(pole.left(), self._y(self.cel)), QtCore.QPointF(pole.right(), self._y(self.cel)))
 
     def _legenda(self, r):
@@ -98,7 +98,7 @@ class Wykres(QtWidgets.QWidget):
             return
         xs = self.serie[0][1]
         i = min(bisect_left(xs, self.kursor), len(xs) - 1)
-        r.setPen(QtGui.QPen(QtGui.QColor(BARWY["faint"]), 1))
+        r.setPen(QtGui.QPen(kolor("faint"), 1))
         r.drawLine(QtCore.QPointF(self._x(xs[i]), GORNY), QtCore.QPointF(self._x(xs[i]), self.height() - DOLNY))
         wartosci = " / ".join(f"{ys[i]:.2f}" for _, _, ys in self.serie)
         tekst = f"{xs[i]:.0f} {self.jednostka_x}: {wartosci} {self.jednostka_y}".strip()
