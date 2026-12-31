@@ -123,7 +123,7 @@ def drut(osie, d):
         punkty = [V(*q) for q in os]
         bryly += [Part.makeCylinder(d / 2, (b - a).Length, a, b - a) for a, b in zip(punkty, punkty[1:]) if (b - a).Length > 1e-6]
         bryly += [Part.makeSphere(d / 2, q) for q in punkty[1:-1]]
-    return Part.makeCompound(bryly)
+    return Part.Compound(bryly)
 
 
 def rowek(osie, r, x_przod):

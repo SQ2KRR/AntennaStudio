@@ -267,6 +267,9 @@ class Panel(PanelBazowy):
         self.mechanika.zmieniono.connect(self.pokaz_zalezne)
         for sekcja in (self._sekcja_pasma(), self._sekcja_radiowa(), self._sekcja_szkieletu(), self.mechanika, self._sekcja_narzedzi()):
             self.uklad.addWidget(sekcja)
+        from .panel_teren import Wymiary
+        self.teren = Wymiary(self)
+        self.uklad.insertWidget(2,self.teren)
         self.uklad.addStretch(1)
         self.dodatkowe = [
             self.auto_smuklosc, self.auto_skret, self.smuklosc, self.skret, self.giecie, self.kalkulator, self.srednica_max, self.wysokosc_max,
@@ -396,6 +399,10 @@ class Panel(PanelBazowy):
         self.auto_skret.setEnabled(not kalkulator)
         self.smuklosc.setVisible(qfh)
         self.smuklosc.setEnabled(not self.auto_smuklosc.isChecked() or kalkulator)
+        if hasattr(self,"teren") and self.teren.recznie.isChecked():
+            self.smuklosc.setEnabled(False)
+            self.auto_skret.setEnabled(False)
+            self.auto_smuklosc.setEnabled(False)
         self.giecie.setVisible(qfh)
         self._pokaz_krzywa(rodzaj)
         self.skret.setVisible(klasyczna)
@@ -486,6 +493,10 @@ class Panel(PanelBazowy):
             self.pola_krzywej["zwoje"].ustaw(min(6.0, max(3.5, int(2 * (STOL - 25) / (0.24 * fala)) / 2)))
 
     def _wybierz_zestaw(self, topologia, nazwy):
+        self.teren.recznie.setChecked(False)
+        self.teren.gwint.ustaw(0)
+        self.teren.obrotowa.setChecked(False)
+        self.teren.szczelna.setChecked(False)
         self.topologia.ustaw(topologia)
         self._zmien_rodzaj()
         self.tryb.ustaw(len(nazwy) - 1)
@@ -530,6 +541,7 @@ class Panel(PanelBazowy):
         self.polaryzacja.ustaw(0 if p.prawoskretna else 1)
         if m:
             self.mechanika.ustaw(m)
+            self.teren.ustaw(p,m)
             self.szablony.setChecked(m.szablony)
         if swoboda:
             self.auto_smuklosc.setChecked(swoboda.smuklosc)
@@ -547,7 +559,7 @@ class Panel(PanelBazowy):
         krzywa = krzywe.Krzywa(ramiona=self.ramiona.wartosc(), rodzaj=self.rodzaj_spirali.wartosc(),
                                reflektor=self.reflektor.isChecked(),
                                **{n: pole.wartosc() for n, pole in self.pola_krzywej.items()})
-        return obl.Parametry(
+        return self.teren.odczytaj(obl.Parametry(
             tuple(k.odczytaj() for k in self.pasma[:ile]),
             topologia=self.topologia.wartosc(), szkielet=self.szkielet.wartosc(), krzywa=krzywa,
             rowek_wciety=self.rowek.wartosc() == 1, kanal=self.kanal.isChecked(), znaki=self.znaki.isChecked(),
@@ -555,10 +567,10 @@ class Panel(PanelBazowy):
             wsporniki=int(self.wsporniki.wartosc()), segmenty=int(self.segmenty.wartosc()),
             **{n: getattr(self, n).wartosc() for n in ("smuklosc", "skret", "drut", "scianka", "rura", "luz_drutu",
                                                        "luz_pasowania", "kabel")},
-            **{n: pole.wartosc() for n, pole in self.cele.items()})
+            **{n: pole.wartosc() for n, pole in self.cele.items()}))
 
     def odczytaj_mechanike(self):
-        return replace(self.mechanika.odczytaj(self.kabel.wartosc()), szablony=self.szablony.isChecked())
+        return self.teren.mechanika(replace(self.mechanika.odczytaj(self.kabel.wartosc()), szablony=self.szablony.isChecked()))
 
     def odczytaj_swobode(self):
         return strojenie.Swoboda(self.auto_smuklosc.isChecked(), self.auto_skret.isChecked(),
@@ -568,13 +580,13 @@ class Panel(PanelBazowy):
 
     def rozpocznij(self):
         try:
-            self.odczytaj_mechanike()
+            obiekty.przygotuj(self.odczytaj(),self.odczytaj_mechanike())
         except ValueError as blad:      # zła definicja złącza: lepiej powiedzieć teraz niż po minucie liczenia
-            self._komunikat(T("■ Popraw złącze w sekcji Mocowanie. {0}").format(blad), "blad")
+            self._komunikat(T("■ Sprawdź projekt. {0}").format(blad), "blad")
             return
         p, _ = obl.normalizuj(self.odczytaj())
         self.klucz_w_toku = self._klucz_strojenia(p)
-        gotowe = self._z_poprzedniego_strojenia(p)
+        gotowe = p if self.teren.recznie.isChecked() else self._z_poprzedniego_strojenia(p)
         bez_strojenia = gotowe is not None or (self.kalkulator.isChecked() and p.topologia == obl.KLASYCZNA)
         swoboda = self.odczytaj_swobode()
 
@@ -695,7 +707,7 @@ class Panel(PanelBazowy):
         informacje.przywroc(self)
         self.rysunki.ustaw(rysunki_edytorow.dla_qfh(projekt))
         policzone = p.pasma[0].dlugosc or not p.qfh
-        self.kalkulator.setChecked(not policzone)
+        self.kalkulator.setChecked(self.teren.recznie.isChecked() or not policzone)
         self.dostrojone = p if policzone else None
         self.klucz = self._klucz_strojenia(obl.normalizuj(self.odczytaj())[0])
 

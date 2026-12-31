@@ -26,7 +26,7 @@ KOLORY_PODGLADU = {"reflektor": KOLOR_MECHANIKI, "elektronika": KOLOR_PLYTEK, "z
 SCHEMAT = 4     # wersja zapisu w FCStd; 1 to QFH Studio 0.1, 2 to 0.2
 SLUPKOW = 4      # tyle uszu ma tarcza spirali
 METALOWE = ("druty", "reflektor", "oring", "zlacze", "przewod", "elektronika")     # podgląd części kupnych i drutu, nie do druku
-MIEKKIE = ("uszczelka", "uszczelka_oslony", "uszczelka_rury")      # drukowane z TPU, w osobnym pliku
+MIEKKIE = ("uszczelka_komory", "uszczelka", "uszczelka_oslony", "uszczelka_rury")      # drukowane z TPU, w osobnym pliku
 
 # właściwość dokumentu: (pole w Parametry, typ, grupa, opis)
 WSPOLNE = {
@@ -167,7 +167,7 @@ class Czesc:
             ksztalt.Placement = polozenie.multiply(ksztalt.Placement)
         # Obiekt narzuca kształtowi własne położenie i gubi obrót lub przesunięcie nadane
         # przy budowie. Zapakowany w zestaw kształt je zachowuje.
-        ksztalt = ksztalt if ksztalt.isNull() or ksztalt.Placement.isIdentity() else Part.makeCompound([ksztalt])
+        ksztalt = ksztalt if ksztalt.isNull() or ksztalt.Placement.isIdentity() else Part.Compound([ksztalt])
         setattr(obiekt, _pole_ksztaltu(obiekt), ksztalt)
 
     def dumps(self):
@@ -207,6 +207,24 @@ def ksztalt_czesci(czesc):
 def przygotuj(p, m):
     """Ostateczne parametry obu światów, radiowego i mechanicznego. Zwraca (p, m, uwagi)."""
     p, uwagi = obl.normalizuj(p)
+    if m.teren not in (0,1,2) or not 3<=m.podzialka<=12 or not 0.3<=m.wypuklosc<=1.2:
+        raise ValueError("Sprawdź profil, podziałkę i wysokość moletu.")
+    if m.obrotowa and (m.stopka_m not in (16,20,24) or not m.uszczelniona_komora):
+        raise ValueError("Nakrętka wymaga M16, M20 lub M24 i komory z uszczelką.")
+    if m.uszczelniona_komora:
+        if not (p.qfh and m.komora and m.gniazdo_sma and not m.slupki and m.mocowanie==mech.GWINT_WEWNETRZNY
+                and m.oslona and m.oslona_mocowanie==mech.NA_WKRETY and m.gniazdo_typ=="sma_n"
+                and mech._promien_oslony(m,mech.obrys_anteny(p))>=28):
+            raise ValueError("Komora terenowa wymaga QFH z osłoną na wkręty Ø wew. min. 56 mm, SMA na nakrętkę bez LNA i dolnego gwintu wewnętrznego.")
+        m=replace(m,komora_wysokosc=max(36.,m.komora_wysokosc))
+    if m.stopka_m:
+        if not (p.qfh and p.na_rurze and len(p.pasma)==1 and p.segmenty==1 and m.oslona and m.mocowanie != mech.RURA):
+            raise ValueError(T("Gwint stopki wymaga jednej QFH na skrzydłach lub wspornikach, bez podziału, z osłoną i bez głowicy rury."))
+        g,h,r,k = mech.detale.wymiary(m)
+        p = replace(p, stopka=max(p.stopka,h+6+max(obl.uloz(p).promien_zewnetrzny)))
+        o = mech.obrys_anteny(p)
+        if not (k+1.5 <= o.przylacze <= r+2 and o.kanal <= k and r+3 < o.drut and 0.05 <= m.luz_stopki <= 0.45):
+            raise ValueError(T("Sprawdź rozmiar gwintu, luz i średnicę rury szkieletu. Dla RTK wybierz M20 i stosunek promieni 0,45."))
     if not p.qfh:
         m, uwagi_mechaniki = mech.normalizuj(m, mech.obrys_anteny(p))
         if mech.potrzebna_podstawa(m) and not geometria_krzywych.ma_reflektor(p):
@@ -240,7 +258,8 @@ def _ksztalt(p, m, rodzaj, numer, segment):
     if rodzaj in ("walec", "druty", "szablon_duza", "szablon_mala") and numer >= len(p.pasma):
         return Part.Shape()
     if rodzaj == "walec":
-        return geometria.segment(p, numer, segment)
+        forma = geometria.segment(p, numer, segment)
+        return mech.detale.trzpien(forma,m) if m.stopka_m else forma
     if rodzaj == "druty":
         return geometria.druty(p, obl.uloz(p), numer)
     o = mech.obrys_anteny(p)
@@ -252,7 +271,7 @@ def _ksztalt(p, m, rodzaj, numer, segment):
     return _obok(_drobna_czesc(p, m, rodzaj, numer), o, rodzaj, numer)
 
 
-WPROST_Z_MECHANIKI = {"uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona,
+WPROST_Z_MECHANIKI = {"docisk": lambda m,o: mech.detale.nakretka(m), "uszczelka_komory":mech.uszczelka_komory, "uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona,
                       "zlacze": mech.gniazda, "przewod": mech.przewody}
 CZESCI_MECHANIKI = (*WPROST_Z_MECHANIKI, "adapter", "uszczelka", "oring", "nakretka")
 
@@ -495,11 +514,15 @@ def _czesci_krzywej(p, m):
 def _czesci_wyposazenia(m):
     lista = [("podstawa", 0, 0)] * mech.potrzebna_podstawa(m)
     lista += [(nazwa, 0, 0) for nazwa in ("komora", "oslona", "zacisk") if getattr(m, nazwa)]
+    if m.obrotowa:
+        lista.append(("docisk",0,0))
+    if m.uszczelniona_komora:
+        lista.append(("uszczelka_komory",0,0))
     if m.komora and m.gniazdo_sma:
         lista += [("zlacze", 0, 0), ("przewod", 0, 0)]
     if m.probka and m.mocowanie in (mech.GWINT_ZEWNETRZNY, mech.GWINT_WEWNETRZNY):
         lista.append(("probka", 0, 0))
-    if m.mocowanie == mech.RURA and m.oslona and m.uszczelka and m.oslona_mocowanie == mech.NA_WKRETY:
+    if (m.mocowanie == mech.RURA or m.teren or m.stopka_m) and m.oslona and m.uszczelka and m.oslona_mocowanie == mech.NA_WKRETY:
         lista.append(("uszczelka_oslony", 0, 0))
     if m.mocowanie == mech.ZLACZE:
         lista += _czesci_zlacza(m, mech.definicja_zlacza(m))
@@ -621,7 +644,7 @@ def _nowa_czesc(projekt, rodzaj, numer, segment):
     return czesc
 
 
-NAZWY = {"stopa": T("Stopa krzyżaka"), "slupek": T("Słupek dystansowy (wydrukuj {0})").format(SLUPKOW), "reflektor": T("Reflektor z blachy"),
+NAZWY = {"docisk":"Nakrętka obrotowa szkieletu", "uszczelka_komory":"Uszczelka komory TPU", "stopa": T("Stopa krzyżaka"), "slupek": T("Słupek dystansowy (wydrukuj {0})").format(SLUPKOW), "reflektor": T("Reflektor z blachy"),
          "podstawa": T("Podstawa"), "komora": T("Komora LNA"), "przewod": T("Kabel w puszce"), "oslona": T("Osłona"), "zacisk": T("Zacisk kabla"),
          "probka": T("Próbka gwintu"), "szablon_duza": T("Szablon do gięcia, duża pętla"),
          "szablon_mala": T("Szablon do gięcia, mała pętla"), "adapter": T("Adapter złącza"),
@@ -788,5 +811,5 @@ def zapisz_uklad_3mf(pozycje, plik):
 def eksportuj_step(projekt, katalog):
     """Całe złożenie z drutami w jednym pliku, do dalszego projektowania."""
     plik = os.path.join(katalog, f"{_przedrostek(projekt)}_zlozenie.step")
-    Part.makeCompound([ksztalt_czesci(c) for c in czesci(projekt) if not ksztalt_czesci(c).isNull()]).exportStep(plik)
+    Part.Compound([ksztalt_czesci(c) for c in czesci(projekt) if not ksztalt_czesci(c).isNull()]).exportStep(plik)
     return [plik]

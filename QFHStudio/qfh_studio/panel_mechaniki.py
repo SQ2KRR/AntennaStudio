@@ -217,7 +217,7 @@ class PolaMechaniki(QtWidgets.QWidget):
     def _sekcja_wyposazenia(self):
         sekcja = Sekcja(T("Osłona i wyposażenie"))
         self.wyposazenie = {nazwa: QtWidgets.QCheckBox(opis) for nazwa, opis in (
-            ("oslona", T("Osłona pogodowa")), ("uszczelka", T("Rowek na sznur uszczelniający 2 mm")),
+            ("oslona", T("Osłona pogodowa")), ("uszczelka", T("Rowek uszczelniający (profil zależy od wzmocnienia)")),
             ("odplyw", T("Otwory odpływowe")), ("wentylacja", T("Otwory wentylacyjne u dołu osłony")), ("komora", T("Komora na wzmacniacz LNA")),
             ("zacisk", T("Zacisk odciążający kabel")))}
         self.oslona_ksztalt = Lista(((mech.OSLONA_WALEC, "Walec"), (mech.OSLONA_OSTROLUK, T("Ostrołuk")), (mech.OSLONA_KOPULA, T("Kopuła")), (mech.OSLONA_STOZEK, T("Stożek"))))

@@ -308,7 +308,7 @@ def _poprawna(p, uklad, i, bryla):
     if bryla.ShapeType != "Solid" or not bryla.isValid():
         return False
     numery = (0, 1) if p.na_rurze and len(uklad.petle) == 2 and uklad.miesci_sie else (i,)
-    osie = Part.makeCompound([_osie_drutow(p, uklad, j) for j in numery])
+    osie = Part.Compound([_osie_drutow(p, uklad, j) for j in numery])
     return sum(k.Length for k in bryla.common(osie).Edges) < 1e-3 * p.drut
 
 
@@ -322,7 +322,7 @@ def _osie_drutow(p, uklad, i):
         linie += spirala.Edges
         for z, k in ((z_gory - h, kat), (z_gory, _kat_gorny(petle, kat)))[p.keen:]:
             linie.append(Part.makeLine(_wektor(0.2 * petle.promien, k, z), _wektor(petle.promien, k, z)))
-    return _ustaw_w_ukladzie(p, uklad, i, Part.makeCompound(linie))
+    return _ustaw_w_ukladzie(p, uklad, i, Part.Compound(linie))
 
 
 def _ustaw_w_ukladzie(p, uklad, i, ksztalt):
@@ -617,4 +617,4 @@ def druty(p, uklad, i):
         for z, k in ((z_dolu, kat), (z_gory, _kat_gorny(petle, kat)))[p.keen:]:
             czesci.append(Part.makeCylinder(r, petle.promien - od_osi, _wektor(od_osi, k, z), _wektor(1, k)))
             czesci.append(Part.makeSphere(r, _wektor(petle.promien, k, z)))
-    return _ustaw_w_ukladzie(p, uklad, i, Part.makeCompound(czesci))
+    return _ustaw_w_ukladzie(p, uklad, i, Part.Compound(czesci))

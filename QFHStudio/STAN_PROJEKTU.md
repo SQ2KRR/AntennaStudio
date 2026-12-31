@@ -1,4 +1,13 @@
-# Stan projektu, 9.1
+# Stan projektu, 11.0
+
+## 11.0 • wydanie do prób
+
+Nowy sposób montażu z dociskiem od dołu, komora SMA z pierścieniem TPU, molet diamentowy i serie JSON uzasadniają zmianę głównego numeru. Zachowano odczyt poprzedniego formatu JSON i wartości domyślne starszych dokumentów FCStd. Wersja eksperymentalna. Szczegóły w docs/RTK_TEREN.md.
+
+
+Wersja 10.0 dodaje projekt JSON, sterowanie wymiarami z suwmiarki i wymienne szkielety. Zmiana głównego numeru wynika z rozszerzenia obsługi i właściwości FCStd. Stare projekty przyjmują domyślnie stopkę wsuwaną. Wersja eksperymentalna.
+
+# Stan 9.1
 
 ## 9.1 — 31.12.2026
 

@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 11.0 • wydanie do prób
+
+Nowy sposób montażu z dociskiem od dołu, komora SMA z pierścieniem TPU, molet diamentowy i serie JSON uzasadniają zmianę głównego numeru. Zachowano odczyt poprzedniego formatu JSON i wartości domyślne starszych dokumentów FCStd. Wersja eksperymentalna. Szczegóły w docs/RTK_TEREN.md.
+
+
+## 10.0 — wersja próbna
+
+Wymiary ręczne, projekt JSON, profile terenowe, molet prosty i gwinty wymiennej stopki. Wzorce RTK 95/100/105%. Zmiana głównego numeru ze względu na nowy tryb projektowania.
+
 ## 9.1 — 31.12.2026
 
 - **Terenowa puszka z uszczelką** do dipola i Delta Loop na linkach. Naciąg drutu bierze gruba korona z trzema uchami, a pod nią wisi skrzynka: słupy śrub na zewnątrz uszczelki, wpust, uszczelka TPU w rowku, pokrywa z moletem. Osobne pierścienie z TPU uszczelniają gniazdo i zaciski M5, a kabel bez gniazda przechodzi przez dławik. W nowych projektach jest domyślna. Do wyboru zostaje też puszka bez uszczelki, z odpływem.

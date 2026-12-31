@@ -75,6 +75,23 @@ class Mechanika:
     gniazdo_typ: str = "sma_n"      # klucz z `konstrukcje.zlacza`; działa razem z `gniazdo_sma`
     slupki: bool = True             # słupki pod płytkę LNA; bez nich komora jest tylko puszką na gniazdo
 
+    stopka_m: int = 0
+    luz_stopki: float = 0.15
+    teren: int = 0
+    molet_klosza: bool = False
+    molet_podstawy: bool = False
+    suwmiarka: bool = False
+    po_zewnatrz: bool = False
+    obrotowa: bool = False
+    romby_klosza: bool = False
+    romby_bazy: bool = False
+    podzialka: float = 6.0
+    wypuklosc: float = 0.65
+    uszczelniona_komora: bool = False
+
+
+from . import teren as detale
+
 
 def kompletna(f):
     """Punkt wyjścia nowego projektu: antena na rurze, z gniazdem, do którego da się od razu podłączyć kabel."""
@@ -212,7 +229,7 @@ def _promien_komory(m, o):
     # Helisa ma wejście daleko od osi, a jej kabel musi zejść do wnętrza obok słupka.
     wejscie = hypot(*o.zasilanie[0]) + o.kabel + 7.0 if o.zasilanie else 0.0
     if not m.slupki:
-        return max(16.0, GNIAZDA[m.gniazdo_typ].obrys / 2 + 8.0, wejscie)
+        return max(22.0 if m.uszczelniona_komora else 16.0, GNIAZDA[m.gniazdo_typ].obrys / 2 + 8.0, wejscie)
     a, b = m.plytka_dlugosc, m.plytka_szerokosc
     return max(hypot(a, b) / 2 + 1, max(a, b) / 2 + 7.5, wejscie)
 
@@ -289,6 +306,9 @@ def podstawa(m, o):
     else:
         nowe, dziury = _mocowanie(m, o, -_grubosc_talerza(m, o), _promien_talerza(m, o))
         dodaj, odejmij = dodaj + nowe, odejmij + dziury
+    if m.molet_podstawy and not o.sruby and not m.komora:
+        dol = -_grubosc_talerza(m,o)
+        dodaj.append(detale.molet(_promien_talerza(m,o),dol+0.3,dol+2.7,True,0.65))
     return _zloz(dodaj, odejmij)
 
 
@@ -299,10 +319,14 @@ def _talerz(m, o):
     r_gniazda = o.przylacze + 0.25
     dodaj = [_walec(promien, dol, dol + (KOLNIERZ_OSLONY if m.oslona else TALERZ))]
     odejmij = [_walec(o.kanal, dol - 1, 1)]
-    if not o.glowica:
+    if m.stopka_m:
+        nowe, dziury = detale.gniazdo(m)
+        dodaj += nowe
+        odejmij += dziury
+    elif not o.glowica:
         dodaj.append(_walec(r_gniazda + SCIANKA_GNIAZDA, -0.5, o.gniazdo))
         odejmij.append(_walec(r_gniazda, 0, o.gniazdo + 1))
-    if o.gniazdo > 5 and not o.glowica:
+    if o.gniazdo > 5 and not o.glowica and not m.stopka_m:
         odejmij += [_otwor_promieniowy(M3_PRZELOT, r_gniazda - 1, r_gniazda + SCIANKA_GNIAZDA + 1, k, o.gniazdo / 2)
                     for k in (45, 225)]
     if m.oslona:
@@ -310,9 +334,9 @@ def _talerz(m, o):
         nowe, dziury = _warga(m, r_wargi, dol)
         dodaj, odejmij = dodaj + nowe, odejmij + dziury
         if m.uszczelka and m.oslona_mocowanie == NA_WKRETY:
-            szerokosc = SZNUR * 1.25
+            szerokosc = SZNUR * 1.25 + 0.45*m.teren
             odejmij.append(_walec(r_wargi + 1, -szerokosc - 0.8, -0.8).cut(
-                _walec(r_wargi - ROWEK_SZNURA, -szerokosc - 1.8, 0.2)))
+                _walec(r_wargi - ROWEK_SZNURA - 0.35*m.teren, -szerokosc - 1.8, 0.2)))
     if m.odplyw and not m.komora:
         r_odplywu = (r_gniazda + SCIANKA_GNIAZDA + (_promien_oslony(m, o) if m.oslona else promien)) / 2
         if m.mocowanie != RURA:
@@ -341,7 +365,7 @@ def _talerz_plaski(m, o):
 
 def _warga(m, r, dol):
     """Pionowy brzeg talerza, na który wchodzi osłona, z elementami wybranego mocowania."""
-    srodek = -WARGA_OSLONY / 2
+    srodek = -6.0 if m.teren and m.oslona_mocowanie == NA_WKRETY else -WARGA_OSLONY / 2
     if m.oslona_mocowanie == NA_BAGNET:
         return [_walec(r, dol, 0)] + [Part.makeCylinder(1.9, m.oslona_scianka + 3, _na_promieniu(r - 2.5, k, srodek - 1.5),
                                                         _na_promieniu(1, k, 0)) for k in KATY_OSLONY], []
@@ -420,6 +444,16 @@ def oslona(m, o):
     if m.wentylacja:
         # Szczeliny u dołu, pod okapem ścianki; nie zastępują odpływu.
         odejmij += [_otwor_promieniowy(2.0, r - 1, r + t + 1, k, dol + (4 if o.sruby else WARGA_OSLONY + 3)) for k in range(0, 360, 45)]
+    if (m.molet_klosza or m.teren) and zewnetrze[0][1] > 16:
+        koniec = zewnetrze[0][1]-3
+        start = 7
+        if m.romby_klosza and m.molet_klosza:
+            pas = min(2*m.podzialka,(koniec-7)*0.45)
+            dodaj.append(detale.romby(r+t,7,7+pas,m.podzialka,m.wypuklosc))
+            start += pas + 1
+        proste = m.molet_klosza and not m.romby_klosza
+        if proste or m.teren:
+            dodaj.append(detale.molet(r+t,start,koniec,proste,m.wypuklosc,(0,4,8)[m.teren]))
     return _zloz([klosz] + dodaj, odejmij)
 
 
@@ -439,6 +473,8 @@ def _odsuniety(wnetrze, t):
 
 def _mocowanie_oslony(m, o, r, dol):
     t, srodek = m.oslona_scianka, -WARGA_OSLONY / 2
+    if m.teren and m.oslona_mocowanie == NA_WKRETY:
+        srodek = -6.0
     if o.sruby:
         kolnierz = _walec(r + t + 9, 0, 3).cut(_walec(r, -1, 4))
         return [kolnierz], _pionowe(M3_PRZELOT, r + t + 5, KATY_OSLONY, -1, 4)
@@ -475,6 +511,8 @@ def komora(m, o):
     dol = gora - m.komora_wysokosc - DNO
     katy, r_slupka = KATY_WKRETOW, _promien_slupkow(m, o)
     dodaj = [_walec(r + 2, dol, gora)]
+    if m.uszczelniona_komora:
+        dodaj.append(_walec(r+4.5,gora-4,gora))
     wnetrze = _walec(r, dol + DNO, gora + 1).cut(_pionowe(7, r_slupka, katy, dol + DNO - 1, gora + 1))
     odejmij = [wnetrze] + _pionowe(M3_WKRET, r_slupka, katy, gora - 12, gora + 1)
     slupki, dziurki = _slupki_plytki(m, dol + DNO) if m.slupki else ([], [])
@@ -482,10 +520,24 @@ def komora(m, o):
         plytki, otwory = _lica_gniazd(m, o)
         dodaj, odejmij = dodaj + plytki, odejmij + otwory
     nowe, dziury = _mocowanie(m, o, dol, r + 2)
-    odejmij.append(_walec(o.kanal, dol - 1, dol + DNO + 1))
+    if m.uszczelniona_komora:
+        odejmij.append(detale.pierscien(r+2.25,gora-1.6,gora+1,2.6))
+    else:
+        odejmij.append(_walec(o.kanal, dol - 1, dol + DNO + 1))
     # Słupki dokładamy po wydrążeniu puszki.
+    if m.molet_podstawy:
+        if m.romby_bazy:
+            dodaj.append(detale.romby(r+2,dol+0.5,dol+6.5,m.podzialka,m.wypuklosc))
+        else:
+            dodaj.append(detale.molet(r+2,dol+0.5,dol+3.5,True,m.wypuklosc))
     puszka = _zloz(dodaj + nowe, odejmij + dziury)
     return _zloz([puszka] + slupki, dziurki)
+
+
+def uszczelka_komory(m,o):
+    r = _promien_komory(m,o)
+    z = -_grubosc_talerza(m,o)
+    return detale.pierscien(r+2.25,z-1.6,z+0.4,1.9)
 
 
 # --- Gniazdo w ściance puszki --------------------------------------------
@@ -533,7 +585,7 @@ def _lica_gniazd(m, o):
 def gniazda(m, o):
     """Podgląd gniazd na swoich miejscach."""
     z, promien = _os_gniazda(m, o)
-    return Part.makeCompound([_na_miejsce(bryly.bryla_gniazda(GNIAZDA[m.gniazdo_typ], 0.0, plyta=2.5), kat, z, promien) for kat in KATY_GNIAZD[:o.kable]])
+    return Part.Compound([_na_miejsce(bryly.bryla_gniazda(GNIAZDA[m.gniazdo_typ], 0.0, plyta=2.5), kat, z, promien) for kat in KATY_GNIAZD[:o.kable]])
 
 
 def przewody(m, o):
@@ -545,7 +597,7 @@ def przewody(m, o):
         x, y = o.zasilanie[0] if o.zasilanie else _na_promieniu(o.przewod / 2 * (o.kable - 1), kat, 0)[:2]
         gora = App.Vector(x, y, 1.0)
         kable.append(bryly.drut([(tuple(gora), (x, y, z), tuple(_na_promieniu(koniec, kat, z)))], o.przewod))
-    return Part.makeCompound(kable)
+    return Part.Compound(kable)
 
 
 def _slupki_plytki(m, z):
@@ -592,6 +644,9 @@ def _glowica_rury(m, o, z, promien):
 
 def uszczelka_oslony(m, o):
     """Pierścień TPU do rowka pod wargą osłony. Można go zastąpić sznurem albo O-ringiem 2 mm."""
+    if m.teren:
+        r = _promien_oslony(m,o) - 0.25 - ROWEK_SZNURA - 0.35*m.teren
+        return _walec(_promien_oslony(m,o)+0.4,-2.9-0.45*m.teren,-1.1).cut(_walec(r,-5,0))
     r = _promien_oslony(m, o) - 0.25 - ROWEK_SZNURA
     # Przekrój 2,05 mm w szczelinie 1,75 mm: 15% ścisku, a z góry i z dołu zostaje miejsce na odkształcenie.
     return _walec(r + ROWEK_SZNURA + 0.55, -2.9, -1.1).cut(_walec(r, -4, 0))

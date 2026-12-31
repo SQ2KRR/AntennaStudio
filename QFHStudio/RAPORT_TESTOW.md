@@ -1,4 +1,13 @@
-# Raport 9.1 — 31 grudnia 2026
+# Raport 11.0 — 31 grudnia 2026
+
+## 11.0 • FreeCAD 1.0, Linux, PySide2 poza ekranem
+
+Trzy modele Teren zapisano i otwarto ponownie. Zweryfikowano 21 siatek modeli i 3 próbki. Kontrola krawędzi i przekroju gwintu w testy/sprawdz_teren.py. Pierwszą wadliwą wersję docisku bez rdzenia wykryto pomiarem przekroju, po korekcie objętość wynosi 2725,17 mm³. Zerowa objętość przecięcia par szkielet–docisk, docisk–komora, docisk–talerz, szkielet–talerz i talerz–komora w każdej wersji. Przetestowano odczyt 10 wzorców, dobór M20 dla 6 RTK, serię JSON, zmianę wskazań wysokości i parsowanie 12 SVG. Brak badań fizycznych i pełnej regresji. Testy wydań historycznych poniżej.
+
+
+FreeCAD 1.0, Linux. Trzy warianty RTK zapisano i otwarto, 15 siatek STL zamkniętych bez samoprzecięć. Część wspólna stopki i talerza miała dla każdego wariantu objętość 0 mm³. Sprawdzono także dwie siatki próbek. Panel sprawdzono poza ekranem z PySide2. Bez wydruku, badań radiowych, pomiarów szczelności i pełnej regresji.
+
+# Raport 9.1
 
 FreeCAD 26.3, Linux. Puszki, uszczelek ani nowych izolatorów nikt jeszcze nie wydrukował, nie zanurzył i nie obciążył.
 

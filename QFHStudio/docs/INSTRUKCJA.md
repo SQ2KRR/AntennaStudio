@@ -1,4 +1,26 @@
-# Generator Anten 9.1
+# Generator Anten 11.0
+
+## 11.0 • QFH z nakrętką, molet diamentowy i serie pomiarowe
+
+W panelu QFH i helisa wybierz **RTK 100% · nakrętka**, następnie **Użyj wzorca** i **Zbuduj antenę**. Podstawowe modele z gwintem bezpośrednim nadal są dostępne. Warianty 95, 100 i 105% mają jednakowy przekrój drutu i nominalny gwint M20×1,5. Tryb z nakrętką wymaga terenowej komory z bocznym SMA na nakrętkę, osłony na wkręty oraz niezależnego dolnego gwintu wewnętrznego. Wariant ma zamknięte dno. Instrukcję zawiera docs/RTK_TEREN.md.
+
+Przełącznik wskazań wysokości przelicza osie na wymiary zewnętrzne i odwrotnie. Średnica zawsze zawiera drut. Edytor JSON sprawdza definicję przed wczytaniem. Funkcja serii zapisuje trzy projekty w wybranym folderze bez nadpisywania. Skaluje osie pętli i przelicza współczynniki przy skali wydruku 1. Przy wczytywaniu starszego JSON zachowuje jego kalibrację. Wymiary z suwmiarki wyłączają automatyczne strojenie. Dodatkowe wzorce L1, L5, 137 MHz i helisa 2,4 GHz są ustawieniami początkowymi do strojenia.
+
+Wybór profilu ustawia grubości i liczbę żeber. Wzór prosty lub diamentowy można wybrać osobno na osłonie i komorze SMA. Podziałka jest orientacyjna, aby liczba rombów na obwodzie była całkowita. Wąski pas na samym talerzu bez komory pozostaje prosty. W Rysunkach dostępny jest przekrój stopki. Dobór gwintu jest uruchamiany przyciskiem, nie zmienia wymiarów roboczych anteny.
+
+
+## Wariant 10.0 z bezpośrednim wkręcaniem
+
+W panelu QFH i helisa wybierz RTK 100%, następnie „Użyj wzorca RTK” i „Zbuduj antenę”. Zastosowanie wzorca rozpoczyna nowy projekt. Można też otworzyć model FCStd po instalacji dodatku. Wzorce są w qfh_studio/wzorce. Przy zmianie rozmiaru anteny wybierz osobny wzorzec, nie skaluj STL. Gwinty i drut mają zachować wymiary.
+
+W trybie suwmiarki średnicę mierz po drucie. Domyślne wysokości mierzone są między osiami drutu. Jeśli suwmiarką objąłeś również drut na obu końcach, zaznacz pomiar zewnętrzny i wpisz odczyty ponownie. Wymiary zastępują automatyczne strojenie. Porównaj L1, L5 i czas do FIX w tych samych warunkach. Osłona, dielektryk i montaż mogą zmienić wynik. Historyczne pliki 10.0 dla 95/105% zmieniają skalę wydruku, więc symulacja nie opisuje różnicy między wydrukami.
+
+JSON projektu jest osobny od JSON złącza. Zapisuje ustawienia panelu QFH i helisy, bez historii, wyników i zmian wykonanych ręcznie w bryłach. W trybie ręcznym edytuj wymiary_mm. Trzy liczby w mm mają pierwszeństwo przed współczynnikami pętli. W trybie automatycznym program po wczytaniu może ponownie dobrać geometrię.
+
+Szkielet RTK ma gwint M20×1,5 o długości 12 mm i przelot Ø12 w trzpieniu. Dobierz O-ring 22×2 mm (średnica wewnętrzna × przekrój) do rowka czołowego Ø21,4–26,6 mm o głębokości 1,6 mm. Wkręć szkielet z wolnym końcem przewodu, zanim przylutujesz przewód do bocznego SMA. Nie skręcaj przewodu. Pod urządzeniem pozostaje niezależny gwint wewnętrzny G 1/2. Sprawdź najpierw parę próbną z tego samego materiału, w tej samej orientacji i z tymi samymi ustawieniami druku. Luz promieniowy 0,15 mm to punkt wyjścia.
+
+Szkielet gwintowany wymaga pojedynczej QFH na skrzydłach lub wspornikach, bez segmentacji, z osłoną. Dobór rozmiaru jest ręczny. Uszczelkę osłony drukuj osobno z TPU. W profilu pancernym stosuj dołączony profil TPU zamiast sznura 2 mm. Wkręty pokrywy leżą poniżej rowka. Przed drukiem dobierz podpory, szczególnie pod kołnierzem i w komorze. Pliki STL zawierają wyłącznie części drukowane. Wymiary i montaż nowej stopki sprawdzaj w modelu 3D, starsze rysunki i opisy mogą wskazywać mocowanie wsuwane. Uszczelnienie SMA, styku komory z talerzem i dolnego przyłącza wymaga osobnego sprawdzenia. Nie deklarujemy klasy IP ani odporności mechanicznej.
+
 
 ## Nowości 9.1
 
