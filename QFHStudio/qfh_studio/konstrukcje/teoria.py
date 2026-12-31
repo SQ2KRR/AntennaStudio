@@ -185,7 +185,21 @@ def _wyniki(o):
     return wiersze
 
 
-def ocena(o, cel):
+def ubytek_na_brzegach(o):
+    """O ile dB słabszy sygnał odda antena w najgorszym miejscu pasma niż pośrodku: razem niedopasowanie i zmiana zysku."""
+    return max(0.0, o.srodek.zysk_realizowany - min(x.zysk_realizowany for x in o.pasmo))
+
+
+NAJWIEKSZY_UBYTEK = 6.0     # dB, czyli jeden stopień S-metra
+
+
+def _ocena_odbioru(o):
+    ubytek = ubytek_na_brzegach(o)
+    zdanie = T("Tylko do odbioru: SWR w środku {0:.2f}, na brzegach do {1:.1f}. Najsłabsza stacja w paśmie traci przez to {2:.1f} dB").format(o.srodek.swr, min(o.swr, 99), ubytek)
+    return ("●", zdanie, "ok") if ubytek <= NAJWIEKSZY_UBYTEK else ("▲", zdanie, "uwaga")
+
+
+def ocena(o, cel, odbior=False):
     """(znak, zdanie, poziom) do komunikatu."""
     if not o.aktualny_model:
         return "▲", T("Wynik starszego modelu RF: zbuduj antenę ponownie, aby wykonać poprawione obliczenia"), "uwaga"
@@ -193,6 +207,8 @@ def ocena(o, cel):
         return "▲", (T("SWR do {0:.2f}, ale wynik zależy tu od gęstości siatki (przewody lub reflektor). Zweryfikuj model pomiarem. Dobierz zapas technologiczny do długości fali i zmieniaj wymiary symetrycznie, małymi krokami").format(min(o.swr, 99))), "uwaga"
     if o.swr <= cel:
         return "●", T("SWR do {0:.2f} w całym paśmie, cel {1:g}").format(o.swr, cel), "ok"
+    if odbior:
+        return _ocena_odbioru(o)
     if o.srodek.swr <= cel:
         return "▲", T("SWR w środku {0:.2f}, na brzegach do {1:.2f}: pasmo jest szersze, niż ta antena obejmie").format(o.srodek.swr, min(o.swr, 99)), "uwaga"
     return "▲", T("SWR do {0:.2f}, cel {1:g} niespełniony").format(min(o.swr, 99), cel), "uwaga"

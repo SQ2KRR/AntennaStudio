@@ -32,6 +32,10 @@ def _prady_wspolne(q):
 def zasilanie(q):
     """[zdanie] do rysunku zasilania wibratora."""
     klucz = q.rodzina.KLUCZ
+    if q.dopasowanie.toroid:
+        return _rdzen(q)
+    if klucz in _WLASNE:
+        return _WLASNE[klucz](q)
     if klucz == "gp":
         return [T("Promiennik przylutuj do styku środkowego gniazda (P1), prosto w osi. Jego długość liczy się od izolatora, razem ze stykiem: po przylutowaniu zmierz i dotnij koniec."),
                 T("Cztery przeciwwagi przylutuj w otworach kołnierza (P2) i zegnij w dół dopiero po ostygnięciu."),
@@ -59,6 +63,53 @@ def zasilanie(q):
     return lista
 
 
+def _rdzen(q):
+    a, c = q.dopasowanie.toroid
+    nawijanie = (T("Nawiń {0} zwojów kabla RG-316 na rdzeń FT240-43, równo po całym obwodzie. Każde przejście przez środek to jeden zwój.").format(a) if q.dopasowanie.klucz == "tor1" else
+                 T("Nawiń na rdzeń FT240-43 dwa osobne uzwojenia drutem emaliowanym 1 mm: {0} zwojów od gniazda i {1} zwojów od anteny. Każde przejście przez środek to jeden zwój.").format(a, c))
+    od_gniazda = (T("Od strony gniazda: żyła do styku, ekran do kołnierza. Od strony anteny: żyła do jednej śruby M5 (P1), ekran do drugiej (P2).") if q.dopasowanie.klucz == "tor1" else
+                  T("Uzwojenie od gniazda: jeden koniec do styku, drugi do kołnierza. Uzwojenie od anteny: końce do obu śrub M5 (P1 i P2)."))
+    return [nawijanie, od_gniazda, T("Załóż rdzeń na słupek w puszce i przykręć docisk. Nie dokręcaj mocno: ferryt jest kruchy."),
+            T("Drut anteny przewlecz przez ucho, owiń na sobie 5-6 razy i dopiero jego koniec zaprowadź pod śrubę M5. Ciężar trzyma ucho, a nie śruba."),
+            T("Dolny otwór Ø 3 mm zostaw drożny: tędy wycieka skroplona woda.")]
+
+
+def _petlowy(q):
+    lt = q.kabel.vf * fala(q.p["f"]) / 2
+    kabel = q.kabel.nazwa.split(",")[0]
+    return [T("Utnij odcinek {0}: ekran {1} mm i po 5 mm żyły na obu końcach. To jest symetryzator 4:1.").format(kabel, _mm(lt)),
+            T("Żyłę jednego końca połącz z P1 i ze stykiem gniazda, a żyłę drugiego końca z P2."),
+            T("Ekrany obu końców połącz razem i z kołnierzem gniazda. Ekran nie dotyka P1 ani P2."),
+            T("Kabel zwiń w luźną pętlę za skrzynką i przypnij opaską. Nie prowadź go wzdłuż prętów."),
+            T("Odbiornik radiowy z wejściem 75 Ω pasuje do tej anteny jeszcze lepiej niż 50 Ω.")]
+
+
+def _jpole(q):
+    return [T("Żyłę (P1) połącz z długą rurką, a ekran (P2) z krótką. Oczka lutownicze ściskają w środku skrzynki śruby przechodzące przez rurki."),
+            T("Skrzynkę ustaw tak, żeby śruby były {0} mm nad górną krawędzią mostka.").format(_mm(q.w["h_Z"] - 2)),
+            T("Na kablu tuż pod skrzynką zwiń 5 ciasnych zwojów o średnicy ok. 10 cm albo nałóż 5 koralików ferrytowych. Bez dławika kabel promieniuje razem z anteną."),
+            T("Dopasowanie poprawiasz przesuwając skrzynkę po rurkach: najpierw zmierz, potem przewierć rurki.")]
+
+
+def _piec_osmych(q):
+    indukcyjnosc, zwoje, _ = q.rodzina.cewka(q.p, q.w)
+    return [T("Nawiń {0} zwoju drutu Ø {1} mm na karkasie, ok. {2} µH. Zostaw odstęp między zwojami równy średnicy drutu.").format(_mm(zwoje), _mm(q.p["drut_cewki"]), f"{indukcyjnosc:.2f}".replace(".", znak())),
+            T("Dolny koniec drutu przełóż przez otwór do środka karkasu i przylutuj do styku gniazda (P1)."),
+            T("Górny koniec zakończ oczkiem i przykręć wkrętem M3, który dociska promiennik."),
+            T("Cztery przeciwwagi przylutuj w otworach kołnierza (P2) i zegnij w dół dopiero po ostygnięciu."),
+            T("Przy strojeniu ściskaj albo rozciągaj zwoje. Gdy SWR jest dobry, zalej je klejem.")]
+
+
+def _qfh(q):
+    return [T("Na kabel nałóż 5 koralików ferrytowych i wciągnij go rurą od dołu do głowicy. Koraliki mają zostać tuż pod głowicą: to dławik."),
+            T("Żyłę połącz z P1, a ekran z P2. W każdym punkcie spotykają się po dwa końce drutu: jeden z dużej pętli, jeden z małej."),
+            T("Pary sprawdź na rysunku. Zamiana jednej pary odwraca skrętność i satelita prawie znika."),
+            T("Na dole drut każdej pętli przechodzi na wylot przez otwory w rurze i nigdzie nie styka się z drugą pętlą ani z kablem.")]
+
+
+_WLASNE = {"petlowy": _petlowy, "jpole": _jpole, "piec_osmych": _piec_osmych, "qfh_ramiona": _qfh}
+
+
 def _osemka(q):
     poczatek = T("Gniazdo przykręć od tyłu blachy; jego kołnierz musi mieć z nią czysty, metaliczny styk.") if q.gniazdo else T("Kabel przełóż przez otwór w środku blachy, a ekran przylutuj do niej dookoła.")
     odcinek = q.w["h"] - q.d / 2
@@ -76,7 +127,21 @@ def montaz(q):
     dzielone = any(c.nazwa.startswith("Dolna obejma ") for c in q.czesci)
     kroki = [T("Wydrukuj jeden uchwyt na próbę i sprawdź, czy drut oraz nośnik wchodzą z lekkim oporem. W razie potrzeby zmień luz."),
              T("Utnij i zegnij elementy według rysunku „Elementy”. Długość mierz w osi drutu.")]
-    if klucz in ("biquad", "double", "biquad_yagi"):
+    if q.rodzina.wisi(q.p, q.w):
+        kroki += [T("Ucha i izolatory drukuj z pełnym wypełnieniem, z PETG albo ASA, płasko na stole. Siła działa wtedy wzdłuż warstw, a nie w poprzek."),
+                  T("Zmontuj puszkę: gniazdo od dołu, rdzeń na słupek, śruby M5 w boczne ściany."),
+                  T("Przełóż drut przez izolatory, zanim zawiesisz antenę. Linki naciągaj stopniowo, z małym zwisem.")]
+    elif klucz == "jpole":
+        kroki += [T("Skręć albo zlutuj rurki z mostkiem w literę J. Ustaw równy odstęp osi: {0} mm.").format(_mm(q.rodzina.odstep(q.p))),
+                  T("Od góry nasuń na obie rurki skrzynkę zasilania, a potem dystans."),
+                  T("Włóż dół litery J i koniec masztu w tylną połówkę podstawy, przyłóż przednią i skręć cztery śruby M4.")]
+    elif klucz == "qfh_ramiona":
+        kroki += [T("Nasuń na rurę kostkę złącza, dwie dolne piasty, dwie środkowe i głowicę. Wysokości odmierz z rysunku złożeniowego."),
+                  T("Wklej ramiona w piasty, a na ich końce nałóż końcówki. Środkowe ramiona są obrócone o 90° względem górnych i dolnych."),
+                  T("Prowadź drut od głowicy po ramieniu, w dół po końcówkach, na wylot przez rurę i z powrotem do głowicy. Każdą końcówkę zwiąż opaską.")]
+    elif klucz == "piec_osmych":
+        kroki += [T("Włóż gniazdo z przeciwwagami w głowicę od góry i przykręć karkas cewki czterema wkrętami 2 × 10."), T("Nawiń cewkę, wsuń promiennik w karkas i dociśnij go wkrętem M3. Nakręć wtyk, wsuń kabel do rury i nasadź głowicę.")]
+    elif klucz in ("biquad", "double", "biquad_yagi"):
         kroki += [T("Wywierć blachę według szablonu 1:1. Najpierw sprawdź linijką, czy wydruk szablonu ma dobrą skalę.")]
         if klucz == "biquad_yagi" and n == "szpilka":
             kroki += [T("Przełóż pręty M{0} przez blachę i skręć je nakrętkami od tyłu. Mają iść dokładnie przez środki pętli: wyżej albo niżej stal psuje SWR.").format(q.p['szpilka_m']),
@@ -91,7 +156,8 @@ def montaz(q):
     elif klucz == "gp":
         kroki += [T("Włóż gniazdo z przeciwwagami w głowicę od góry, rowkami. Przykręć docisk czterema wkrętami 2 × 10."), T("Nakręć wtyk, wsuń kabel do rury i nasadź głowicę.")]
     elif klucz == "lpda":
-        kroki += [T("Przewierć obie rurki naraz, na jednej podporze. Otwory muszą leżeć w tej samej płaszczyźnie."), T("Nałóż dystanse, potem wciśnij i przylutuj albo skręć elementy."),
+        kroki += [T("Przewierć obie rurki naraz, na jednej podporze. Otwory muszą leżeć w tej samej płaszczyźnie."), (T("Nasuń na rurki kostki dipoli i dystanse. Każdą połówkę elementu wsuń w kostkę i przykręć śrubą przez rurkę. Kostki lewe i prawe idą na przemian.")
+                                                                                                                         if hasattr(q, "kostki") else T("Nałóż dystanse, potem wciśnij elementy w otwory rurek i przylutuj.")),
                   T("Załóż mostek zwierający, przeciągnij kabel i połącz go w nosku.")]
     elif n == "szpilka":
         kroki += [T("Na pręty M{0} nakładaj od tyłu: obejmę, uchwyty i tulejki między nimi. Długość tulejki jest w jej nazwie.").format(q.p['szpilka_m']),

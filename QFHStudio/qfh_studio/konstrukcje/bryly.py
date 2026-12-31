@@ -30,6 +30,7 @@ class Czesc:
     rodzaj: str             # druk, metal, nosnik, zlacze, kabel, blacha, sruba
     opis: str = ""          # materiał i wymiar do wykazu
     material: str = ""      # jawna klasyfikacja materiału w audycie złożenia
+    os: tuple = ()          # (łamane, średnica) cienkiego drutu; z daleka rysujemy go jako linię, bo sama bryła znika
 
     @property
     def druk(self):

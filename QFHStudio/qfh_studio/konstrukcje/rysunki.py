@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from math import ceil, hypot
 
 from ..rysunki import BARWY, CIEMNY, SZARY, Rysunek
-from . import opisy, widok, wykaz
+from . import opisy, rysunki_czesci, widok, wykaz
 
 ZYLA, EKRAN, TLO, RAMKA = "#C2571A", "#2F6DB5", "#F6F8FA", "#AEB6C0"
 
@@ -85,6 +85,9 @@ def zlozenie(q, program=""):
     _widok_z_boku(r, q, 40, 730, 640, 360)
     _widok_z_przodu(r, q, 720, 730, 300, 360)
     _tabela(r, pozycje, 1060, 100, 596, 1060)
+    for x, kolor, nazwa in ((560, rysunki_czesci.NIEBIESKI, T("drukujesz")), (680, rysunki_czesci.MIEDZ, T("metal do ucięcia")), (850, "#CCD1D9", T("kupujesz gotowe"))):
+        r.prostokat(x, 58, 18, 13, kolor, CIEMNY, 0.8)
+        r.tekst(x + 25, 69, nazwa, 13, SZARY, "start")
     return r.svg()
 
 
@@ -200,8 +203,16 @@ def _polozenia(q):
 
 
 def _widok_z_boku(r, q, x0, y0, szer, wys):
+    if q.rodzina.wisi(q.p, q.w):
+        r.tekst(x0 + 4, y0 - 24, T("Drukowane części z bliska"), 15, kotwica="start", grubo=True)
+        rysunki_czesci.zblizenia(r, q, x0, y0, szer, wys)
+        return
+    if q.rodzina.KLUCZ in ("jpole", "qfh_ramiona"):
+        r.tekst(x0 + 4, y0 - 24, T("Wysokości"), 15, kotwica="start", grubo=True)
+        rysunki_czesci.wymiary_pionowe(r, q, x0, y0, szer, wys)
+        return
     r.tekst(x0 + 4, y0 - 24, T("Z boku"), 15, kotwica="start", grubo=True)
-    if q.rodzina.KLUCZ == "gp":
+    if q.rodzina.KLUCZ in ("gp", "piec_osmych"):
         _wymiary_gp(r, q, x0, y0, szer, wys)
         return
     czesci = [c for c in q.czesci if "Maszt" not in c.nazwa]
@@ -234,6 +245,11 @@ def _wymiary_gp(r, q, x0, y0, szer, wys):
 
 
 def _widok_z_przodu(r, q, x0, y0, szer, wys):
+    if q.rodzina.KLUCZ == "jpole":
+        # Z przodu widać tylko dwie kreski, a cała mechanika jest w dolnych piętnastu centymetrach.
+        r.tekst(x0 + 4, y0 - 24, T("Dół z bliska"), 15, kotwica="start", grubo=True)
+        r.obraz(widok.narysuj(q.czesci, (-1.0, -1.1, 0.5), 2 * szer, 2 * (wys - 40), przyblizenie=((0.0, 0.0, 25.0), 105.0)), x0, y0)
+        return
     r.tekst(x0 + 4, y0 - 24, T("Od przodu"), 15, kotwica="start", grubo=True)
     czesci = [c for c in q.czesci if c.rodzaj in ("metal", "druk", "blacha", "zlacze", "nosnik") and "Maszt" not in c.nazwa and "masztu" not in c.nazwa]
     o = widok.narysuj(czesci, widok.Z_PRZODU, 2 * szer, 2 * (wys - 60))
@@ -255,7 +271,7 @@ def _pudelko(czesci):
     return pudelko
 
 
-NAGLOWKI = {"metal": T("Do ucięcia i zgięcia"), "druk": T("Do wydrukowania"), "nosnik": T("Nośnik, rury i pręty"), "blacha": T("Reflektor"), "zlacze": T("Złącze"), "kabel": T("Kabel"),
+NAGLOWKI = {"metal": T("Do ucięcia i zgięcia"), "druk": T("Do wydrukowania"), "nosnik": T("Nośnik, rury i pręty"), "blacha": T("Reflektor"), "zlacze": T("Złącze"), "kabel": T("Kabel"), "symetryzator": T("Symetryzator"),
             "sruba": T("Śruby")}
 
 
@@ -291,7 +307,7 @@ def zasilanie(q, program=""):
     r = Arkusz(1400, 640 + 21 * wierszy + 8 * len(zdania), *_naglowek(q, T("zasilanie wibratora")), program)
     r.tekst(40, 104, T("Schemat połączeń"), 16, kotwica="start", grubo=True)
     r.prostokat(30, 116, 660, 430, TLO, RAMKA, 1)
-    {"gp": _schemat_gp, "lpda": _schemat_lpda}.get(q.rodzina.KLUCZ, _schemat_przerwy)(r, q, 360, 318)
+    _schemat(q)(r, q, 360, 318)
     r.tekst(720, 104, T("To samo miejsce w modelu, bez pokrywy"), 16, kotwica="start", grubo=True)
     _zblizenie(r, q, 710, 116, 660, 430)
     y = 584
@@ -304,21 +320,35 @@ def zasilanie(q, program=""):
     return r.svg()
 
 
+def _schemat(q):
+    if q.dopasowanie.toroid:
+        return rysunki_czesci.schemat_rdzenia
+    return {"gp": _schemat_gp, "piec_osmych": _schemat_gp, "lpda": _schemat_lpda, "petlowy": rysunki_czesci.schemat_petlowy,
+            "jpole": rysunki_czesci.schemat_jpole, "qfh_ramiona": rysunki_czesci.schemat_qfh}.get(q.rodzina.KLUCZ, _schemat_przerwy)
+
+
+STOJACE = ("gp", "piec_osmych", "qfh_ramiona")
+
+
 def _zblizenie(r, q, x0, y0, szer, wys):
     zasilany = q.zasilany
     p2, p1 = zasilany.port
     klucz = q.rodzina.KLUCZ
+    if q.rodzina.wisi(q.p, q.w):
+        # Drut anteny kończy się na śrubach w ścianach puszki, a nie w punkcie z modelu obliczeniowego.
+        z = p1[2] - 56.5
+        p1, p2 = (0.0, 40.0, z), (0.0, -40.0, z)
     if klucz == "lpda":
         x = q.rodzina.dipole(q.p, q.w)[0][0]
         odstep = q.rodzina.odstep_rurek(q.p, q.w) / 2
         p1, p2 = (x + 14, 0, odstep), (x + 14, 0, -odstep)
     srodek = tuple((a + c) / 2 for a, c in zip(p1, p2))
-    promien = {"gp": 30.0, "lpda": 5 * q.p.get("fi_linii", 10)}.get(klucz, max(24.0, 3.2 * q.p.get("szcz", 0), 6 * q.d))
-    ukryte = ("Pokrywa", "Docisk", "Nosek", "Maszt", "Rura masztu", "Nakładka")
+    promien = 62.0 if q.rodzina.wisi(q.p, q.w) else {"gp": 30.0, "piec_osmych": 40.0, "qfh_ramiona": 45.0, "jpole": 45.0, "lpda": 5 * q.p.get("fi_linii", 10)}.get(klucz, max(24.0, 3.2 * q.p.get("szcz", 0), 6 * q.d))
+    ukryte = ("Pokrywa", "Docisk", "Karkas", "Pętla λ/2", "Nakładka górnego", "Nosek", "Maszt", "Rura masztu", "Nakładka")
     granica = max(p1[0], p2[0]) + q.d + 6
     czesci = [c for c in q.czesci if not c.nazwa.startswith(ukryte) and c.nazwa != "Wkręt 2 × 10" and not c.ksztalt.isNull()
-              and (klucz in ("gp", "lpda") or c.ksztalt.BoundBox.XMin < granica)]
-    o = widok.narysuj(czesci, (1.0, 0.55, 0.45) if klucz != "gp" else (0.8, -1.0, 0.5), 2 * szer, 2 * wys, przyblizenie=(srodek, promien * szer / wys))
+              and (klucz in (*STOJACE, "jpole", "lpda") or c.ksztalt.BoundBox.XMin < granica)]
+    o = widok.narysuj(czesci, (1.0, 0.55, 0.45) if klucz not in STOJACE else (0.8, -1.0, 0.5), 2 * szer, 2 * wys, przyblizenie=(srodek, promien * szer / wys))
     r.obraz(o, x0, y0)
     r.prostokat(x0, y0, szer, wys, "none", RAMKA, 1)
     for punkt, nazwa, kolor, dx in ((p1, T("P1, żyła"), ZYLA, 120), (p2, T("P2, ekran"), EKRAN, -120)):
@@ -443,6 +473,9 @@ def _schemat_gp(r, q, x, y):
     r.tekst(x + 14, y - 24, "P1", 15, ZYLA, "start", True)
     r.tekst(x + 14, y - 150, T("promiennik {0} mm").format(_l(q.w['l_W'] - q.p['szcz_gp'])), 14, kotwica="start")
     r.prostokat(x - 34, y - 6, 68, 10, "#E7C65A", CIEMNY, 1.2)
+    if q.rodzina.KLUCZ == "piec_osmych":
+        r.prostokat(x - 11, y - 92, 22, 54, "#FFFFFF", ZYLA, 2)
+        r.tekst(x - 20, y - 60, T("cewka {0} µH").format(_l(q.rodzina.cewka(q.p, q.w)[0], 2)), 13, kotwica="end", grubo=True)
     for zn in (1, -1):
         r.lamana([(x + zn * 26, y), (x + zn * 150, y + 110)], EKRAN, 5)
         r.kolo(x + zn * 26, y, 5, EKRAN, EKRAN)
@@ -543,16 +576,22 @@ def _zgiety(r, e, y, kolor):
 
 def zlacze(q, program=""):
     r = Arkusz(1400, 820, *_naglowek(q, T("gdzie siedzi złącze")), program)
-    kierunek = widok.IZOMETRIA if q.rodzina.KLUCZ == "gp" else widok.Z_TYLU
+    stojaca = q.rodzina.KLUCZ in ("gp", "piec_osmych")
+    kierunek = widok.IZOMETRIA if stojaca else widok.Z_TYLU
     czesci = [c for c in q.czesci if not c.nazwa.startswith(("Maszt", "Nakładka masztu", "Wspornik masztu", "Śruba M4"))] if q.rodzina.MIEJSCA == ("blacha",) else q.czesci
     numery = [i for i, c in enumerate(czesci) if c.rodzaj == "zlacze"]
-    o = widok.narysuj(czesci, kierunek, 1640, 1300, wyroznione=numery)
+    przyblizenie = None
+    if numery and (q.rodzina.wisi(q.p, q.w) or q.rodzina.KLUCZ in ("jpole", "qfh_ramiona")):
+        # Na całej antenie gniazdo byłoby kropką.
+        kierunek = OD_DOLU if q.rodzina.wisi(q.p, q.w) else widok.Z_TYLU
+        przyblizenie = tuple(czesci[numery[0]].ksztalt.BoundBox.Center), 110.0
+    o = widok.narysuj(czesci, kierunek, 1640, 1300, wyroznione=numery, przyblizenie=przyblizenie)
     r.obraz(o, 30, 100)
     for i in numery:
         if i in o.widoczne:
             x, y = o.widoczne[i]
             r.etykieta(30 + x / 2, 100 + y / 2, 30 + x / 2 + (70 if x < 800 else -70), max(130, 100 + y / 2 - 70), T("złącze"), ZYLA)
-    r.tekst(30, 782, T("Widok od tyłu anteny.") if q.rodzina.KLUCZ != "gp" else T("Złącze siedzi pod promiennikiem, w głowicy."), 13, SZARY, "start")
+    r.tekst(30, 782, T("Widok od dołu, na część anteny przy złączu.") if q.rodzina.wisi(q.p, q.w) else T("Widok od tyłu anteny.") if not stojaca else T("Złącze siedzi pod promiennikiem, w głowicy."), 13, SZARY, "start")
     if not q.gniazdo:
         r.akapit(880, 140, T("Wybrano „Bez gniazda”: kabel wychodzi z anteny, a wtyk zakładasz na jego końcu."), 480, 16)
         return r.svg()
@@ -620,7 +659,7 @@ def szablon_blachy(q):
             f'<text x="0" y="{bz / 2 + 10:.1f}" font-size="3.5" text-anchor="middle">{T("20 mm: sprawdź linijką")}. {T("Widok od przodu")}.</text></svg>\n')
 
 
-RYSUNKI = (("zlozenie", T("Złożenie"), zlozenie), ("zasilanie", T("Zasilanie"), zasilanie), ("elementy", T("Elementy"), elementy), ("zlacze", T("Złącze"), zlacze))
+RYSUNKI = (("zlozenie", T("Złożenie"), zlozenie), ("drukuj_i_kup", T("Drukuj i kup"), rysunki_czesci.drukuj_i_kup), ("zasilanie", T("Zasilanie"), zasilanie), ("elementy", T("Elementy"), elementy), ("zlacze", T("Złącze"), zlacze))
 
 
 def wszystkie(q, program=""):

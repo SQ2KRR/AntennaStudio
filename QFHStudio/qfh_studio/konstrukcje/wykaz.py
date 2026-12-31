@@ -2,7 +2,7 @@
 
 from qfh_studio.jezyk import Tn
 from dataclasses import dataclass
-from math import acos, degrees, hypot
+from math import acos, degrees, hypot, pi
 
 JEDEN_DRUT = ("biquad", "double", "biquad_yagi")
 
@@ -47,8 +47,9 @@ def elementy(q):
         w, p = q.w, q.p
         return [Element("W", "promiennik, od izolatora gniazda", 1, q.d, ((0.0, 0.0), (0.0, w["l_W"] - p["szcz_gp"]))),
                 Element("P", "przeciwwaga, od otworu kołnierza", 4, q.d, ((0.0, 0.0), (0.0, w["l_P"] - p["r_kolnierza"])))]
-    if q.rodzina.KLUCZ == "lpda":
-        return _lpda(q)
+    wlasne = {"lpda": _lpda, "jpole": _jpole, "piec_osmych": _piec_osmych, "qfh_ramiona": _qfh}.get(q.rodzina.KLUCZ)
+    if wlasne:
+        return wlasne(q)
     lista = []
     for x in q.przewody:
         lista += _z_przewodu(q, x)
@@ -95,6 +96,28 @@ def _lpda(q):
     return lista[::-1]
 
 
+def _prosty(znak, nazwa, sztuk, srednica, dlugosc):
+    return Element(znak, nazwa, sztuk, srednica, ((0.0, 0.0), (0.0, dlugosc)))
+
+
+def _jpole(q):
+    return [_prosty("A", "długa rurka", 1, q.d, q.w["l_W"] - 2.0), _prosty("B", "krótka rurka", 1, q.d, q.w["l_S"] - 2.0),
+            _prosty("M", "mostek z płaskownika", 1, q.d, q.rodzina.odstep(q.p) + q.d)]
+
+
+def _piec_osmych(q):
+    _, zwoje, _ = q.rodzina.cewka(q.p, q.w)
+    drut = pi * (q.p["fi_cewki"] + q.p["drut_cewki"]) * zwoje + 60.0
+    return [_prosty("W", "promiennik nad cewką", 1, q.p["fi_promiennika"], q.dlugosc_promiennika),
+            _prosty("P", "przeciwwaga, od otworu kołnierza", 4, q.d, q.w["l_P"] - q.p["r_kolnierza"]),
+            _prosty("C", "drut cewki z końcówkami", 1, q.p["drut_cewki"], drut)]
+
+
+def _qfh(q):
+    dlugosci = [sum(hypot(*(b - a for a, b in zip(p, r))) for p, r in zip(os, os[1:])) for os in q.zasilany.osie]
+    return [_prosty(znak, nazwa, 1, q.d, dl) for znak, nazwa, dl in zip("AB", ("duża pętla, jeden drut od P1 do P2", "mała pętla, jeden drut od P1 do P2"), dlugosci)]
+
+
 def _zlicz(lista):
     wynik = {}
     for e in lista:
@@ -104,7 +127,7 @@ def _zlicz(lista):
     return list(wynik.values())
 
 
-KOLEJNOSC = ("metal", "druk", "nosnik", "blacha", "zlacze", "kabel", "sruba")
+KOLEJNOSC = ("metal", "druk", "nosnik", "blacha", "zlacze", "symetryzator", "kabel", "sruba")
 
 
 def w_jezyku(nazwa):

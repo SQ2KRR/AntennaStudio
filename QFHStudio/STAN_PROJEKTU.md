@@ -1,4 +1,14 @@
-# Stan projektu, 7.4
+# Stan projektu, 8.0
+
+## 8.0 — 31.12.2026
+
+- Nowe pliki: `konstrukcje/pionowe.py` (5/8 λ, J-pole, duża QFH), `stojace.py` i `wiszace.py` (mechanika), `rysunki_czesci.py` („Drukuj i kup”, zbliżenia, schematy). Dipol pętlowy i pętla są w `petlowe.py`.
+- `katalog.ODBIORCZE` wymienia zastosowania, w których tylko się słucha. `konstrukcje.pasuje(..., odbior=True)` dopuszcza tam pasmo do 30%.
+- `Rodzina.TOROIDY` to symetryzatory dla wersji na linkach, `Rodzina.czestotliwosci_strojenia` zawęża strojenie do pasma, które antena umie objąć.
+- `Czesc.os` i własność `OsDrutu` w FCStd prowadzą linię cienkiego drutu. Format zapisu 4 bez zmian; nowych rodzin 7.x nie otworzy, stąd numer 8.0.
+- Każda drukowana część musi mieć opis w `rysunki_czesci.CELE`; pilnuje tego `sprawdz_konstrukcje.py`.
+
+Niesprawdzone: wydruk, złożenie i pomiar którejkolwiek z nowych anten, wytrzymałość uszu i izolatorów, moc na rdzeniu, Windows. Próba `proba_nosnika` w `sprawdz_okno.py` nie przechodzi od co najmniej 7.4 (plik `projekty_2_0.FCStd`, zdanie o starszej wersji programu).
 
 ## 7.3 — 30.12.2026
 

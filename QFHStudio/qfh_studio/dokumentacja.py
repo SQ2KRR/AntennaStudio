@@ -11,7 +11,7 @@ from .konstrukcje import opisy, rysunki, teoria, wykaz
 from .program import PODPIS
 
 NAZWY_RODZAJOW = {"metal": T("Do ucięcia i zgięcia"), "druk": T("Do wydrukowania"), "nosnik": T("Nośnik, rury i pręty"), "blacha": T("Blacha"),
-                  "zlacze": T("Złącze"), "kabel": T("Kabel"), "sruba": T("Śruby")}
+                  "zlacze": T("Złącze"), "kabel": T("Kabel"), "symetryzator": T("Symetryzator"), "sruba": T("Śruby")}
 
 
 def zapisz(grupa, zlozenie, wynik, svg, katalog):

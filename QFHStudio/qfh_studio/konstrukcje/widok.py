@@ -11,7 +11,8 @@ from dataclasses import dataclass
 import numpy as np
 
 KOLORY = {"druk": (0.62, 0.74, 0.93), "metal": (0.88, 0.55, 0.30), "nosnik": (0.80, 0.82, 0.85), "zlacze": (0.96, 0.78, 0.25),
-          "kabel": (0.30, 0.33, 0.38), "blacha": (0.86, 0.88, 0.90), "sruba": (0.60, 0.63, 0.67)}
+          "kabel": (0.30, 0.33, 0.38), "blacha": (0.86, 0.88, 0.90), "sruba": (0.60, 0.63, 0.67), "symetryzator": (0.45, 0.47, 0.52)}
+LINIA_DRUTU = 5         # pikseli obrazu; cieńszy drut na rysunku całej anteny ginie
 SWIATLO = np.array([0.35, -0.55, 0.76])
 KRAWEDZ = np.array([28, 34, 42], np.uint8)
 IZOMETRIA, Z_PRZODU, Z_BOKU, Z_GORY, Z_TYLU = (1.0, -1.15, 0.75), (1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (-1.0, -0.9, 0.7)
@@ -89,7 +90,32 @@ def narysuj(czesci, kierunek, szer, wys, wyroznione=(), przyblizenie=None):
     piksele[..., 2] = xyz[..., 2]
     glebia, ktory = _bufor(piksele, szer, wys)
     rgb, widoczne = _pokoloruj(czesci, numer, normalne, glebia, ktory, skala, set(wyroznione))
+    for i, c in enumerate(czesci):
+        if getattr(c, "os", ()) and not c.ksztalt.isNull() and c.os[1] * skala < LINIA_DRUTU:
+            _pogrub(rgb, c, i, widoczne, _kolor(c, i, set(wyroznione)), lambda q: (szer / 2 + (np.dot(q, prawo) - srodek[0]) * skala, wys / 2 - (np.dot(q, gora) - srodek[1]) * skala))
     return Obraz(_png(rgb), szer, wys, skala, tuple(srodek), (prawo, gora), widoczne)
+
+
+def _pogrub(rgb, c, numer, widoczne, kolor, na_piksel):
+    """Drut o stałej grubości na obrazie, niezależnie od skali. Najdłuższy odcinek dostaje miejsce na dymek."""
+    wys, szer, _ = rgb.shape
+    pol, najdluzszy = LINIA_DRUTU // 2, 0.0
+    for os in c.os[0]:
+        for a, b in zip(os, os[1:]):
+            (x1, y1), (x2, y2) = na_piksel(a), na_piksel(b)
+            dlugosc = float(np.hypot(x2 - x1, y2 - y1))
+            if dlugosc > 50 * max(szer, wys):
+                continue        # duże zbliżenie: bryła jest wtedy i tak dobrze widoczna
+            t = np.linspace(0, 1, max(2, int(dlugosc) + 1))
+            xs, ys = np.round(x1 + (x2 - x1) * t).astype(int), np.round(y1 + (y2 - y1) * t).astype(int)
+            for dx in range(-pol, pol + 1):
+                for dy in range(-pol, pol + 1):
+                    x, y = xs + dx, ys + dy
+                    w = (x >= 0) & (x < szer) & (y >= 0) & (y < wys)
+                    rgb[y[w], x[w]] = [int(200 * k) for k in kolor]
+            if dlugosc > najdluzszy:
+                najdluzszy = dlugosc
+                widoczne[numer] = int(np.clip((x1 + x2) / 2, 0, szer - 1)), int(np.clip((y1 + y2) / 2, 0, wys - 1))
 
 
 def _bufor(p, szer, wys):

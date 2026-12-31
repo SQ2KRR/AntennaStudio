@@ -7,7 +7,7 @@ from pathlib import Path
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from . import dokumentacja, informacje, katalog, konstrukcje, panel, panel_wifi, projekt_modulu, wifi
+from . import dokumentacja, informacje, katalog, konstrukcje, obiekty, panel, panel_wifi, projekt_modulu, wifi
 from .formularz import Formularz
 from .karta_biblioteki import KartaBiblioteki
 from .karty_projektu import KartaRysunkow, KartaWynikow, PodgladZlacza
@@ -54,8 +54,31 @@ class Studio(PanelBazowy):
             self.karty.addTab(self.przewijana(strona), nazwa)
         self.karta_wymiarow = informacje.Karta(self)
         pion = QtWidgets.QVBoxLayout(korzen)
-        for widget, rozciaganie in ((self.karty, 1), (self.karta_wymiarow, 0), (self.stopka(), 0)):
+        for widget, rozciaganie in ((self.karty, 1), (self._wybor_czesci(), 0), (self.karta_wymiarow, 0), (self.stopka(), 0)):
             pion.addWidget(widget, rozciaganie)
+
+    def _wybor_czesci(self):
+        """Na antenie długiej na kilkanaście metrów drukowanej części nie da się znaleźć okiem."""
+        self.czesc = Lista([])
+        self.czesc.setToolTip(T("Przybliża widok 3D do wybranej drukowanej części. „Cała antena” wraca do widoku całości."))
+        self.czesc.activated.connect(lambda *_: self.pokaz_czesc())
+        self.czesc.hide()
+        return self.czesc
+
+    def _odswiez_czesci(self):
+        self.czesc.clear()
+        self.czesc.addItem(T("Widok: cała antena"), None)
+        if self._projekt_istnieje():
+            for nazwa, sztuk, obiekt in projekt_modulu.rozne_drukowane(self.projekt):
+                self.czesc.addItem(T("Część do druku: {0} × {1}").format(sztuk, nazwa), obiekt.Name)
+        self.czesc.setVisible(self.czesc.count() > 1)
+
+    def pokaz_czesc(self):
+        obiekt = self._projekt_istnieje() and self.czesc.wartosc() and self.projekt.Document.getObject(self.czesc.wartosc())
+        if obiekt:
+            obiekty.przybliz(obiekt, (1.0, -0.9, 0.5))
+        else:
+            self.pokaz_calosc(True)
 
     def _karta_projektu(self):
         strona = QtWidgets.QWidget()
@@ -241,6 +264,7 @@ class Studio(PanelBazowy):
         super()._nowy()
         self.wynik = self.zlozenie = self.klucz_rf = None
         self.rysunki.ustaw(())
+        self._odswiez_czesci()
 
     # --- Budowanie ---
 
@@ -275,6 +299,8 @@ class Studio(PanelBazowy):
         dane = {**zapis.do_slownika(rodzina, p, w, d, o), "zastosowanie": self.kategoria.wartosc(), "pasmo": self.pasmo.wartosc() or WLASNY_ZAKRES, "uwagi_montazu": zlozenie.uwagi}
         nowy = not self._projekt_istnieje()
         self.projekt = projekt_modulu.zapisz(dane, tytul(rodzina, p), zlozenie.czesci, dokumentacja.wykaz_w_wierszach(zlozenie), None if nowy else self.projekt)
+        if nowy and projekt_modulu.ukryj_inne(self.projekt):
+            zlozenie.uwagi.append(T("Poprzednie projekty są ukryte; włączysz je ikoną oka w drzewie."))
         self._przyjmij((rodzina, p, w, d, o), zlozenie, klucz)
         self.pokaz_calosc(nowy)
 
@@ -288,7 +314,8 @@ class Studio(PanelBazowy):
         projekt_modulu.pokaz_metal(self.projekt, self.pokaz_druty.isChecked())
         projekt_modulu.przeswietl(self.projekt, self.pokaz_zlacze.isChecked())
         self.karta_wymiarow.zmierz()
-        self._komunikat(*_komunikat_wyniku(o, zlozenie))
+        self._odswiez_czesci()
+        self._komunikat(*_komunikat_wyniku(o, zlozenie, self.kategoria.wartosc() in katalog.ODBIORCZE))
 
     def _podaj_zlozenie(self):
         """Po otwarciu pliku bryły złożenia odtwarzamy dopiero wtedy, gdy ktoś chce zobaczyć rysunki."""
@@ -341,7 +368,7 @@ class Studio(PanelBazowy):
         return teoria.strona(*(self.wynik if aktualny else (self.rodzina, p)))
 
     def kierunek_zlacza(self):
-        return OD_GORY if self.rodzina.KLUCZ == "gp" else OD_TYLU
+        return OD_GORY if self.rodzina.KLUCZ in konstrukcje.NA_RURZE else OD_TYLU
 
     # --- Otwieranie i zapis ---
 
@@ -458,7 +485,11 @@ def anteny(kategoria, dol, gora, moduly):
     if kategoria == katalog.GNSS:
         # Satelity nadają falę kołową z całego nieba: antena liniowa albo kierunkowa traci tu sygnał z definicji.
         return osobne, [(T("pozostałe"), T("są liniowe albo kierunkowe, a satelity nadają falą kołową z całego nieba"))]
-    powody = {k: konstrukcje.pasuje(r, dol, gora) for k, r in konstrukcje.RODZINY.items()}
+    odbior = kategoria in katalog.ODBIORCZE
+    powody = {k: konstrukcje.pasuje(r, dol, gora, odbior) for k, r in konstrukcje.RODZINY.items()}
+    if odbior:
+        # Do słuchania zwykle szuka się prostej anteny, więc takie są na początku listy.
+        powody = {k: powody[k] for k in (*konstrukcje.PROSTE, *(k for k in powody if k not in konstrukcje.PROSTE))}
     dobre = [("k:" + k, konstrukcje.RODZINY[k].NAZWA) for k, powod in powody.items() if not powod]
     return dobre + osobne, [(konstrukcje.RODZINY[k].NAZWA, powod) for k, powod in powody.items() if powod]
 
@@ -480,12 +511,12 @@ def _bez_bryl(rodzina, p, wynik):
     return montaz.Projekt(rodzina, p, rodzina.wykonanie(p, wynik[2]), wynik[3])
 
 
-def _komunikat_wyniku(o, zlozenie):
-    znak, zdanie, poziom = teoria.ocena(o, SWR_CEL)
+def _komunikat_wyniku(o, zlozenie, odbior=False):
+    znak, zdanie, poziom = teoria.ocena(o, SWR_CEL, odbior)
     drukowane = sum(c.rodzaj == "druk" for c in zlozenie.czesci)
     tresc = T("{0} {1}. Zysk {2:.1f} dBi.").format(znak, zdanie, o.srodek.zysk)
     if drukowane:
-        tresc += T(" Do wydruku {0} części.").format(drukowane)
+        tresc += T(" Do wydruku {0} części, zobacz Rysunki → Drukuj i kup.").format(drukowane)
     if any(u.startswith(UWAGI_RF) for u in zlozenie.uwagi) and poziom == "ok":
         poziom = "uwaga"
     return " ".join([tresc, *zlozenie.uwagi]), poziom

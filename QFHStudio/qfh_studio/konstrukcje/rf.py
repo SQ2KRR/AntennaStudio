@@ -32,10 +32,14 @@ class Dopasowanie:
     nazwa: str
     zt: float
     kable: int = 1
+    przekladnia: float = 1.0    # symetryzator: tyle razy zmniejsza opór anteny
+    toroid: tuple = ()          # (zwoje od strony kabla, zwoje od strony anteny) na rdzeniu ferrytowym
 
     @property
     def cel(self):
         """Rezystancja anteny, którą ten układ zamienia dokładnie na 50 Ω."""
+        if self.przekladnia != 1:
+            return KABEL * self.przekladnia
         return self.zt ** 2 / KABEL if self.zt else KABEL
 
 
@@ -43,15 +47,32 @@ DOPASOWANIA = {d.klucz: d for d in (
     Dopasowanie("wprost", T("Wprost, 50 Ω"), 0.0),
     Dopasowanie("l75", T("λ/4 z kabla 75 Ω (z ok. 112 Ω)"), 75.0),
     Dopasowanie("l2x75", T("λ/4 z dwóch kabli 75 Ω równolegle (z ok. 28 Ω)"), 37.5, 2),
-    Dopasowanie("l50_75", T("λ/4 z kabli 50 i 75 Ω równolegle (z ok. 18 Ω)"), 30.0, 2))}
+    Dopasowanie("l50_75", T("λ/4 z kabli 50 i 75 Ω równolegle (z ok. 18 Ω)"), 30.0, 2),
+    Dopasowanie("petla4", T("Symetryzator 4:1 z pętli λ/2 kabla 50 Ω"), 0.0, 1, 4.0),
+    Dopasowanie("tor1", T("Symetryzator 1:1 na rdzeniu FT240-43"), 0.0, 1, 1.0, (12, 12)),
+    Dopasowanie("tor2", T("Transformator 2:1 na rdzeniu FT240-43"), 0.0, 1, 100 / 49, (7, 10)))}
 
 
 def za_linia(z, d, f, f0):
     """Impedancja widziana przez gniazdo za odcinkiem ćwierćfalowym policzonym dla f0."""
+    if d.klucz == "petla4":
+        return za_petla_polfalowa(z, f, f0)
     if not d.zt:
-        return z
+        return z / d.przekladnia
     t = 1j * tan(min(pi / 2 * f / f0, pi - 1e-6)) if abs(f / f0 - 1) > 1e-9 else 1e12j
     return d.zt * (z + d.zt * t) / (d.zt + z * t)
+
+
+def za_petla_polfalowa(z, f, f0, zk=KABEL):
+    """Symetryzator 4:1: antena wisi między początkiem i końcem linii o długości λ/2 dla f0.
+
+    Napięcie na końcu linii jest odwrócone, więc antena widzi dwa razy większe, a prąd dzieli się na pół.
+    """
+    kat = pi * f / f0
+    c, js = np.cos(kat), 1j * zk * np.sin(kat)
+    u = (c + js / z) / (1 + js / z)             # napięcie na początku przy 1 V na końcu
+    prad = (u - 1) / z                          # przez antenę
+    return complex(u / (1j * np.sin(kat) / zk - c * prad + prad))
 
 
 def trojnik_cwiercfalowy(y, f, f0, znaki=(1, 1), zt=75.0):

@@ -21,7 +21,7 @@ KOLOR_MECHANIKI = (0.62, 0.66, 0.72)
 KOLOR_PLYTEK = (0.16, 0.45, 0.33)
 # Części kupne i metal w podglądzie. Złącze ma być widoczne od razu, dlatego jest złote.
 KOLORY_PODGLADU = {"reflektor": KOLOR_MECHANIKI, "elektronika": KOLOR_PLYTEK, "zlacze": (0.95, 0.72, 0.15), "kabel": (0.13, 0.15, 0.18),
-                   "przewod": (0.13, 0.15, 0.18), "nosnik": (0.74, 0.77, 0.80), "blacha": KOLOR_MECHANIKI, "sruba": (0.48, 0.51, 0.55)}
+                   "przewod": (0.13, 0.15, 0.18), "nosnik": (0.74, 0.77, 0.80), "blacha": KOLOR_MECHANIKI, "sruba": (0.48, 0.51, 0.55), "symetryzator": (0.33, 0.35, 0.40)}
 SCHEMAT = 4     # wersja zapisu w FCStd; 1 to QFH Studio 0.1, 2 to 0.2
 SLUPKOW = 4      # tyle uszu ma tarcza spirali
 METALOWE = ("druty", "reflektor", "oring", "zlacze", "przewod", "elektronika")     # podgląd części kupnych i drutu, nie do druku
@@ -339,8 +339,24 @@ class WidokMetalu:
         wskazowki.creaseAngle = 0.6
         for wezel in (material, wskazowki, self.punkty, self.sciany):
             korzen.addChild(wezel)
+        self._dodaj_linie(korzen, getattr(widok.Object, "OsDrutu", ()), material.diffuseColor[0])
         widok.addDisplayMode(korzen, "Shaded")
         self._rysuj(widok.Object)
+
+    @staticmethod
+    def _dodaj_linie(korzen, odcinki, kolor):
+        """Drut 2 mm w antenie na 18 m jest cieńszy od piksela, więc prowadzi go linia o stałej grubości na ekranie."""
+        if not odcinki:
+            return
+        from pivy import coin
+        styl, barwa, punkty, linie = coin.SoDrawStyle(), coin.SoBaseColor(), coin.SoCoordinate3(), coin.SoLineSet()
+        styl.lineWidth, barwa.rgb = 3, kolor
+        punkty.point.setValues(0, len(odcinki), [tuple(q) for q in odcinki])
+        linie.numVertices.setValues(0, len(odcinki) // 2, [2] * (len(odcinki) // 2))
+        osobno = coin.SoSeparator()
+        for wezel in (styl, barwa, punkty, linie):
+            osobno.addChild(wezel)
+        korzen.addChild(osobno)
 
     def updateData(self, obiekt, nazwa):
         if nazwa == "Podglad":

@@ -32,6 +32,8 @@ PASMA = {
     'Radiofonia AM': {'Krótkie • 49 m': (5.9, 6.2)},
     'Satelity meteorologiczne': {'137 MHz': (136.5, 138.5)},
     CZESCI: {'Bez pasma': (435, 435)}}
+# W tych zastosowaniach tylko się słucha, więc antena może być węższa od pasma: SWR nie zaszkodzi tu nadajnikowi.
+ODBIORCZE = {'Radiofonia FM', 'Radiofonia AM', 'Telewizja cyfrowa DVB-T/T2', 'Lotnictwo AM', 'Satelity meteorologiczne'}
 SILNIKI = {"python", "obejma", "krzyzak", "izolator"}
 ZASTRZEZONE = ("f", "vf", "linia", "opor")      # te dane program dokłada sam
 PLIKI_MODULU = ("manifest.json", "model.py", "README.md", "test_model.py")

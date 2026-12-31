@@ -25,7 +25,7 @@ def pary():
             continue
         for nazwa, (dol, gora) in pasma.items():
             for klucz, r in k.RODZINY.items():
-                if not k.pasuje(r, dol, gora) and (klucz, dol, gora) not in znane:
+                if not k.pasuje(r, dol, gora, kategoria in katalog.ODBIORCZE) and (klucz, dol, gora) not in znane:
                     znane.add((klucz, dol, gora))
                     yield nazwa, r, dol, gora
 

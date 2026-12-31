@@ -3,22 +3,29 @@ from qfh_studio.jezyk import T
 
 from dataclasses import replace
 
-from . import nosnik, petlowe, pola, pretowe
+from . import nosnik, petlowe, pionowe, pola, pretowe
 from .podstawy import Pole, fala
 from .zlacza import GNIAZDA, LINIE_75, domyslna_linia
 
 RODZINY = {r.KLUCZ: r for r in (pretowe.Yagi(), petlowe.Quad(), pretowe.Moxon(), petlowe.Delta(), petlowe.Biquad(), petlowe.PodwojnyBiquad(),
-                                petlowe.BiquadYagi(), pretowe.Lpda(), pretowe.YagiKrzyzowa(), pretowe.GroundPlane(), pretowe.Dipol())}
+                                petlowe.BiquadYagi(), pretowe.Lpda(), pretowe.YagiKrzyzowa(), pretowe.GroundPlane(), pretowe.Dipol(),
+                                petlowe.DipolPetlowy(), petlowe.Petla(), pionowe.PiecOsmych(), pionowe.JPole(), pionowe.QfhNaRamionach())}
+NA_RURZE = ("gp", "piec_osmych")     # głowica z gniazdem i przeciwwagami w jego kołnierzu
+PROSTE = ("dipol", "petlowy", "petla", "gp", "piec_osmych", "jpole", "qfh_ramiona", "delta", "qq")
+ODBIOR = 0.3            # względna szerokość pasma, do której sam odbiór znosi antenę strojoną pośrodku
 SZCZELINA_GP = 1.5      # mm nad kołnierzem, na tyle wystaje izolator gniazda
 
 
-def pasuje(rodzina, dol, gora):
-    """„” albo powód, dla którego tej konstrukcji nie ma sensu proponować w tym paśmie."""
+def pasuje(rodzina, dol, gora, odbior=False):
+    """„” albo powód, dla którego tej konstrukcji nie ma sensu proponować w tym paśmie.
+
+    Odbiornikowi nie szkodzi wysoki SWR, tylko ubywa mu trochę sygnału, więc przy samym odbiorze wolno wyjść szerzej.
+    """
     od, do = rodzina.ZAKRES
     if dol < od or gora > do:
         return T("działa w zakresie {0:g}-{1:g} MHz").format(od, do)
     szerokosc = 2 * (gora - dol) / (gora + dol)
-    if szerokosc > 2 * rodzina.PASMO:
+    if szerokosc > (max(ODBIOR, 2 * rodzina.PASMO) if odbior else 2 * rodzina.PASMO):
         return T("za wąska: pasmo ma {0:.0f}%, a ona ok. {1:.0f}%").format(100 * szerokosc, 100 * rodzina.PASMO)
     if rodzina.KLUCZ == "lpda" and szerokosc < 0.08:
         return T("ma sens dopiero w szerokim paśmie")
@@ -29,8 +36,11 @@ def pola_konstrukcji(rodzina, f):
     """Wszystkie ustawienia formularza z wartościami domyślnymi dla danej częstotliwości."""
     lista = [_dla_czestotliwosci(x, f) for x in rodzina.pola()]
     lista += pola.pola_materialu(f, pola.domyslna_srednica(f, rodzina.SREDNICA))
+    if rodzina.KLUCZ in ("jpole", "petlowy") and f < 60:
+        # Domyślny drut 2,26 mm jest dla anten na linkach, a te dwie muszą być sztywne.
+        lista = [replace(x, domyslna=10.0) if x.klucz == "drut" else x for x in lista]
     zlacza = pola.pola_zasilania(f, rodzina.MIEJSCA, rodzina.DOPASOWANIA, rodzina.KLUCZ == "krzyzowa")
-    if rodzina.KLUCZ == "gp":
+    if rodzina.KLUCZ in NA_RURZE:
         # Przeciwwagi siedzą w otworach kołnierza, więc gniazdo na nakrętkę tu nie pasuje.
         dozwolone = tuple(o for o in zlacza[0].opcje if o[0] in GNIAZDA and len(GNIAZDA[o[0]].miejsca) == 4)
         zlacza = (replace(zlacza[0], opcje=dozwolone), *zlacza[1:])
@@ -41,18 +51,22 @@ def pola_konstrukcji(rodzina, f):
         lista += _nosnik_rodziny(rodzina, pola.pola_nosnika(f, rodzina.NOSNIK, rodzina.ROZPORKI))
     elif rodzina.ROZPORKI:
         lista.append(pola.pola_nosnika(f, rozporki=True)[-1])
-    if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "krzyzowa", "biquad_yagi"):
+    if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "petlowy", "krzyzowa", "biquad_yagi"):
         lista.append(Pole("obejmy_n", T("Uchwyty na gładkim nośniku"), "wsuwane",
                           T("Obejma dzielona na śruby nylonowe M3, bez punktowego docisku do rurki. Nie zmienia położenia elementu."),
                           grupa=pola.NOSNIK, opcje=(("wsuwane", T("Wsuwane z blokadą")), ("dzielone", T("Dzielone na śruby M3"))),
                           gdy=("nosnik", ("pret_izol", "rurka_izol"))))
-    if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "krzyzowa", "qq", "delta"):
+    if rodzina.KLUCZ in ("yagi", "moxon", "dipol", "petlowy", "krzyzowa", "qq", "petla", "delta"):
         lista.append(Pole("pokrycie_w", T("Pokrywa puszki wibratora"), "wkrety",
                           T("Zatrzaski i uszczelka wymagają prób fizycznych. Przepusty przewodów uszczelnia się osobno."),
                           grupa=pola.ZASILANIE, opcje=(("wkrety", T("Na wkręty")), ("tpu", T("Na wkręty z uszczelką TPU")), ("zatrzask", T("Zatrzaskowa")))))
     maszt = pola.pola_masztu(f)
-    if rodzina.KLUCZ == "gp":
-        maszt = tuple(replace(x, gdy=None) for x in maszt if x.klucz in ("maszt_fi", "material_masztu"))
+    if rodzina.KLUCZ in (*NA_RURZE, "jpole"):
+        # Ta antena stoi na maszcie, więc nie ma obejmy, którą można by wyłączyć.
+        maszt = tuple(replace(x, gdy=()) for x in maszt if x.klucz in ("maszt_fi", "material_masztu"))
+    if rodzina.KLUCZ == "qfh_ramiona":
+        maszt = tuple(replace(x, gdy=(), etykieta=T("Średnica rury nośnej"), podpowiedz=T("Rura PVC z hydrauliki, w osi anteny. Metalowa popsuje antenę."))
+                      for x in maszt if x.klucz == "maszt_fi")
     return tuple(lista + list(maszt))
 
 
@@ -65,7 +79,7 @@ def pola_nowego_projektu(rodzina, f):
     if f > 800:
         nowe.update(material_masztu="gfrp", material_srub_masztu="pa")
         # Ground Plane ma rurę mieszczącą wtyk; nie zmniejszamy jej w ciemno.
-        if rodzina.KLUCZ != "gp":
+        if rodzina.KLUCZ not in NA_RURZE:
             nowe["maszt_fi"] = 12.0 if f > 1000 else 16.0
     return tuple(replace(x, domyslna=nowe[x.klucz]) if x.klucz in nowe else x for x in lista)
 
@@ -93,6 +107,8 @@ def _dla_osemek(x):
 def _dla_czestotliwosci(x, f):
     if x.klucz == "szcz" and x.domyslna > fala(f) / 40:
         return replace(x, domyslna=max(2.0, round(fala(f) / 40, 1)))
+    if x.klucz == "fi_promiennika":
+        return replace(x, domyslna=10.0 if f < 120 else 6.0 if f < 200 else 4.0)
     if x.klucz == "fi_linii":
         return replace(x, domyslna=min((6.0, 8.0, 10.0, 12.0, 16.0, 20.0), key=lambda d: abs(d - fala(f) / 45)))
     return x
@@ -126,7 +142,8 @@ def zloz(rodzina, p, w, d):
     from . import montaz
     budowa = {"yagi": montaz.buduj_yagi, "krzyzowa": montaz.buduj_krzyzowa, "moxon": montaz.buduj_moxon, "dipol": montaz.buduj_dipol,
               "qq": montaz.buduj_quad, "delta": montaz.buduj_delta, "biquad": montaz.buduj_biquad, "double": montaz.buduj_podwojny,
-              "biquad_yagi": montaz.buduj_biquad_yagi, "gp": montaz.buduj_gp, "lpda": montaz.buduj_lpda}[rodzina.KLUCZ]
+              "biquad_yagi": montaz.buduj_biquad_yagi, "gp": montaz.buduj_gp, "piec_osmych": montaz.buduj_gp, "petlowy": montaz.buduj_petlowy, "petla": montaz.buduj_quad,
+              "jpole": montaz.buduj_jpole, "qfh_ramiona": montaz.buduj_qfh, "lpda": montaz.buduj_lpda}[rodzina.KLUCZ]
     q = montaz.Projekt(rodzina, p, rodzina.wykonanie(p, w), d)
     budowa(q)
     from .audyt_montazu import uwagi_rf

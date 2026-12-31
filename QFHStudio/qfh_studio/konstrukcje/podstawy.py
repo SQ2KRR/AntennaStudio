@@ -92,6 +92,10 @@ ZRODLA = {
     "dg7ybn_6": Zrodlo("DG7YBN, YBN 70-5m", T("Geometria, kolumna Plastic Boom & Insulators, 6 mm"), "https://www.dg7ybn.de/432MHz/70_5.htm"),
 
     "arrl_dipol": Zrodlo("ARRL, Single Band Dipoles", "L [ft] = 468 / f [MHz]", "https://www.arrl.org/single-band-dipoles"),
+    "petlowy": Zrodlo(T("Dipol pętlowy: prąd dzieli się na dwa jednakowe pręty"), T("R = 4 · 73 Ω; symetryzator 4:1 z odcinka kabla λ/2")),
+    "piec_osmych": Zrodlo("ON6MU, VHF 5/8 wave vertical", T("5/8 λ, trzy przeciwwagi i cewka u podstawy; indukcyjność dobiera nasza symulacja"),
+                          "https://www.qsl.net/on6mu/schemas/on6muvhf58verticalantenna.htm"),
+    "jpole": Zrodlo(T("Wymiary J-pole według M0UKD"), T("3λ/4, λ/4 i odczep λ/40, każdy ze współczynnikiem skrócenia"), "https://deepbluembedded.com/j-pole-antenna-calculator/"),
     "nbs688": Zrodlo("P. P. Viezbicke, Yagi Antenna Design, NBS Technical Note 688 (1976)", T("tabela 1 i rozdz. 3.3-3.4"),
                      "https://www.nist.gov/publications/yagi-antenna-design"),
     "dk7zb": Zrodlo("M. Steyer (DK7ZB), Theory of the DK7ZB-Match", T("tabela transformacji ćwierćfalowych"),

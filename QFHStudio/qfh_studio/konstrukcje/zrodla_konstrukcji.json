@@ -561,5 +561,105 @@
       "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
       "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
     }
+  ],
+  "petla": [
+    {
+      "autor": "HB9V, N6VNG",
+      "url": "https://hb9v.ch/en/antenne-quad-cubique-formules-calcul-metres-gamma-match/",
+      "opis": "T/K: obwód i rozstaw, dopasowanie gamma, 432,2 MHz bok 177 mm"
+    },
+    {
+      "autor": "IW5EDI 2,4 GHz",
+      "url": "https://www.iw5edi.com/ham-radio/2587/2-4-ghz-cubical-quad-antenna",
+      "opis": "K: geometria i budowa mikrofalowa"
+    },
+    {
+      "autor": "EI7BA",
+      "url": "https://www.qsl.net/ei7ba/Cubical%20Quad.htm",
+      "opis": "K: HF, rozpórki i mocowania"
+    },
+    {
+      "autor": "Cebik",
+      "url": "https://antenna2.github.io/cebik/content/vhf/satq.html",
+      "opis": "W: quad satelitarny, wariant polaryzacji."
+    },
+    {
+      "autor": "Bieńkowski SP6LB, Lipiński – Amatorskie anteny KF i UKF (1978)",
+      "url": "https://biblioteka.apoz.edu.pl/en/search_results/2237628",
+      "opis": "T/K: książka, opis katalogowy; strony i rozdziały podano w bibliografii. Nie jest pełnotekstowym odnośnikiem."
+    },
+    {
+      "autor": "OE1KDA – Anteny ultrakrótkofalowe 2",
+      "url": "https://bpk.pzk.org.pl/2023/BPK-%5B52%5DAnteny-4-wyd-2.pdf",
+      "opis": "T/K: helisy s. 7, pętle s. 15–26, podwójny kwadrat s. 17; różne topologie."
+    }
+  ],
+  "petlowy": [
+    {
+      "autor": "RF Cafe / Radio-Electronics, 1962",
+      "url": "https://rfcafe.com/references/radio-electronics/fm-antennas-radio-electronics-february-1962.htm",
+      "opis": "T/W: dipol pętlowy z taśmy 300 Ω dla radia FM i jego charakterystyki."
+    },
+    {
+      "autor": "Instructables",
+      "url": "https://www.instructables.com/Antenna-Balun-for-a-Folded-Diapole",
+      "opis": "K: symetryzator 4:1 z kabla dla dipola pętlowego FM."
+    },
+    {
+      "autor": "u8sand, projekt studencki 2016",
+      "url": "https://u8sand.github.io/assets/2016-12-01-antenna-project/project.pdf",
+      "opis": "T/K: 280 Ω pętli i 70 Ω za symetryzatorem z odcinka λ/2."
+    }
+  ],
+  "piec_osmych": [
+    {
+      "autor": "ON6MU",
+      "url": "https://www.qsl.net/on6mu/schemas/on6muvhf58verticalantenna.htm",
+      "opis": "K: 5/8 λ na 2 m, trzy przeciwwagi i cewka 3,2 zwoju. Autor podaje większy zysk niż nasza symulacja."
+    },
+    {
+      "autor": "Electronics Notes",
+      "url": "https://www.electronics-notes.com/articles/antennas-propagation/vertical-antennas/five-eighths-wavelength-vertical.php",
+      "opis": "T: zasada działania i cewka u podstawy."
+    },
+    {
+      "autor": "rec.radio.amateur.antenna",
+      "url": "https://groups.google.com/g/rec.radio.amateur.antenna/c/fn_BoTxt3eo",
+      "opis": "T: dyskusja, dlaczego krótkie przeciwwagi psują zysk 5/8 λ."
+    }
+  ],
+  "jpole": [
+    {
+      "autor": "N6JSX, 2001",
+      "url": "https://qsl.net/k/kd7tww/Antennas/2m-SIMPLE-2m-Copper-Pipe.pdf",
+      "opis": "K/P: J z rury miedzianej na 146 MHz, SWR ok. 1,5 w paśmie 2 m według autora."
+    },
+    {
+      "autor": "KG4BIN",
+      "url": "https://www.qsl.net/kg4bin/jpole.html",
+      "opis": "K/P: wymiary 57,96, 19,2 i 1,2 cala, SWR do 1,5 według autora."
+    },
+    {
+      "autor": "SV1UI, 2020",
+      "url": "https://www.qsl.net/s/sv1ui/2mjpole/index.html",
+      "opis": "K: J z europejskiej rury miedzianej z gniazdem N."
+    }
+  ],
+  "qfh_ramiona": [
+    {
+      "autor": "KF4CPJ",
+      "url": "https://www.qsl.net/kf4cpj/qha",
+      "opis": "K: 137 MHz, maszt PVC 32 mm i pętle z miękkiej rurki miedzianej."
+    },
+    {
+      "autor": "Uniwersytet w Kioto (RISH)",
+      "url": "https://www.rish.kyoto-u.ac.jp/~yamamoto/digitalbeacon/information/Building_QFH_Antenna_Guide.pdf",
+      "opis": "K: budowa QFH na rurze i ramionach z PVC."
+    },
+    {
+      "autor": "spacemanlabs",
+      "url": "https://www.qsl.net/vu2msy/homebrew/QHF%20antenna/NOAA-Satellite-Signals-with-a-PVC-QFH-Antenna-and-.pdf",
+      "opis": "K: QFH z rur PVC do odbioru satelitów pogodowych."
+    }
   ]
 }

@@ -4,11 +4,12 @@ Każda funkcja `buduj_*` zwraca [Czesc] w położeniu montażowym. X biegnie wzd
 """
 from qfh_studio.jezyk import T
 
+from dataclasses import replace
 from math import atan2, cos, degrees, hypot, radians, sin
 
 import Part
 
-from . import bryly as b, nosnik, rf
+from . import bryly as b, nosnik, rf, stojace, wiszace
 from .bryly import Czesc
 from .wykaz import JEDEN_DRUT
 
@@ -26,11 +27,11 @@ class Projekt(nosnik.Plan):
         self.czesci = []
         nosnik.ustal_zlacze(self)
 
-    def dodaj(self, nazwa, ksztalt, rodzaj, opis="", material=""):
+    def dodaj(self, nazwa, ksztalt, rodzaj, opis="", material="", os=()):
         if rodzaj == "sruba":
             material = material or "stal"
             opis = "; ".join(filter(None, ({"stal": T("stal"), "pa": T("poliamid (nylon)")}[material], opis)))
-        self.czesci.append(Czesc(nazwa, ksztalt, rodzaj, opis, material))
+        self.czesci.append(Czesc(nazwa, ksztalt, rodzaj, opis, material, os))
 
     def material_srub_masztu(self):
         return self.p.get("material_srub_masztu", "stal")
@@ -47,7 +48,7 @@ class Projekt(nosnik.Plan):
 
     def dodaj_przewody(self):
         for x in self.przewody:
-            self.dodaj(f"{x.znak} • {x.nazwa}", b.drut(x.osie, x.srednica), "metal", _opis_drutu(self, x))
+            self.dodaj(f"{x.znak} • {x.nazwa}", b.drut(x.osie, x.srednica), "metal", _opis_drutu(self, x), os=(x.osie, x.srednica))
 
     def dodaj_skrzynke(self, s):
         """Pokrywa, wkręty i gniazdo; sam korpus jest częścią większego uchwytu."""
@@ -354,7 +355,7 @@ def buduj_krzyzowa(q):
         _kabel_wzdluz_nosnika(q, n, s_v, wszystkie[0][0] - 60, 0.0)
     for i in range(przed, len(q.czesci)):
         c = q.czesci[i]
-        q.czesci[i] = Czesc(c.nazwa, pion(c.ksztalt), c.rodzaj, c.opis, c.material)
+        q.czesci[i] = replace(c, ksztalt=pion(c.ksztalt))
     q.granice = wszystkie
     _wspolne_dla_nosnika(q, n, s, [x for _, x in osie] + [x + dx for _, x in osie])
 
@@ -380,7 +381,7 @@ def buduj_dipol(q):
     ramie = q.w["l_W"] / 2
     s = q.skrzynka(0.0)
     if q.rodzina.wisi(q.p, q.w):
-        _dipol_na_linkach(q, s, ramie)
+        wiszace.buduj_dipol(q, ramie, radians((180 - q.p["kat"]) / 2))
         return
     n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
@@ -388,10 +389,44 @@ def buduj_dipol(q):
     opadanie = radians((180 - q.p["kat"]) / 2)
     if opadanie:
         korpus = _kanaly_ukosne(q, s, korpus, opadanie)
-    korpus = _obejma_elementu(q,n,korpus,s.tyl,s.przod,"W")
-    q.druk("Skrzynka zasilania", korpus)
+    _skrzynka_na_nosniku(q, n, s, korpus)
+
+
+def _skrzynka_na_nosniku(q, n, s, korpus):
+    q.druk("Skrzynka zasilania", _obejma_elementu(q, n, korpus, s.tyl, s.przod, "W"))
     q.granice = [(s.tyl, s.przod)]
     _wspolne_dla_nosnika(q, n, s, [0.0])
+
+
+def buduj_petlowy(q):
+    """Jak dipol, ale skrzynka ma słupek, który trzyma górny pręt i stały odstęp pętli."""
+    s, n, h = q.skrzynka(0.0), nosnik.nosnik(q, b.Nosnik), q.rodzina.odstep(q.p)
+    q.dodaj_przewody()
+    pol_gora, r_kabla = q.r + 6.0, q.kabel.srednica / 2 + 0.3
+    slupek = [b.blok((s.tyl, s.przod), (-5.0, 5.0), (s.pol_z - 1, h)), b.blok((s.tyl, s.przod), (-13, 13), (h - pol_gora, h + pol_gora))]
+    wkrety = [(y, h + zn * (q.r + 3.0)) for zn in (1, -1) for y in (-8, 8)]
+    x_kabla = s.tyl + nosnik.TYL_SKRZYNKI + r_kabla
+    dziury = [*b.rowek((((0, -14, h), (0, 14, h)),), q.r, s.przod + 1), *[b.wzdluz_x(b.PILOT_2 / 2, s.przod - 8.5, s.przod + 1, y, z) for y, z in wkrety]]
+    # Oba końce pętli λ/2 wychodzą górą, po bokach słupka; przy dnie zasłaniałby je nośnik.
+    y_kabla = max(5.5 + r_kabla, s.pol_wneki - r_kabla)
+    dziury += [b.walec(r_kabla, (x_kabla, zn * y_kabla, 0), (x_kabla, zn * y_kabla, s.pol_z + 1)) for zn in (1, -1)]
+    q_korpus = b.scal([_korpus_skrzynki(s, n, q=q), *slupek], dziury)
+    nakladka = b.blok((s.przod, s.przod + 4), (-13, 13), (h - pol_gora, h + pol_gora))
+    q.druk("Nakładka górnego pręta", b.scal([nakladka], [b.wzdluz_x(b.PRZELOT_2 / 2, s.przod - 1, s.przod + 9, y, z) for y, z in wkrety]))
+    for y, z in wkrety:
+        q.dodaj("Wkręt 2 × 10", b.wkret(s.przod + 4, y, z), "sruba", T("samogwintujący"))
+    _petla_kabla(q, s, x_kabla, y_kabla)
+    _skrzynka_na_nosniku(q, n, s, q_korpus)
+
+
+def _petla_kabla(q, s, x, y):
+    """Symetryzator 4:1 w podglądzie: kabel λ/2 zwinięty za skrzynką."""
+    dlugosc = q.kabel.vf * _fala(q.p) / 2
+    r = max(20.0, min(dlugosc / 12, 90.0))
+    gora = s.pol_z + 12
+    osie = [((x, zn * y, 0), (x, zn * y, gora), (x - 25, zn * y, gora), (x - 25, zn * r * 0.6, gora + 0.8 * r), (x - 25, 0, gora + 1.6 * r)) for zn in (1, -1)]
+    q.dodaj("Pętla λ/2 symetryzatora", b.drut(osie, q.kabel.srednica), "kabel",
+            T("{0}: ekran {1:.1f} mm; oba ekrany razem z ekranem gniazda, żyły do P1 i P2").format(q.kabel.nazwa.split(",")[0], dlugosc))
 
 
 def _kanaly_ukosne(q, s, korpus, opadanie):
@@ -399,48 +434,6 @@ def _kanaly_ukosne(q, s, korpus, opadanie):
     osie = [((0.0, zn * q.p["szcz"] / 2, 0.0), (0.0, zn * (s.pol_y + 4) , -(s.pol_y + 4 - q.p["szcz"] / 2) * sin(opadanie) / cos(opadanie))) for zn in (1, -1)]
     return b.scal([korpus], b.rowek(osie, q.r, s.przod + 1))
 
-
-def _dipol_na_linkach(q, s, ramie):
-    """Długi drut wisi. Skrzynka ma ucho na linkę u góry, a końce ramion izolatory."""
-    q.dodaj_przewody()
-    opadanie = radians((180 - q.p["kat"]) / 2)
-    q.druk("Skrzynka zasilania z uchem", _skrzynka_z_uchem(s, [90]))
-    q.dodaj_skrzynke(s)
-    for zn in (1, -1):
-        k = cos(opadanie) * zn, -sin(opadanie)
-        q.druk("Izolator końcowy", _izolator(q, (ramie * k[0], ramie * k[1]), k), T("drut owiń przez otwór, w drugi włóż linkę"))
-    if q.gniazdo and q.miejsce == "wibrator":
-        return
-    q.dodaj_kabel([(s.tyl + 1, 0, 0), (s.tyl - 30, 0, 0), (s.tyl - 30, 0, -120)], T("50 Ω, w dół od skrzynki"))
-
-
-def _ucho(y, z, kat, r=9.0):
-    """Tarcza z otworem na linkę, odsunięta w kierunku `kat`."""
-    c, s = cos(radians(kat)), sin(radians(kat))
-    return y + r * c, z + r * s
-
-
-def _skrzynka_z_uchem(s, katy):
-    x1, x2 = s.tyl, s.tyl + 8
-    dodaj, odejmij = s.dodaj(), s.odejmij()
-    for kat in katy:
-        y, z = cos(radians(kat)) * s.pol_y, s.z + sin(radians(kat)) * s.pol_z
-        y2, z2 = _ucho(y, z, kat, 6.0)
-        dodaj += [b.wzdluz_x(8.0, x1, x2, y2, z2), b.blok((x1, x2), sorted((y - 8 * abs(sin(radians(kat))), y2 + 8 * abs(sin(radians(kat))))) if abs(cos(radians(kat))) < 0.1 else sorted((y, y2)),
-                                                          sorted((s.z, z2)) if abs(cos(radians(kat))) < 0.1 else (s.z - 8, s.z + 8))]
-        odejmij.append(b.wzdluz_x(2.2, x1 - 1, x2 + 1, y2, z2 + 1.5 * sin(radians(kat))))
-    return b.scal(dodaj, odejmij)
-
-
-def _izolator(q, koniec, kierunek):
-    """Płytka 40 mm z dwoma otworami: na drut i na linkę."""
-    y, z = koniec
-    c, s = kierunek
-    bryla = b.scal([b.blok((-3, 3), (0, 40), (-7, 7))], [b.wzdluz_x(max(q.r, 1.0) + 0.3, -4, 4, 7, 0), b.wzdluz_x(2.5, -4, 4, 32, 0)])
-    bryla.rotate(b.V(), b.X, degrees(atan2(s, c)))
-    # Drut przechodzi przez pierwszy otwór, więc izolator zaczyna się tuż przed końcem ramienia.
-    bryla.translate(b.V(q.r + 3.5, y - 7 * c, z - 7 * s))
-    return bryla
 
 
 # --- Pętle: quad i delta --------------------------------------------------
@@ -593,29 +586,20 @@ def buduj_quad(q):
     _petle_na_nosniku(q, [(z, x, kwadrat(bok)) for z, x, bok in q.rodzina.petle(q.p, q.w)])
 
 
+def buduj_jpole(q):
+    stojace.buduj_jpole(q)
+
+
+def buduj_qfh(q):
+    stojace.buduj_qfh(q)
+
+
 def buduj_delta(q):
     naroza = q.rodzina.naroza(q.w)
     if q.rodzina.wisi(q.p, q.w):
-        _delta_na_linkach(q, naroza)
+        wiszace.buduj_delta(q, naroza)
         return
     _petle_na_nosniku(q, [("W", 0.0, naroza)])
-
-
-def _delta_na_linkach(q, naroza):
-    """Trójkąt z linki na trzech odciągach. Naroże to krążek z rowkiem i uchem."""
-    q.dodaj_przewody()
-    s = q.skrzynka(0.0, naroza[0][1])
-    q.druk("Skrzynka zasilania z uchem", _skrzynka_z_uchem(s, [270]))
-    q.dodaj_skrzynke(s)
-    przod, r = q.d / 2, max(3 * q.d, 9.0)
-    osie = (tuple((0.0, y, z) for y, z in [*naroza, naroza[0]]),)
-    for i, (y, z) in enumerate(naroza, 1):
-        u = y / hypot(y, z), z / hypot(y, z)
-        krazek = [b.wzdluz_x(r, przod - q.r - 4, przod, y, z), b.wzdluz_x(6.0, przod - q.r - 4, przod, y + u[0] * (r + 3), z + u[1] * (r + 3))]
-        ucho = b.wzdluz_x(2.3, przod - q.r - 5, przod + 1, y + u[0] * (r + 3.5), z + u[1] * (r + 3.5))
-        q.druk(f"Izolator naroża {i}", b.scal(krazek, [ucho, *b.rowek(osie, q.r, przod + 1)]), T("w ucho idzie linka odciągu"))
-    if not (q.gniazdo and q.miejsce == "wibrator"):
-        q.dodaj_kabel([(s.tyl + 1, 0, s.z), (s.tyl - 30, 0, s.z), (s.tyl - 30, 0, s.z - 150)])
 
 
 # --- Biquady -------------------------------------------------------------
@@ -894,7 +878,9 @@ def buduj_gp(q):
     r_z = max(r_k + g.otwor / 2 + 7.0, fi / 2 + 3.5)
     wys = (r_z - r_k) * spadek + 1.5 * q.r + 5.0 - _poczatek_przeciwwagi(q, g)
     tuleja = 30.0
-    _druty_gp(q, g, r_k)
+    if q.rodzina.KLUCZ == "gp":
+        _promiennik_gp(q)
+    _przeciwwagi_gp(q, g, r_k)
     pol = g.kolnierz[0] / 2 + 0.15
     odejmij = [b.srodkowy((-g.grubosc, 1), 0, 0, 2 * pol, 2 * pol), b.wzdluz_x(g.wtyk[0] / 2 + 0.5, -wys - 1, 1), b.wzdluz_x((fi + q.p["luz"]) / 2, -wys - tuleja - 1, -wys)]
     kat_osi = [45 + 90 * n for n in range(4)]
@@ -904,14 +890,13 @@ def buduj_gp(q):
     odejmij += [b.walec(b.PILOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -8.5), (r_w * cos(radians(k)), r_w * sin(radians(k)), 1)) for k in katy_wkretow]
     odejmij += [b.walec(b.PILOT_2 / 2, (zn * (fi / 2 - 1), 0, -wys - tuleja / 2), (zn * (r_z + 1), 0, -wys - tuleja / 2)) for zn in (1, -1)]
     q.druk("Głowica na rurę", b.scal([b.walec(r_z, (0, 0, -wys - tuleja), (0, 0, 0))], odejmij), T("drukuj górą do stołu"))
-    docisk = [b.walec(r_z, (0, 0, 0), (0, 0, 3.0))]
-    dziury = [b.walec(g.przepust / 2 + 1.0, (0, 0, -1), (0, 0, 4))]
-    dziury += [b.walec(g.otwor / 2 + 1.3, (r_k * cos(radians(k)), r_k * sin(radians(k)), -1), (r_k * cos(radians(k)), r_k * sin(radians(k)), 2.0)) for k in kat_osi]
-    dziury += [b.walec(b.PRZELOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -1), (r_w * cos(radians(k)), r_w * sin(radians(k)), 4)) for k in katy_wkretow]
-    q.druk("Docisk kołnierza", b.scal(docisk, dziury))
+    if q.rodzina.KLUCZ == "gp":
+        _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi)
+    else:
+        stojace.dodaj_karkas(q, r_z, r_k, r_w, katy_wkretow, kat_osi)
     q.dodaj(f"Złącze {g.nazwa}", _pionowo(b.bryla_gniazda(g, 0.0)), "zlacze", g.zrodlo)
     for k in katy_wkretow:
-        w = b.wkret(3.0, 0, 0)
+        w = b.wkret(3.0 if q.rodzina.KLUCZ == "gp" else 4.0, 0, 0)
         w = _pionowo(w)
         w.translate(b.V(r_w * cos(radians(k)), r_w * sin(radians(k)), 0))
         q.dodaj("Wkręt 2 × 10", w, "sruba", T("docisk do głowicy"))
@@ -922,17 +907,37 @@ def buduj_gp(q):
     q.dodaj_kabel([(0, 0, -g.grubosc - g.wylot - 1), (0, 0, -wys - 145)], T("50 Ω, wtyk od dołu, kabel w rurze"))
 
 
-def _druty_gp(q, g, r_k):
-    """Promiennik stoi na styku gniazda, a każda przeciwwaga zaczyna się w swoim otworze kołnierza."""
-    x, dol, kat = q.przewody[0], q.p["szcz_gp"], radians(q.p["kat_P"])
+PODPORA_OD = 250.0      # mm; dłuższy promiennik kiwałby się na samym styku gniazda
+
+
+def _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi):
+    docisk = [b.walec(r_z, (0, 0, 0), (0, 0, 3.0))]
+    # Ponad pinem gniazda musi się jeszcze zmieścić kropla cyny.
+    dziury = [b.walec(g.przepust / 2 + 1.0, (0, 0, -1), (0, 0, g.koncowka[1] + 2.5))]
+    dziury += [b.walec(g.otwor / 2 + 1.3, (r_k * cos(radians(k)), r_k * sin(radians(k)), -1), (r_k * cos(radians(k)), r_k * sin(radians(k)), 2.0)) for k in kat_osi]
+    dziury += [b.walec(b.PRZELOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -1), (r_w * cos(radians(k)), r_w * sin(radians(k)), 4)) for k in katy_wkretow]
+    if q.w["l_W"] > PODPORA_OD:
+        r_p = max(q.d / 2 + 4.0, g.przepust / 2 + 3.0)
+        docisk.append(b.walec(r_p, (0, 0, 2), (0, 0, 40)))
+        dziury.append(b.walec(q.r, (0, 0, 3), (0, 0, 41)))
+    q.druk("Docisk kołnierza", b.scal(docisk, dziury), T("PETG albo ASA; tuleja podpiera promiennik") if len(docisk) > 1 else T("PETG albo ASA"))
+
+
+def _promiennik_gp(q):
+    dol = q.p["szcz_gp"]
     q.dodaj("W • promiennik", b.walec(q.d / 2, (0, 0, dol + 3.5), (0, 0, q.w["l_W"])), "metal",
             T("Ø {0:g} mm, {1:.1f} mm od izolatora do końca").format(q.d, q.w['l_W'] - dol))
+
+
+def _przeciwwagi_gp(q, g, r_k):
+    """Każda przeciwwaga zaczyna się w swoim otworze kołnierza."""
+    kat = radians(q.p["kat_P"])
     dlugosc, start = q.w["l_P"] - r_k, _poczatek_przeciwwagi(q, g)
     for n in range(4):
         az = radians(45 + 90 * n)
         a = r_k * cos(az), r_k * sin(az), start
         c = (r_k + dlugosc * cos(kat)) * cos(az), (r_k + dlugosc * cos(kat)) * sin(az), start - dlugosc * sin(kat)
-        q.dodaj("P • przeciwwaga", b.walec(q.d / 2, a, c), "metal", T("Ø {0:g} mm, {1:.1f} mm od otworu kołnierza").format(x.srednica, dlugosc))
+        q.dodaj("P • przeciwwaga", b.walec(q.d / 2, a, c), "metal", T("Ø {0:g} mm, {1:.1f} mm od otworu kołnierza").format(q.d, dlugosc))
 
 
 def _poczatek_przeciwwagi(q, g):
@@ -975,9 +980,15 @@ def buduj_lpda(q):
     dipole, stub = q.rodzina.dipole(q.p, q.w), q.w["stub"]
     _elementy_lpda(q, n, dipole)
     x_przod, x_zwarcia = dipole[0][0], -stub
-    nos = (x_przod + q.d / 2 + 4, x_przod + q.d / 2 + 22)
+    kostki = _miesci_sie_sruba(q, d_linii - 2 * scianka)
+    pol_kostki = max(q.d / 2 + 5.0, 9.0) if kostki else q.d / 2 + 3
+    nos = (x_przod + pol_kostki + 1, x_przod + pol_kostki + 19)
     q.druk("Nosek zasilania", _nosek(q, n, nos), T("chroni połączenie kabla z rurkami"))
-    granice = [nos, *_dystanse(q, n, [x for x, _ in dipole], x_zwarcia)]
+    if kostki:
+        _kostki_dipoli(q, n, dipole, pol_kostki)
+    else:
+        q.uwagi.append(T("LPDA: elementy cieńsze niż 6 mm wlutuj w otwory mosiężnych rurek. Drukowane kostki ze śrubą są dla elementów od Ø 6 mm."))
+    granice = [nos, *_dystanse(q, n, [x for x, _ in dipole], x_zwarcia, pol_kostki if kostki else 0.0)]
     q.dodaj("Mostek zwierający", b.srodkowy((x_zwarcia - 3, x_zwarcia), 0, 0, 6, n.odstep - n.szer + 0.4), "metal", T("blaszka albo śruba łącząca obie rurki"))
     tyl = x_zwarcia - 8
     if q.p["maszt"]:
@@ -990,7 +1001,39 @@ def buduj_lpda(q):
     for nazwa, (_, z) in zip(("górna", "dolna"), n.osie):
         rurka = b.wzdluz_x(d_linii / 2, koniec, nos[0] + 8, 0, z).cut(b.wzdluz_x(d_linii / 2 - scianka, koniec - 1, nos[1], 0, z))
         q.dodaj(f"Rurka linii, {nazwa}", rurka, "metal", T("rurka Ø {0:g} × {1:g} mm, {2:.1f} mm").format(d_linii, scianka, nos[0] + 8 - koniec))
-    _kabel_lpda(q, n, koniec, nos)
+    _kabel_lpda(q, n, koniec, nos, (_sruba_elementu(q.d) + q.kabel.srednica) / 2 + 0.3 if kostki else 0.0)
+
+
+def _sruba_elementu(d):
+    return 4 if d >= 8 else 3
+
+
+def _miesci_sie_sruba(q, srednica_wewnetrzna):
+    """Śruba idzie przez środek rurki, a kabel musi się obok niej zmieścić."""
+    return q.d >= 6 and srednica_wewnetrzna / 2 - _sruba_elementu(q.d) / 2 >= q.kabel.srednica + 0.3
+
+
+def _kostki_dipoli(q, n, dipole, pol_x):
+    """Jedna kostka na dipol: trzyma obie rurki w odstępie, a każdą połówkę elementu w długiej tulei.
+
+    Bez niej pręt trzymałby się tylko milimetrowej ścianki rurki.
+    """
+    m, wysieg = _sruba_elementu(q.d), n.szer / 2 + max(25.0, 2.0 * q.d)
+    dlugosc = 5 * int((n.szer + 12) / 5)
+    for i, (x, _) in enumerate(dipole):
+        dodaj, dziury = n.tuleja(x - pol_x, x + pol_x), n.otwor(x - pol_x, x + pol_x)
+        for zn in (1, -1):
+            z = zn * (-1) ** i * n.odstep / 2
+            pol_z = q.d / 2 + 4.0
+            dodaj.append(b.blok((x - pol_x, x + pol_x), (0, zn * wysieg), (z - pol_z, z + pol_z)))
+            dziury.append(b.walec(q.r, (x, 0, z), (x, zn * (wysieg + 1), z)))
+            # Łeb opiera się o rurkę, a nie o plastik, więc docisk styku nie słabnie z czasem.
+            dziury.append(b.walec(m + 0.4, (x, 0, z), (x, -zn * (n.polowa + 30), z)))
+            sruba = b.walec(m / 2, (x, -zn * n.szer / 2, z), (x, zn * (dlugosc - n.szer / 2), z)).fuse(b.walec(0.9 * m, (x, -zn * (n.szer / 2 + 0.7 * m), z), (x, -zn * n.szer / 2, z)))
+            q.dodaj(f"Śruba M{m} × {dlugosc}", sruba, "sruba", T("nierdzewna: przez rurkę w nagwintowany koniec elementu; to jest styk elektryczny"))
+        numer = len(dipole) - i
+        q.druk(f"Kostka dipola {'prawa' if i % 2 == 0 else 'lewa'}", b.scal(dodaj, dziury), T("łączy dipol z obiema rurkami; odstęp osi {0:.2f} mm").format(n.odstep))
+        q.kostki = {**getattr(q, "kostki", {}), numer: x}
 
 
 def _elementy_lpda(q, n, dipole):
@@ -1005,10 +1048,12 @@ def _elementy_lpda(q, n, dipole):
                     T("Ø {0:g} mm, {1:.1f} mm; od przodu prawa w {2}, lewa w {3} rurce").format(q.d, l / 2 - wejscie, strony[0], strony[1]))
 
 
-def _dystanse(q, n, osie, x_zwarcia):
+def _dystanse(q, n, osie, x_zwarcia, pol_kostki=0.0):
     """Klocki utrzymujące odstęp rurek: co ok. 150 mm, w przerwach między elementami."""
     punkty = sorted([*osie, x_zwarcia])
-    przerwy = [(a, c) for a, c in zip(punkty, punkty[1:]) if c - a > q.d + 13]
+    # Kostki same trzymają odstęp, więc dodatkowy dystans jest potrzebny dopiero w długiej przerwie.
+    najmniej = max(200.0, 2 * pol_kostki + 13) if pol_kostki else q.d + 13
+    przerwy = [(a, c) for a, c in zip(punkty, punkty[1:]) if c - a > najmniej]
     wybrane, ostatni = [], osie[0]
     for a, c in reversed(przerwy):
         srodek = (a + c) / 2
@@ -1028,12 +1073,12 @@ def _nosek(q, n, nos):
                   [wneka, *[b.wzdluz_x((n.szer + n.luz) / 2, x1 - 1, x1 + 8.1, y, z) for y, z in n.osie]])
 
 
-def _kabel_lpda(q, n, koniec, nos):
+def _kabel_lpda(q, n, koniec, nos, obok_srub=0.0):
     """Kabel biegnie w dolnej rurce i dlatego nie zakłóca anteny. Ekran łączy się z rurką dopiero na przodzie."""
     z = -n.odstep / 2
     przod = nos[0] + 10
     if not (q.gniazdo and q.miejsce == "tyl_linii"):
-        q.dodaj_kabel([(koniec - 60, 0, z), (przod, 0, z)], T("50 Ω, w dolnej rurce aż do noska"))
+        q.dodaj_kabel([(koniec - 60, 0, z - obok_srub), (przod, 0, z - obok_srub)], T("50 Ω, w dolnej rurce aż do noska"))
         return
     g = q.gniazdo
     pol = max(g.obrys / 2 + 2, n.polowa)
@@ -1044,4 +1089,5 @@ def _kabel_lpda(q, n, koniec, nos):
                *b.otwory_gniazda(g, x1, 0, z, nosnik.TYL_SKRZYNKI)]
     q.druk("Kubek złącza", b.scal(dodaj, odejmij), T("drukuj gniazdem do stołu"))
     q.dodaj_gniazdo(x1, 0, z, nosnik.TYL_SKRZYNKI)
-    q.dodaj_kabel([(x1 + nosnik.TYL_SKRZYNKI + g.koncowka[1], 0, z), (przod, 0, z)], T("50 Ω, w dolnej rurce aż do noska"))
+    obok = koniec + 30
+    q.dodaj_kabel([(x1 + nosnik.TYL_SKRZYNKI + g.koncowka[1], 0, z), (koniec + 5, 0, z), (obok, 0, z - obok_srub), (przod, 0, z - obok_srub)], T("50 Ω, w dolnej rurce aż do noska"))

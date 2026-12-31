@@ -24,6 +24,24 @@ LPDA: wzór Hamwaves (12) dla najkrótszego dipola. Źródło stosuje średnicę
 
 Wbudowany moduł 1.0, własna konstrukcja na podstawie praktycznych mocowań DG7YBN / SM7DTT: https://dg7ybn.de/Building/Building.htm oraz instrukcji korekcji boomu https://www.dg7ybn.de/Yagi_Ele_Conf_Tool/Pics/Yagi_Element_Conf_Manual_v1_51.pdf. Oś rurki h = odstęp powierzchniowy + Ø/2; przykładowo 7,5 + 8/2 = 11,5 mm. Bez obliczenia korekcji RF; oddzielna od automatycznych złożeń anten. [Instrukcja kostki](../biblioteki/wsporniki/uchwyt_profilu_anteny/README.md).
 
+## Anteny dodane w 8.0
+
+Porównanie z NEC2 (PyNEC, `testy/porownaj_nec2.py`): drut 2 mm, szczelina 40 mm, ta sama geometria, środek pasma.
+
+| Antena | MHz | Program | NEC2 |
+|---|---|---|---|
+| petlowy | 145.0 | 278-21j Ω, 2.1 dBi | 278-19j Ω, 2.1 dBi |
+| petla | 145.0 | 128-4j Ω, 3.3 dBi | 127-2j Ω, 3.4 dBi |
+| piec_osmych | 145.0 | 69-246j Ω, 0.3 dBi | 66-237j Ω, 0.3 dBi |
+| jpole | 145.0 | 52+1j Ω, 1.8 dBi | 53+4j Ω, 1.3 dBi |
+| qfh_ramiona | 137.5 | 52+3j Ω, 4.3 dBi | 50+4j Ω, 4.4 dBi |
+| petlowy | 98.0 | 289+15j Ω, 2.1 dBi | 291+20j Ω, 2.1 dBi |
+| jpole | 98.0 | 47-6j Ω, 1.9 dBi | 49-3j Ω, 1.4 dBi |
+| piec_osmych | 98.0 | 68-255j Ω, 0.3 dBi | 66-247j Ω, 0.3 dBi |
+| qfh_ramiona | 98.0 | 83-2j Ω, 4.3 dBi | 81-4j Ω, 4.4 dBi |
+
+Przy grubych prętach i szczelinie krótszej od średnicy NEC2 nie jest wiarygodny, dlatego porównujemy cienki drut. Cewka 5/8 λ: wzór Wheelera dla cewki jednowarstwowej. Rdzeń FT240-43: AL = 1075 nH ± 20%, Ø 61 × 35,55 × 12,7 mm.
+
 ## Anteny
 
 | Antena | Skąd wymiary | Co poprawia symulacja i czego trzeba pilnować |

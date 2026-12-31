@@ -14,6 +14,7 @@ from .konstrukcje.bryly import Czesc
 from .konstrukcje.wykaz import w_jezyku
 from .program import NAZWA, WERSJA
 
+CIENKI_DRUT = 4.5       # mm; takie druty dostają w widoku 3D linię, która nie znika po oddaleniu
 KOLOR_DRUKU = (0.44, 0.65, 0.83)
 
 
@@ -86,6 +87,10 @@ def _dodaj_czesc(doc, c, uzyte):
             obiekt.ViewObject.ShapeColor = KOLOR_DRUKU
         return obiekt
     obiekt.addProperty("Part::PropertyPartShape", "Podglad", T("Antena")).Podglad = c.ksztalt
+    if c.os and c.os[1] < CIENKI_DRUT:
+        odcinki = [App.Vector(*q) for os in c.os[0] for para in zip(os, os[1:]) for q in para]
+        obiekt.addProperty("App::PropertyVectorList", "OsDrutu", T("Antena")).OsDrutu = odcinki
+        obiekt.setEditorMode("OsDrutu", 2)
     if App.GuiUp:
         obiekty.WidokMetalu(obiekt.ViewObject)
     return obiekt
@@ -140,6 +145,25 @@ def pokaz_metal(grupa, widoczny, bez=()):
 
 def zlacza(grupa):
     return [o for o in grupa.Wytworzone if rodzaj(o) == "zlacze"]
+
+
+def rozne_drukowane(grupa):
+    """[(etykieta, sztuk, obiekt)]: po jednym obiekcie z każdego rodzaju drukowanej części."""
+    ile = Counter(getattr(o, "Nazwa", o.Label) for o in drukowane(grupa))
+    pierwsze = {}
+    for o in drukowane(grupa):
+        pierwsze.setdefault(getattr(o, "Nazwa", o.Label), o)
+    return [(w_jezyku(nazwa), ile[nazwa], o) for nazwa, o in pierwsze.items()]
+
+
+def ukryj_inne(grupa):
+    """Wszystkie anteny stoją w początku układu, więc nowa zniknęłaby w starej. Zwraca, ile projektów schowano."""
+    inne = [o for o in grupa.Document.Objects if hasattr(o, "ProjektAnteny") and o != grupa and o.ViewObject.Visibility]
+    for projekt in inne:
+        projekt.ViewObject.Visibility = False
+        for obiekt in projekt.Wytworzone:
+            obiekt.Visibility = False
+    return len(inne)
 
 
 def przeswietl(grupa, tak):

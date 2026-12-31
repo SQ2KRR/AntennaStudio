@@ -14,7 +14,8 @@ NOSNIKI = (("szpilka", T("Pręty gwintowane i tulejki (wariant specjalny)")), ("
            ("rurka", T("Gotowa rurka okrągła (metal lub izolator)")), ("pret_izol", T("Gładki pręt izolacyjny Ø4–12 mm")), ("rurka_izol", T("Rurka izolacyjna z laminatu lub tworzywa")), ("druk", T("Nośnik drukowany, składany z odcinków")))
 MIEJSCA = {
     "wibrator": T("W skrzynce przy wibratorze"), "koniec": T("Na końcu nośnika, za anteną"), "blacha": T("W środku reflektora, od tyłu"),
-    "podstawa": T("Pod promiennikiem, w osi rury"), "tyl_linii": T("Z tyłu, przy zwarciu linii")}
+    "podstawa": T("Pod promiennikiem, w osi rury"), "tyl_linii": T("Z tyłu, przy zwarciu linii"),
+    "odczep": T("W skrzynce przy odczepie"), "dol_rury": T("Na rurze pod anteną")}
 
 
 # Ustawienia, które nie zmieniają prądów w drutach. Po ich zmianie wystarczy złożyć model od nowa.

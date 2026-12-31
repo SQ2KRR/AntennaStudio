@@ -186,6 +186,46 @@ def proba_plikow(s):
     napisz("PLIKI OK")
 
 
+def proba_radia(s):
+    """Zgłoszenie do 7.4: w FM była tylko LPDA, a delta na 49 m nie pokazywała żadnej części."""
+    from qfh_studio import projekt_modulu as pm
+    wybierz(s, "Radiofonia FM", "k:petlowy")
+    lista = [s.typ.itemData(i) for i in range(s.typ.count())]
+    assert lista[0] == "k:dipol" and {"k:petla", "k:qq", "k:gp", "k:piec_osmych", "k:jpole", "k:qfh_ramiona"} <= set(lista), lista
+    zbuduj(s)
+    assert "Tylko do odbioru" in s.stan.text(), s.stan.text()
+    s._nowy()
+    wybierz(s, "Radiofonia AM", "k:delta")
+    zbuduj(s)
+    starsze = [o for o in s.projekt.Document.Objects if hasattr(o, "ProjektAnteny") and o != s.projekt]
+    assert starsze and not any(c.Visibility for g in starsze for c in g.Wytworzone)
+    nazwy = {o.Nazwa for o in pm.drukowane(s.projekt)}
+    assert {"Puszka zasilania z uszami", "Izolator naroża 1"} <= nazwy and pm.zlacza(s.projekt), nazwy
+    assert any(getattr(o, "OsDrutu", ()) for o in s.projekt.Wytworzone)
+    widok = Gui.activeDocument().activeView()
+    zdjecie = os.environ.get("ZDJECIA")
+    s.karty.setCurrentIndex(0)
+    if zdjecie:
+        zdarzenia(60)
+        Gui.getMainWindow().grab().save(f"{zdjecie}/calosc.png")
+    calosc = widok.getCameraNode().height.getValue()
+    s.czesc.setCurrentIndex(1)
+    s.pokaz_czesc()
+    zdarzenia()
+    assert widok.getCameraNode().height.getValue() < calosc / 20
+    if zdjecie:
+        s.karty.setCurrentIndex(2)
+        s.rysunki.lista.setCurrentIndex(1)
+        s.rysunki.odswiez()
+        zdarzenia(60)
+        Gui.getMainWindow().grab().save(f"{zdjecie}/czesc.png")
+    s.czesc.setCurrentIndex(0)
+    s.pokaz_czesc()
+    s._nowy()
+    assert s.czesc.isHidden()
+    napisz("RADIO OK")
+
+
 def proba_dokowania(s):
     from qfh_studio.panel_bazowy import schowaj_panele
     okno = Gui.getMainWindow()
@@ -209,7 +249,7 @@ def calosc():
         # Okienka powitalne zatrzymałyby próbę bez człowieka przed ekranem.
         App.ParamGet(panel_bazowy.PREFERENCJE).SetBool("Podpowiedzi", False)
         s = studio.pokaz()
-        for proba in (proba_katalogu, proba_podpowiedzi, proba_zlacza, proba_dokumentacji, proba_plikow, proba_nosnika, proba_dokowania):
+        for proba in (proba_katalogu, proba_radia, proba_podpowiedzi, proba_zlacza, proba_dokumentacji, proba_plikow, proba_dokowania, proba_nosnika):
             proba(s)
         napisz("OKNO OK")
     except Exception:

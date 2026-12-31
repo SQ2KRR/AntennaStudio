@@ -73,13 +73,64 @@ class Quad(Rodzina):
         return [_petla(z, nazwy.get(z, "pętla direktora " + z[1:]), kwadrat(b), p["drut"], p["szcz"] * (z == "W"), x) for z, x, b in self.petle(p, w)]
 
 
+class Petla(Quad):
+    """Jedna pętla z Quada jako osobna pozycja: kto szuka „pętli”, nie zgadnie, że to QQ z jednym elementem."""
+    KLUCZ, NAZWA = "petla", T("Pętla pełnofalowa")
+    OPIS = T("Kwadrat o obwodzie jednej fali, bez reflektora. Odbiera z przodu i z tyłu, ok. 1 dB lepsza od dipola.")
+    PASMO = 0.08
+    WAGA_TYLU = 0.0
+
+    def pola(self):
+        return (SZCZELINA,)
+
+    def wzory(self, p):
+        lista = super().wzory({**p, "ile": 1})
+        obwod = lista[-1].wartosc
+        return [*lista, Wzor("b", T("bok kwadratu, W / 4"), "b = W / 4", f"{obwod:.1f} / 4", obwod / 4, "mm", "arrl_quad")]
+
+    def strojone(self, p):
+        return {"o_W": self.STROJONE["o_W"]}
+
+    def petle(self, p, w):
+        return super().petle({**p, "ile": 1}, w)
+
+
+class DipolPetlowy(Rodzina):
+    KLUCZ, NAZWA = "petlowy", T("Dipol pętlowy")
+    MIEJSCA, SREDNICA = ("wibrator", "koniec"), 0.004
+    OPIS = T("Dipol zawinięty w wąską pętlę. Ma szersze pasmo od zwykłego i ok. 280 Ω, dlatego pracuje z symetryzatorem 4:1 z kabla.")
+    ZAKRES, PASMO = (45.0, 1000.0), 0.12
+    DOPASOWANIA = ("petla4",)
+    STROJONE = {"l_W": (0.02, 0.85, 1.1)}
+    ZALOZENIA = T("Pręt i oba zagięcia mają tę samą średnicę. Końce są w modelu prostokątne; po zgięciu w łuk zachowaj długość całej pętli.")
+
+    def pola(self):
+        return (Pole("wys_petli", T("Odstęp osi obu ramion"), 0.0, T("0 dobiera odstęp do długości fali i średnicy pręta."), "mm", 0.0, 150.0, zaawansowane=True), SZCZELINA)
+
+    @staticmethod
+    def odstep(p):
+        return p["wys_petli"] or round(max(3 * p["drut"] + 24, fala(p["f"]) / 50, 30.0), 1)
+
+    def wzory(self, p):
+        f, d = p["f"], fala(p["f"])
+        return [Wzor("λ", T("długość fali"), "λ = 299792,458 / f", f"299792,458 / {f:g}", d, "mm", "fala"),
+                Wzor("L", T("pętla od końca do końca"), "L = 468 · 304,8 / f", f"468 · 304,8 / {f:g}", 468 * STOPA / f, "mm", "arrl_dipol", "l_W"),
+                Wzor("R", T("opór pętli z dwóch jednakowych prętów"), "R = 4 · 73", "4 · 73", 292.0, "Ω", "petlowy"),
+                Wzor("Rg", T("na gnieździe, za symetryzatorem 4:1"), "Rg = R / 4", "292 / 4", 73.0, "Ω", "petlowy")]
+
+    def przewody(self, p, w):
+        a, s, h = w["l_W"] / 2, p["szcz"] / 2, self.odstep(p)
+        os = ((0.0, s, 0.0), (0.0, a, 0.0), (0.0, a, h), (0.0, 0.0, h), (0.0, -a, h), (0.0, -a, 0.0), (0.0, -s, 0.0))
+        return [Przewod("W", "dipol pętlowy", (os,), p["drut"], ((0.0, -s, 0.0), (0.0, s, 0.0)))]
+
+
 class Delta(Rodzina):
     KLUCZ, NAZWA = "delta", "Delta Loop"
     MIEJSCA, SREDNICA, ROZPORKI, UKLAD_NOSNIKA = ("wibrator", "koniec"), 0.004, True, "os"
     NIESKALOWANE = ("k_R", "k_D", "k_a")
     OPIS = T("Trójkątna pętla jednej fali, zasilana w środku podstawy. Dwukierunkowa, ok. 1 dB lepsza od dipola.")
     ZAKRES, PASMO = (3.5, 1500.0), 0.06
-    DOPASOWANIA = ("l75",)
+    DOPASOWANIA, TOROIDY = ("l75",), ("tor2",)
     STROJONE = {"obwod": (0.015, 0.95, 1.15), "k_a": (0.05, 0.7, 1.35)}
     ZALOZENIA = T("Pętla w wolnej przestrzeni. Kształt trójkąta zmienia rezystancję: szersza podstawa daje mniejszą.")
 

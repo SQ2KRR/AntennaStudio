@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 7.4
+# Generator Anten 8.0
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 7.4 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 8.0 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 7.4](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.4.zip)
+### [⬇ Pobierz wersję 8.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.0.zip)
 
 <table>
 <tr>
@@ -25,10 +25,10 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 
 ## Możliwości
 
-- Yagi-Uda, Moxon, Delta Loop, biquad, LPDA, dipol, GP, QFH, helisy i anteny Wi-Fi
+- Dipol, dipol pętlowy, pętla, GP, 5/8 λ, J-pole, QFH, Delta Loop, QQ, Yagi, Moxon, LPDA, biquad, helisy i Wi-Fi
 - Wzory ze źródłami, dobór wymiarów i symulacja parametrów
 - Uchwyty na nośnik i maszt, złącza, puszki i osłony
-- Rysunki złożeniowe i wykaz części
+- Rysunki złożeniowe i arkusz „Drukuj i kup”
 - Eksport STL, 3MF, STEP, PDF, SVG i CSV
 
 ## Instalacja

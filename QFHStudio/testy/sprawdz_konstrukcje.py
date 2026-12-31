@@ -16,13 +16,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import FreeCAD  # noqa: F401  uruchamia jądro CAD
 from qfh_studio import konstrukcje as k
-from qfh_studio.konstrukcje import nosnik, rf
+from qfh_studio.konstrukcje import nosnik
+from qfh_studio.konstrukcje.rysunki_czesci import cel
 
 PASMA = {"yagi": ((144, 146), (430, 440), (1290, 1300), (2400, 2483.5)), "qq": ((50, 51), (144, 146), (430, 440), (1290, 1300), (2400, 2483.5)),
-         "moxon": ((50, 51), (144, 146), (430, 440), (1290, 1300)), "delta": ((14, 14.35), (144, 146), (430, 440), (1290, 1300)),
+         "moxon": ((50, 51), (144, 146), (430, 440), (1290, 1300)), "delta": ((5.9, 6.2), (14, 14.35), (144, 146), (430, 440), (1290, 1300)),
          "biquad": ((430, 440), (863, 870), (2400, 2483.5), (5150, 5850)), "double": ((863, 870), (2400, 2483.5), (5150, 5850)),
-         "biquad_yagi": ((1290, 1300), (2400, 2483.5), (5150, 5350)), "lpda": ((144, 440), (470, 694), (1000, 3000)),
-         "krzyzowa": ((144, 146), (435, 438)), "gp": ((144, 146), (430, 440), (2400, 2483.5)), "dipol": ((7, 7.2), (144, 146), (430, 440), (2400, 2483.5))}
+         "biquad_yagi": ((1290, 1300), (2400, 2483.5), (5150, 5350)), "lpda": ((88, 108), (118, 136.975), (144, 440), (470, 694), (1000, 3000)),
+         "krzyzowa": ((144, 146), (435, 438)), "gp": ((50, 52), (88, 108), (144, 146), (430, 440), (2400, 2483.5)), "dipol": ((7, 7.2), (144, 146), (430, 440), (2400, 2483.5)),
+         "petlowy": ((50, 52), (88, 108), (144, 146), (430, 440)), "petla": ((88, 108), (144, 146), (430, 440)), "piec_osmych": ((88, 108), (144, 146), (430, 440)),
+         "jpole": ((50, 52), (88, 108), (144, 146), (174, 230)), "qfh_ramiona": ((88, 108), (136.5, 138.5), (174, 230))}
 # Odstęp z pasowania to 0,15 mm na stronę, więc stykające się części mają objętość wspólną równą zeru.
 NAJWIEKSZA_KOLIZJA = 0.02       # mm³
 POMIJANE = {("kabel", "druk"), ("kabel", "kabel")}  # kabel jest giętki, w podglądzie zakręca pod kątem prostym
@@ -69,17 +72,19 @@ def rozjazd_nosnika(q):
 def sprawdz(rodzina, dol, gora, zmiany):
     p = k.uzupelnij(rodzina, {"dol": dol, "gora": gora, **zmiany})
     w = rodzina.start(p)
-    d = rf.DOPASOWANIA[rodzina.DOPASOWANIA[0]]
+    d = rodzina._dopasowania(p)[0]
     q = k.zloz(rodzina, p, w, d)
     bledy = []
     for c in q.czesci:
         if c.druk and (len(c.ksztalt.Solids) != 1 or not c.ksztalt.isValid()):
             bledy.append(f"niepoprawna bryła {c.nazwa}")
+        if c.druk and not cel(c.nazwa):
+            bledy.append(f"{c.nazwa}: arkusz „Drukuj i kup” nie mówi, po co ta część")
         if c.druk:
             r = c.ksztalt.BoundBox
             if sorted((r.XLength, r.YLength, r.ZLength))[1] > 220 or max(r.XLength, r.YLength, r.ZLength) > 220.1:
                 bledy.append(f"{c.nazwa} nie mieści się na stole: {r.XLength:.0f} × {r.YLength:.0f} × {r.ZLength:.0f}")
-    if not any(c.rodzaj == "zlacze" for c in q.czesci) and p["gniazdo"] != "kabel" and not (rodzina.KLUCZ in ("dipol", "delta") and gora < 60):
+    if not any(c.rodzaj == "zlacze" for c in q.czesci) and p["gniazdo"] != "kabel":
         bledy.append("brak złącza w modelu")
     return q, bledy + list(rozjazd_nosnika(q)) + list(kolizje(q.czesci))
 

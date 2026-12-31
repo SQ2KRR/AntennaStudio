@@ -17,6 +17,7 @@ class Rodzina:
     ZAKRES = (30.0, 3000.0)     # MHz, w którym model i mechanika mają sens
     PASMO = 0.05                # największa rozsądna szerokość względna
     DOPASOWANIA = ("wprost",)
+    TOROIDY = ()                # symetryzatory na rdzeniu dla wersji z drutu na linkach
     STROJONE = {}               # wymiar: (krok, najmniejsza, największa krotność wartości z teorii)
     WAGA_ZYSKU, WAGA_TYLU = 0.12, 0.0
     WAGA_TEORII = 1.0           # kara za kwadrat odejścia od wymiarów z literatury
@@ -70,8 +71,13 @@ class Rodzina:
 
     def _dopasowania(self, p):
         wybor = p.get("dopasowanie", "auto")
-        klucze = self.DOPASOWANIA if wybor not in self.DOPASOWANIA else (wybor,)
+        dostepne = self.dostepne_dopasowania(p)
+        klucze = dostepne if wybor not in self.DOPASOWANIA + self.TOROIDY else (wybor,)
         return [rf.DOPASOWANIA[k] for k in klucze]
+
+    def dostepne_dopasowania(self, p):
+        """Antena z drutu na linkach ma puszkę z rdzeniem, a mniejsza kabel dopasowujący."""
+        return self.TOROIDY if self.TOROIDY and self.wisi(p, self.start(p)) else self.DOPASOWANIA
 
     def strojone(self, p):
         return self.STROJONE
@@ -106,13 +112,19 @@ class Rodzina:
         """Mniej znaczy lepiej: najgorszy SWR pasma minus premia za zysk i tłumienie tyłu."""
         blacha = self.reflektor(p, w)
         uklad = self.uklad(p, w, blacha if skonczony else rf.NIESKONCZONY if blacha else None, gestosc, self.walce(p, w, d))
-        punkty = [self.punkt(uklad, f, p, d) for f in rf.czestotliwosci(p["dol"], p["gora"], self.ile_probek(p))]
+        punkty = [self.punkt(uklad, f, p, d) for f in self.czestotliwosci_strojenia(p)]
         if any(x.z.real <= 0 for x in punkty):
             return rf.ODRZUCONE
         srodek = punkty[len(punkty) // 2]
         tyl = min(srodek.przod_tyl, 20.0) if srodek.tyl == srodek.tyl else 0.0
         # Poniżej 1,1 dalsze poprawianie SWR nic nie daje, a kosztuje zysk.
         return max(1.1, max(x.swr for x in punkty)) - self.WAGA_ZYSKU * srodek.zysk - self.WAGA_TYLU * tyl
+
+    def czestotliwosci_strojenia(self, p):
+        """Zwykle całe pasmo. Gdy odbiornik ma słuchać szerzej, niż antena umie, stroimy ją dobrze pośrodku zamiast źle wszędzie."""
+        pol = min((p["gora"] - p["dol"]) / 2, self.PASMO * p["f"])
+        waskie = {**p, "dol": p["f"] - pol, "gora": p["f"] + pol}
+        return rf.czestotliwosci(waskie["dol"], waskie["gora"], self.ile_probek(waskie))
 
     def ile_probek(self, p):
         """Nieparzysta liczba częstotliwości strojenia, żeby środek pasma zawsze był wśród nich."""

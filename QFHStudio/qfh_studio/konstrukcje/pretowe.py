@@ -33,7 +33,7 @@ class Dipol(Rodzina):
     MIEJSCA, SREDNICA = ("wibrator", "koniec"), 0.006
     OPIS = T("Dwa ramiona, zasilanie w środku. Odniesienie dla wszystkich pozostałych anten.")
     ZAKRES, PASMO = (1.8, 3000.0), 0.08
-    DOPASOWANIA = ("wprost",)
+    DOPASOWANIA, TOROIDY = ("wprost",), ("tor1",)
     STROJONE = {"l_W": (0.02, 0.85, 1.1)}
     ZALOZENIA = T("Drut w wolnej przestrzeni. Bliskość ziemi poniżej λ/2 zmienia rezystancję, a kabel bez dławika staje się trzecim ramieniem.")
 

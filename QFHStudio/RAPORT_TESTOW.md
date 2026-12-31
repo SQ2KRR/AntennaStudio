@@ -1,3 +1,13 @@
+# Raport 8.0 — 31 grudnia 2026
+
+FreeCAD 26.3, Linux. Wyniki radiowe to symulacja. Żadnej z nowych części nikt jeszcze nie wydrukował ani nie złożył.
+
+- Nowe anteny wobec NEC2 (cienki drut, ta sama geometria): opór i zysk zgodne w granicach kilku procent i 0,5 dB. Tabela jest w `SDK/ZRODLA.md`.
+- Bryły każdej konstrukcji z różnymi złączami i nośnikami: poprawne, bez kolizji i na stole 220 mm. Razem 1201 wariantów bez błędów; 14 nastaw program odrzucił z wyjaśnieniem. Po ostatniej poprawce uchwytu GP powtórzono 37 wariantów GP i 5/8 λ.
+- Testy jednostkowe: 195 zaliczonych. Test `test_sanki_esp_cad` wymaga FreeCAD w ścieżce Pythona i nie był uruchamiany; tej części nie zmieniano.
+- Okno FreeCAD: 229 zestawień pasma i anteny, budowa dipola pętlowego na FM i Delta Loop na 49 m, przybliżanie części, ukrywanie poprzednich projektów, dokumentacja, pliki z wersji 1.x.
+- Próby `proba_nosnika` i `proba_dokowania` w `sprawdz_okno.py` nie przechodzą, tak samo jak w 7.4: pierwsza przez zdanie o projektach z 2.0, druga przez panel QFH szerszy o 11 pikseli.
+
 # Raport 7.3 — 30 grudnia 2026
 
 FreeCAD 26.3, Linux. Wyniki radiowe to dalej symulacja, a obudowy w tej wersji nikt nie wydrukował.

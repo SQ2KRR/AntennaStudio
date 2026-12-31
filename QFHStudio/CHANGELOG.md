@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 8.0 — 31.12.2026
+
+- **Radio FM ma z czego wybierać.** Do LPDA dochodzą dipol, dipol pętlowy, pętla, QQ, pionowa λ/4, 5/8 λ, J-pole, QFH na ramionach, Delta Loop, Moxon i Yagi. Wcześniej program odrzucał je, bo wymagał od samego odbiornika takiego dopasowania jak od nadajnika.
+- **Pięć nowych anten:** dipol pętlowy z symetryzatorem 4:1 z kabla, pętla pełnofalowa, pionowa 5/8 λ z drukowanym karkasem cewki, J-pole i duża QFH na rurze PVC (także 137 MHz).
+- **Anteny z drutu na fale krótkie mają porządną mechanikę:** drukowaną puszkę z uszami na drut i linkę, miejscem na symetryzator FT240-43 i gniazdem w dnie oraz grube izolatory końców i naroży.
+- **LPDA:** drukowana kostka trzyma każdy dipol w obu rurkach, a śruba przez rurkę robi styk. Dotyczy elementów od Ø 6 mm; cieńsze nadal się wlutowuje.
+- **Nowy rysunek „Drukuj i kup”:** obrazek i zadanie każdej drukowanej części, a obok lista zakupów.
+- **Widać małe części w dużej antenie:** cienki drut ma stałą grubość na ekranie, a lista pod kartami przybliża wybraną część do druku.
+- Nowa antena chowa poprzednie, bo wszystkie stoją w tym samym miejscu.
+- W pasmach odbiorczych program podaje, ile decybeli traci najsłabsza stacja. Bardzo szerokie pasmo stroi pośrodku.
+- Dipol i Delta Loop na linkach mają teraz domyślnie rdzeń zamiast linii λ/4 z kabla 75 Ω. Linię można nadal wybrać w opcjach zaawansowanych. Starsze projekty otwierają się bez zmian, a nowe części dostają po przebudowie.
+
 ## 7.4 — 31.12.2026
 
 - **Przycisk języka z flagą w nagłówku panelu.** Do wyboru: Auto (jak FreeCAD), polski, angielski i rosyjski. Wygląda tak samo we wszystkich dodatkach SQ2KRR.
