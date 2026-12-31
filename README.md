@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 8.2
+# Generator Anten (Antenna Generator) 8.2
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
