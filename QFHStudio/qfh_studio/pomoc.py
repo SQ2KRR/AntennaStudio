@@ -1,5 +1,5 @@
 """Podpowiedzi po najechaniu kursorem: opisy wspólnych kontrolek i jeden przełącznik dla wszystkich paneli."""
-from qfh_studio.jezyk import T
+from qfh_studio.jezyk import T, przycisk_jezyka
 
 from .widzety import Lista, QtCore, QtWidgets
 
@@ -154,17 +154,20 @@ class Filtr(QtCore.QObject):
 
 
 def dodaj_pomoc(panel):
-    """Przełącznik na górze panelu i filtr dymków na wszystkich jego kontrolkach."""
+    """Wiersz na górze panelu (dymki i język) oraz filtr dymków na wszystkich jego kontrolkach."""
     panel.filtr = Filtr(panel)
     panel.dymki = QtWidgets.QCheckBox(T("Podpowiedzi techniczne"))
     panel.dymki.setToolTip(T("Dymki z wyjaśnieniem po najechaniu kursorem na ustawienie."))
     panel.dymki.setChecked(preferencje().GetBool("Dymki", True))
     panel.dymki.toggled.connect(_zmien_wszedzie)
+    gora = QtWidgets.QHBoxLayout()
+    gora.addWidget(panel.dymki, 1)
+    gora.addWidget(przycisk_jezyka(panel))
     uklad = panel.widget().layout()
-    if hasattr(uklad, "insertWidget"):
-        uklad.insertWidget(0, panel.dymki)
+    if hasattr(uklad, "insertLayout"):
+        uklad.insertLayout(0, gora)
     else:
-        uklad.addWidget(panel.dymki)
+        uklad.addLayout(gora)
     if hasattr(panel, "formularz"):
         # Formularz powstaje od nowa przy każdej zmianie anteny, więc sam zakłada filtr nowym kontrolkom.
         panel.formularz.filtr = panel.filtr

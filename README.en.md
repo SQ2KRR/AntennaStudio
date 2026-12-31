@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 7.3
+# Generator Anten 7.4
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 7.3 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 7.4 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Download version 7.3](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.3.zip)
+### [⬇ Download version 7.4](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-7.4.zip)
 
 <table>
 <tr>

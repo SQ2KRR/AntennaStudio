@@ -1,4 +1,4 @@
-# Stan projektu, 7.3
+# Stan projektu, 7.4
 
 ## 7.3 — 30.12.2026
 
