@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 9.0 — 31.12.2026
+
+- **Nowe izolatory do anten z drutu.** Drut leży na szerokim łuku, a nie na krawędzi otworu. Domyślne „jajko” działa jak ceramiczne: drut i linka przechodzą przez siebie, więc plastik jest ściskany, a po pęknięciu antena zostaje na linkach. Do wyboru są też izolator żebrowany i płytka.
+- **Wytrzymałość w każdej antenie.** Nowa sekcja formularza ma trzy stopnie (zwykła, wzmocniona, pancerna) i trzy style: masywny, żebrowany i skręcany śrubami na wylot. Obejmuje uchwyty, skrzynki, obejmy, głowice, piasty, izolatory i puszkę. W stylu skręcanym maszt trzymają stalowe cybanty zamiast nakładki.
+- **Mocniejsza puszka na linkach.** Drut ciągnie teraz ucho za ucho przez pełną belkę. W 8.0 całą siłę brała ścianka 4 mm.
+- **Program podaje siły:** ile ciągnie drut przy silnym wietrze, ile trzymają części i ile kilogramów powiesić na próbę. Gdy zapas jest za mały, ostrzega.
+- Osobne edytory (QFH, helisa, Wi‑Fi, uchwyty, stacja BS) mają przyciski „Zwykła, Wzmocniona, Pancerna”, które ustawiają grubości jednym kliknięciem.
+- Nowy moduł w „Części i moduły”: mocny izolator jako osobna część.
+- **Poprawiony błąd:** w pierwszym narożu każdej pętli (Quad, Delta Loop, pętla) rowek nie był rozwiercony, więc zagięty drut do niego nie wchodził. Dotyczy też wcześniejszych wersji. Jeśli masz już wydrukowany taki uchwyt, rozwierć to naroże wiertłem o średnicy rowka.
+- Starsze projekty otwierają się bez zmian w ustawieniach i mają stopień „zwykła”. Po przebudowie dostają nową puszkę i nowe izolatory. Wymiary anten i symulacja są te same.
+- Numer 9.0, bo to duża nowa możliwość. Wersje 8.x otworzą projekt z 9.0, ale pominą ustawienia wytrzymałości.
+
 ## 8.2 — 31.12.2026
 
 - Po angielsku i rosyjsku obok polskiej nazwy jest dopisek, co dodatek robi: **Generator Anten (Antenna Generator)**. Widać go na liście środowisk, w menu i na stronie projektu. Po polsku nazwa jest bez zmian.
@@ -81,7 +93,6 @@
 - LPDA: liczba elementów zaokrąglana w górę, bez poprzedniego marginesu 0,05. Moxon: ostrzeżenie o przekroczeniu zakresu średnicy MoxGen.
 - Teoria spirali i QFH Keen opisuje ich własną geometrię zamiast klasycznej QFH; dla helisy Kraus tylko w zakresie stosowalności. Geometria sprawdzonej przez użytkownika klasycznej QFH niezmieniona.
 - Format projektu zachowany, stare wyniki rodzin z poprawionym modelem RF oznaczane jako wymagające ponownego przeliczenia. Wydanie rozwojowe, bez pomiarów fizycznych. Licencja bez zmian.
-
 
 28 grudnia 2026. Poprawki po audycie masztu i osprzętu.
 
@@ -291,7 +302,6 @@ Nowa nazwa: Antenna Studio. Zmiany wynikają z audytu wersji 0.1.0 oraz z uwag p
 
 ## 0.1.0 (25 grudnia 2026)
 - Pierwsza wersja: pojedyncza i podwójna antena, walec i skrzydła, strojenie obwodów, eksport STL.
-
 
 ## Uzupełnienie publikacyjne 29.12.2026
 

@@ -10,7 +10,7 @@ import FreeCAD as App
 import Part
 
 from . import obiekty
-from .konstrukcje.bryly import Czesc
+from .konstrukcje.bryly import Czesc, poprawna
 from .konstrukcje.wykaz import w_jezyku
 from .program import NAZWA, WERSJA
 
@@ -42,7 +42,7 @@ def _sprawdz_bryly(czesci):
     for c in czesci:
         if c.ksztalt.isNull() and c.rodzaj != "druk":
             continue        # sama pozycja wykazu, np. wkręt dociskowy
-        if not c.ksztalt.isValid() or (c.rodzaj == "druk" and len(c.ksztalt.Solids) != 1):
+        if not poprawna(c.ksztalt) or (c.rodzaj == "druk" and len(c.ksztalt.Solids) != 1):
             raise ValueError(T("Niepoprawna bryła: {0}. Zmień lekko wymiary uchwytów.").format(w_jezyku(c.nazwa)))
 
 
@@ -176,7 +176,9 @@ def przeswietl(grupa, tak):
 
 def do_druku(ksztalt):
     """Obraca część największą płaską ścianą do stołu: tak trzyma się najlepiej i zwykle nie potrzebuje podpór."""
-    os, _ = max(((kierunek, _styk(ksztalt, kierunek)) for kierunek in _KIERUNKI), key=lambda x: round(x[1], 1))
+    os, pole = max(((kierunek, _styk(ksztalt, kierunek)) for kierunek in _KIERUNKI), key=lambda x: round(x[1], 1))
+    if pole < 1:
+        os = _ukosna_podstawa(ksztalt) or os
     bryla = ksztalt.copy()
     obrot = App.Rotation(App.Vector(*os), App.Vector(0, 0, -1))
     bryla.Placement = App.Placement(App.Vector(), obrot).multiply(bryla.Placement)
@@ -187,6 +189,17 @@ def do_druku(ksztalt):
 
 # Dół modelu jest pierwszy, więc przy równych ścianach część zostaje tak, jak stoi w antenie.
 _KIERUNKI = ((0, 0, -1), (0, 0, 1), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0))
+
+
+def _ukosna_podstawa(ksztalt):
+    """Izolator z naroża trójkąta stoi w antenie ukosem. Zwraca kierunek jego największej płaskiej ściany, za którą nic już nie wystaje."""
+    punkty, _ = ksztalt.tessellate(0.2)
+    podstawy = []
+    for sciana in (s for s in ksztalt.Faces if isinstance(s.Surface, Part.Plane)):
+        os = sciana.normalAt(0, 0)
+        if max(p.dot(os) for p in punkty) - sciana.CenterOfMass.dot(os) < 0.05:
+            podstawy.append((sciana.Area, tuple(os)))
+    return max(podstawy)[1] if podstawy else None
 
 
 def _styk(ksztalt, kierunek):

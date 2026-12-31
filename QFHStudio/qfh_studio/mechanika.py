@@ -668,8 +668,9 @@ def _obejma(m, o, z, promien):
     """Rozcięta tuleja na maszt, ściągana dwiema śrubami."""
     otwor, na_plasko, nakretka = SRUBY[m.sruba]
     r, dlugosc = m.srednica_rury / 2 + 0.2, max(m.dlugosc, 2.6 * na_plasko + 6)
-    scianka, szczelina, ucho = 4.0, 3.0, na_plasko + 5
-    grubosc_ucha = nakretka + 4
+    # Domyślne 5 mm daje dotychczasową ściankę 4 mm, więc starsze obejmy się nie zmieniają.
+    scianka, szczelina, ucho = max(4.0, m.grubosc - 1.0), 3.0, na_plasko + 5
+    grubosc_ucha = nakretka + scianka
     stozek, dol = _stozek(r + scianka, max(promien, r + scianka), z)
     # Dach nad masztem oddziela obejmę od talerza i jest ogranicznikiem wsunięcia.
     dach = dol - 3

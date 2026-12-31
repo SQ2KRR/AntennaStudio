@@ -1,4 +1,14 @@
-# Stan projektu, 8.2
+# Stan projektu, 9.0
+
+## 9.0 — 31.12.2026
+
+- `konstrukcje/wytrzymalosc.py`: klasa `Moc` (stopień i styl) mówi każdej części, ile dodać; tam też szacunek sił i pola formularza. `Plan.moc` i `Nosnik.moc` podają ją dalej.
+- `konstrukcje/izolatory.py`: `Luk` to drut zawrócony na plastiku. Ta sama klasa robi kanały w izolatorach i w uszach puszki.
+- Pola `moc` i `styl` są w `PRZY_METALU`, bo grubsza skrzynka obniża metalowy nośnik. Przy izolacyjnym zmiana nie wymaga nowej symulacji.
+- `sprawdz_konstrukcje.py`: `PELNA=moc` sprawdza każdy stopień i styl. Kolizje liczy teraz bryła po bryle; wcześniejszy sposób nie widział drutu w nierozwierconym narożu pętli.
+- `naprezenia_izolatorow.py` wymaga programów `gmsh` i `ccx`.
+
+Niesprawdzone: wydruk i obciążenie którejkolwiek wzmocnionej części i izolatora, wpływ grubszego plastiku na rezonans, Windows.
 
 ## 8.0 — 31.12.2026
 
@@ -54,7 +64,6 @@ Niesprawdzone: wydruk i złożenie poprawionej obudowy, Windows.
 - LPDA: liczba elementów zaokrąglana w górę, bez poprzedniego marginesu 0,05. Moxon: ostrzeżenie o przekroczeniu zakresu średnicy MoxGen.
 - Teoria spirali i QFH Keen opisuje ich własną geometrię zamiast klasycznej QFH; dla helisy Kraus tylko w zakresie stosowalności. Geometria sprawdzonej przez użytkownika klasycznej QFH niezmieniona.
 - Format projektu zachowany, stare wyniki rodzin z poprawionym modelem RF oznaczane jako wymagające ponownego przeliczenia. Wydanie rozwojowe, bez pomiarów fizycznych. Licencja bez zmian.
-
 
 **Licencja:** MIT dla własnego kodu, zgodnie z decyzją właściciela z 29.12.2026. Licencje cudzych składników pozostają bez zmian.
 
@@ -138,7 +147,6 @@ Sprawdzono w FreeCAD 1.0 geometrię katalogu oraz przypadki 1296 MHz, w tym prze
 
 Opisy pasm w informacje.py, pomiar modeli i porównanie wymiarów w gabaryty.py. Zachowano zgodność FCStd dzięki opcjonalnym polom ZastosowanieAS i PasmoAS.
 Wejście przez studio.py. Dane modułów w biblioteki, odczyt i instalacja przez katalog.py. Bryły w warsztat.py, utrwalenie przez projekt_modulu.py. Zasady rozbudowy i ograniczenia zebrano w SDK. Zachowano obiekty i format wcześniejszych edytorów. Pozostaje weryfikacja wydruków i RF oraz migracja dawnych edytorów do API modułów.
-
 
 ## Uzupełnienie publikacyjne 29.12.2026
 

@@ -2,6 +2,7 @@
 from qfh_studio.jezyk import T
 from .podstawy import fala
 from . import wzorce, nosnik
+from .wykaz import w_jezyku
 
 MARGINES = 0.20  # zakres przesiewowy względem połowy fali, nie tolerancja wykonawcza
 
@@ -44,5 +45,5 @@ def uwagi_rf(q):
         if blisko_pol_fali(dl, q.p["dol"], q.p["gora"]):
             ryzyko.setdefault(c.nazwa, dl)
     for nazwa, dl in ryzyko.items():
-        uwagi.append(T("UWAGA RF: {0}, wymiar {1:.1f} mm bliski λ/2 ({2:.1f} mm). Możliwy element pasożytniczy; orientacja, połączenia i otoczenie wpływają na wynik. To kontrola przesiewowa, nie wyznaczony rezonans.").format(nazwa, dl, fala(q.p['f'])/2))
+        uwagi.append(T("UWAGA RF: {0}, wymiar {1:.1f} mm bliski λ/2 ({2:.1f} mm). Możliwy element pasożytniczy; orientacja, połączenia i otoczenie wpływają na wynik. To kontrola przesiewowa, nie wyznaczony rezonans.").format(w_jezyku(nazwa), dl, fala(q.p['f'])/2))
     return uwagi

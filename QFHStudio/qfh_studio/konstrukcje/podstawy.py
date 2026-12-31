@@ -34,7 +34,7 @@ class Pole:
 
     @property
     def calkowite(self):
-        return self.jednostka == "szt."
+        return self.jednostka in ("szt.", "nr")
 
     @property
     def przelacznik(self):

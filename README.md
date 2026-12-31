@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Antenna Generator) 8.2
+# Generator Anten (Antenna Generator) 9.0
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 8.2 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 9.0 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 8.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.2.zip)
+### [⬇ Pobierz wersję 9.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.0.zip)
 
 <table>
 <tr>
@@ -28,6 +28,7 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 - Dipol, dipol pętlowy, pętla, GP, 5/8 λ, J-pole, QFH, Delta Loop, QQ, Yagi, Moxon, LPDA, biquad, helisy i Wi-Fi
 - Wzory ze źródłami, dobór wymiarów i symulacja parametrów
 - Uchwyty na nośnik i maszt, złącza, puszki i osłony
+- Trzy stopnie wytrzymałości i trzy style wzmocnienia części, mocne izolatory do anten z drutu
 - Rysunki złożeniowe i arkusz „Drukuj i kup”
 - Eksport STL, 3MF, STEP, PDF, SVG i CSV
 
@@ -51,6 +52,7 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 ## Zanim użyjesz
 
 - Wyniki RF pochodzą z modelu obliczeniowego. Parametry gotowej anteny trzeba zmierzyć.
+- Wytrzymałość części i izolatorów jest obliczona. Przed zawieszeniem anteny obciąż je na ziemi.
 - Prototyp QFH uzyskał RTK FIX, ale jego zysku i charakterystyki nie zmierzono.
 - Folder `QFHStudio` zachowuje starą nazwę, żeby otwierały się wcześniejsze projekty.
 

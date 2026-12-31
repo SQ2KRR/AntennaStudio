@@ -1,4 +1,16 @@
-# Raport 8.2 — 31 grudnia 2026
+# Raport 9.0 — 31 grudnia 2026
+
+FreeCAD 26.3, Linux. Żadnej wzmocnionej części ani izolatora nikt jeszcze nie wydrukował i nie obciążył.
+
+- Wzmocnienia: 1248 nastaw we wszystkich 16 rodzinach (dwa mocniejsze stopnie, trzy style, różne nośniki, obejmy i kształty izolatorów). Bez błędów: jedna poprawna bryła na część, brak kolizji, stół 220 mm. 93 nastawy program odrzucił z wyjaśnieniem: 48 przez dawny limit średnicy obejm dzielonych (Ø 4–12 mm), a 45 na najwyższych pasmach, gdzie grubsze części się nie mieszczą.
+- Dotychczasowe nastawy, stopień „zwykła”: 1206 nastaw bez błędów, 13 odrzuconych z wyjaśnieniem.
+- Próba kolizji liczy teraz bryła po bryle i dzięki temu znalazła nierozwiercone pierwsze naroże pętli. Błąd był w Quadzie, Delta Loop i pętli, także w poprzednich wersjach. Jest poprawiony.
+- Naprężenia w izolatorach (gmsh i CalculiX, 300 N, drut Ø 2,26 mm, stopień wzmocniony): jajko 4,3 MPa, żebrowany 4,3 MPa, płytka 6,5 MPa. Pełna tabela jest w instrukcji, rozdział 5. Materiał jest tam jednorodny, a prawdziwy wydruk trzyma słabiej między warstwami.
+- Moduły „Części i moduły”: 11 z 11 poprawnych, w tym nowy mocny izolator w 18 nastawach.
+- Testy jednostkowe: 208 zaliczonych, w tym 13 nowych. Test `test_sanki_esp_cad` wymaga FreeCAD w ścieżce Pythona i nie był uruchamiany; tej części nie zmieniano.
+- Okno FreeCAD: cały katalog, zmiana stopnia, stylu i izolatora w Delta Loop na 49 m, przyciski w czterech edytorach, jajko ustawione w pliku STL na płaskim końcu, dokumentacja, stare pliki. Nowa sekcja obejrzana w motywie jasnym i ciemnym. Próba `proba_nosnika` nie przechodzi, tak samo jak w 7.4 (zdanie o projektach z 2.0).
+
+## Raport 8.2 — 31 grudnia 2026
 
 Wersja 8.2 zmienia tylko nazwę na liście środowisk i w menu; obliczenia i bryły są z 8.0.
 
@@ -442,7 +454,6 @@ Porównanie z NEC2 dla klasycznej QFH wykonano w 0.2.0 i jej siatka się nie zmi
 - Windows, Linux Mint, AppImage, Flatpak oraz FreeCAD 1.0 i 1.1. Instalator próbowano tylko na Linuksie.
 - Wpływ plastiku, osłony, śrub i skończonego reflektora; openEMS nie był dostępny.
 - Szczelność; projekt nie gwarantuje klasy IP.
-
 
 ## Uzupełnienie publikacyjne 29.12.2026
 

@@ -16,6 +16,7 @@ from .wykaz import JEDEN_DRUT
 BLACHA = 1.0
 KONIEC_NOSNIKA = 12.0       # tyle nośnika wystaje poza ostatni uchwyt
 ZAPAS_DRUKU = 0.5
+NA_SRUBY = 8.0              # mm między uchwytami na łeb jednej śruby i nakrętkę drugiej
 
 
 class Projekt(nosnik.Plan):
@@ -32,6 +33,11 @@ class Projekt(nosnik.Plan):
             material = material or "stal"
             opis = "; ".join(filter(None, ({"stal": T("stal"), "pa": T("poliamid (nylon)")}[material], opis)))
         self.czesci.append(Czesc(nazwa, ksztalt, rodzaj, opis, material, os))
+
+    def skrec(self, m, od, do, obrot=lambda k: k):
+        """Śruba, która ściska warstwy druku. Powyżej 300 MHz stalowa stałaby zbyt blisko drutu, więc jest z poliamidu."""
+        nazwa, bryla = b.sruba_przelotowa(m, od, do)
+        self.dodaj(nazwa, obrot(bryla), "sruba", T("na wylot, ściska warstwy druku"), "pa" if self.p["f"] > 300 else "stal")
 
     def material_srub_masztu(self):
         return self.p.get("material_srub_masztu", "stal")
@@ -57,8 +63,8 @@ class Projekt(nosnik.Plan):
             self.druk("Uszczelka pokrywy TPU", s.uszczelka(), T("TPU, płaska, 1 mm; przepusty zabezpiecz osobno"))
         if s.pokrycie != "wkrety":
             self.uwagi.append(T("Pokrywa alternatywna wymaga fizycznej próby pasowania; puszka nie ma potwierdzonej szczelności."))
-        for w in s.wkrety():
-            self.dodaj("Wkręt 2 × 10", w, "sruba", T("samogwintujący"))
+        for nazwa, w in s.wkrety():
+            self.dodaj(nazwa, w, "sruba", T("na wylot, ściska warstwy druku") if s.na_wylot else T("samogwintujący"), "pa" if s.na_wylot and self.p["f"] > 300 else "")
         if s.gniazdo:
             self.dodaj_gniazdo(s.tyl, 0.0, s.z, nosnik.TYL_SKRZYNKI)
 
@@ -115,12 +121,17 @@ class Projekt(nosnik.Plan):
                 raise ValueError(T("Nośnik drukowany jest za cienki na łącznik w środku. Zwiększ przekrój albo zmniejsz ściankę."))
             self.druk("Łącznik odcinków", b.srodkowy((x - LACZNIK / 2, x + LACZNIK / 2), 0, n.z, *wnetrze), T("wklej do połowy w każdy odcinek"))
 
+    def wymiary_obejmy(self, n, x=0.0):
+        return b.Obejma(n, x, self.p["maszt_fi"], self.material_srub_masztu() == "stal")
+
     def obejma(self, n, x):
-        o = b.Obejma(n, x, self.p["maszt_fi"], 5 if self.p["maszt_fi"] > 14 else 4)
+        o = self.wymiary_obejmy(n, x)
         self.druk("Obejma masztu, korpus", o.korpus())
-        self.druk("Obejma masztu, nakładka", o.nakladka())
-        for s in o.sruby():
-            self.dodaj(f"Śruba M{o.sruba} × {o.dlugosc_sruby} z nakrętką", s, "sruba", T("ściska maszt"), self.material_srub_masztu())
+        if not o.cybanty:
+            self.druk("Obejma masztu, nakładka", o.nakladka(), T("PETG albo ASA; drukuj na sztorc, osią masztu w górę"))
+        for nazwa, s in o.sruby():
+            opis = T("wewnętrzna szerokość {0:.0f} mm; ściska maszt").format(2 * (o.r + 2.0)) if o.cybanty else T("ściska maszt")
+            self.dodaj(nazwa, s, "sruba", opis, self.material_srub_masztu())
         self.dodaj_maszt("Maszt (poglądowo)", o.maszt(max(120.0, 3 * o.pol_z)), T("rura Ø {0:g} mm").format(o.fi))
 
     def obejmy_dzielone(self, n):
@@ -184,15 +195,16 @@ def _obejma_elementu(q, n, korpus, x1, x2, nazwa, obrot=lambda k:k, dodatkowe=()
     z = n.z
     # Nakrętki i łby muszą być dostępne poza materiałem nad i pod uszami.
     bb = korpus.BoundBox
-    dostep = korpus.common(b.blok((x1-1,x2+1),(bb.YMin-1,bb.YMax+1),(z+3,z+10)))
+    dostep = korpus.common(b.blok((x1-1,x2+1),(bb.YMin-1,bb.YMax+1),(z+3,z+12)))
     pol_dostepu = max(abs(dostep.BoundBox.YMin),abs(dostep.BoundBox.YMax)) if dostep.Volume > 0 else 0
     y_sr = max(r+6.5,pol_dostepu+3.2)
     szer = y_sr + 3.0
     gap = max(0.6,n.luz+0.2)/2
     # Uszy zachodzą na pierścień i zapewniają ściankę 1,3 mm przy otworze M3.
-    uszy = b.blok((x1,x2),(-szer,szer),(z-3,z+3))
+    pol_ucha = q.moc.grubosc(3.0)
+    uszy = b.blok((x1,x2),(-szer,szer),(z-pol_ucha,z+pol_ucha))
     otwor = n.otwor(x1,x2)
-    dziury = [b.walec(b.PRZELOT_3/2,(x,y,z-4),(x,y,z+4)) for y in (-y_sr,y_sr)]
+    dziury = [b.walec(b.PRZELOT_3/2,(x,y,z-pol_ucha-1),(x,y,z+pol_ucha+1)) for y in (-y_sr,y_sr)]
     calosc = b.scal([korpus,uszy],[*otwor,*dziury,*dodatkowe])
     bbox = calosc.BoundBox
     dol = b.blok((bbox.XMin-1,bbox.XMax+1),(bbox.YMin-1,bbox.YMax+1),(bbox.ZMin-1,z-gap))
@@ -203,30 +215,51 @@ def _obejma_elementu(q, n, korpus, x1, x2, nazwa, obrot=lambda k:k, dodatkowe=()
         raise ValueError(T("Nie można rozdzielić uchwytu na tym nośniku; wybierz mocowanie wsuwane."))
     q.druk("Dolna obejma "+nazwa,obrot(dolna),T("PETG albo ASA; ściskaj lekko"))
     for y in (-y_sr,y_sr):
-        trzpien = b.walec(1.5,(x,y,z-3),(x,y,z+9))
-        leb = b.walec(2.8,(x,y,z-5),(x,y,z-3))
-        nakretka = b.walec(3.0,(x,y,z+3),(x,y,z+5.4))
-        q.dodaj("Śruba nylonowa M3 × 12 z nakrętką",obrot(trzpien.fuse([leb,nakretka])),"sruba",T("nieprzewodząca, docisk obejmy"), "pa")
+        dlugosc = 12 if 2*pol_ucha+2.4 <= 12 else 16
+        trzpien = b.walec(1.5,(x,y,z-pol_ucha),(x,y,z-pol_ucha+dlugosc))
+        leb = b.walec(2.8,(x,y,z-pol_ucha-2),(x,y,z-pol_ucha))
+        nakretka = b.walec(3.0,(x,y,z+pol_ucha),(x,y,z+pol_ucha+2.4))
+        q.dodaj(f"Śruba nylonowa M3 × {dlugosc} z nakrętką",obrot(trzpien.fuse([leb,nakretka])),"sruba",T("nieprzewodząca, docisk obejmy"), "pa")
     return gorna
 
 
-def _uchwyt_preta(q, n, x):
+def _uchwyt_preta(q, n, x, obrot=lambda k: k):
     """Klocek z poprzecznym otworem na pręt; wkręt od góry trzyma pręt, od dołu nośnik."""
-    pol, pol_y = max(q.d / 2 + 3.5, 5.5), max(n.polowa, 10.0)
-    gora = q.d / 2 + 5.0
+    moc = q.moc
+    pol, pol_y = max(q.d / 2 + 3.5, 5.5) + moc.scianka(0.0), moc.dlugosc(max(n.polowa, 10.0)) + 1.5 * moc.zebro[0]
+    gora = q.d / 2 + moc.scianka(5.0)
+    if moc.sruby:
+        # Śruby nad prętem, po obu stronach wkręta: tam pręt najmocniej rozrywa warstwy.
+        z_s = q.r + 3.2
+        gora = max(gora, z_s + 3.8)
+        miejsca = [zn * (pol_y - 4.0) for zn in (1, -1)]
+        for y in miejsca:
+            q.skrec(3, (x + pol, y, z_s), (x - pol, y, z_s), obrot)
     dodaj = [*n.tuleja(x - pol, x + pol), b.blok((x - pol, x + pol), (-pol_y, pol_y), (n.gora, gora))]
+    if moc.zebra and not q.obejmy_dzielone(n):
+        dodaj.append(_klin_pod(n, (x - pol, x + pol), n.gora + 0.5, pol_y))
     nowe, dziury = _blokada(q,n,x)
     odejmij = [*n.otwor(x - pol, x + pol), b.walec(q.r, (x, -pol_y - 1, 0), (x, pol_y + 1, 0)), *dziury]
     if q.d >= 2:
         odejmij.append(b.walec(b.PILOT_2 / 2, (x, 0, 0), (x, 0, gora + 1)))
+    if moc.sruby:
+        odejmij += [b.wzdluz_x(b.PRZELOT_3 / 2, x - pol - 1, x + pol + 1, y, z_s) for y in miejsca]
     return b.scal(dodaj + nowe, odejmij), pol
+
+
+def _klin_pod(n, x, gora, pol_gora):
+    """Zastrzał od szerokiej podpory w dół do ścian uchwytu, pod kątem co najwyżej 45°."""
+    dol = max(gora - max(pol_gora - n.polowa, 1.0), n.dol)
+    return b.klin(x, gora, dol, pol_gora, min(n.polowa, pol_gora))
 
 
 def _korpus_skrzynki(s, n, x1=None, q=None):
     """Skrzynka zasilania zrośnięta z uchwytem nośnika."""
     x1 = s.tyl if x1 is None else x1
-    pol_y = min(s.pol_y, n.polowa)
+    pol_y = min(s.pol_y, n.polowa + s.pogrubienie)
     dodaj = [*s.dodaj(), *n.tuleja(x1, s.przod), b.blok((x1, s.przod), (-pol_y, pol_y), (n.gora, s.z - s.pol_z + 1))]
+    if s.moc.zebra and not (q and q.obejmy_dzielone(n)):
+        dodaj.append(_klin_pod(n, (x1, s.przod), s.z - s.pol_z + 0.5, s.pol_y))
     nowe, dziury = _blokada(q,n,(x1+s.przod)/2) if q else n.blokada((x1+s.przod)/2)
     return b.scal(dodaj + nowe, [*s.odejmij(), *n.otwor(x1, s.przod), *dziury])
 
@@ -247,12 +280,14 @@ def _uchwyty_yagi(q, n, s, osie, obrot=lambda k: k, dopisek=""):
         if znak == "W":
             korpus, x1, x2 = _korpus_skrzynki(s, n, q=q), s.tyl, s.przod
         else:
-            korpus, pol = _uchwyt_preta(q, n, x)
+            korpus, pol = _uchwyt_preta(q, n, x, obrot)
             x1, x2 = x - pol, x + pol
         korpus = _obejma_elementu(q,n,korpus,x1,x2,znak+dopisek,obrot)
         q.druk(f"Uchwyt {znak}{dopisek}" if znak != "W" else f"Skrzynka zasilania{dopisek}", obrot(korpus))
         granice.append((x1, x2))
     for (_, a), (c, _), (znak, _) in zip(granice, granice[1:], osie[1:]):
+        if q.moc.sruby and 0.5 <= c - a < NA_SRUBY:
+            raise ValueError(T("Przy uchwycie {0} nie ma miejsca na łby i nakrętki śrub. Wybierz inny sposób wzmocnienia.").format(znak))
         if c - a < 0.5:
             raise ValueError(T("Uchwyt {0} zachodzi na poprzedni. Zmniejsz średnicę pręta albo gniazdo, albo przenieś złącze na koniec nośnika.").format(znak))
     q.granice = granice
@@ -268,7 +303,7 @@ def _wspolne_dla_nosnika(q, n, s, osie):
         # Nic nie stoi za skrzynką, więc obejma musi zostawić miejsce na wtyk.
         tyl -= s.gniazdo.wtyk[1]
     if q.p["maszt"]:
-        o = b.Obejma(n, 0, q.p["maszt_fi"], 5 if q.p["maszt_fi"] > 14 else 4)
+        o = q.wymiary_obejmy(n)
         x_o = tyl - 14 - o.pol_x
         q.obejma(n, x_o)
         granice.insert(0, (x_o - o.pol_x, x_o + o.pol_x))
@@ -347,7 +382,10 @@ def buduj_krzyzowa(q):
     s_v = q.skrzynka(q.w["a_R"] + dx)
     pionowe = _uchwyty_yagi(q, n, s_v, [(z, x + dx) for z, x in osie], pion, " (pion)")
     wszystkie = sorted(poziome + pionowe)
-    if any(c - a < 0.5 for (_, a), (c, _) in zip(wszystkie, wszystkie[1:])):
+    # Kołnierz gniazda pionowej skrzynki wystaje za nią, w stronę uchwytu z drugiej płaszczyzny.
+    # Szerokie obejmy dzielone sięgają dalej, aż pod sam gwint.
+    kolnierz = s_v.gniazdo.grubosc + (s_v.gniazdo.wylot if q.moc.stopien and q.obejmy_dzielone(n) else 0.0) if s_v.gniazdo else 0.0
+    if any(c - a < 0.5 + (kolnierz if c == s_v.tyl else 0.0) for (_, a), (c, _) in zip(wszystkie, wszystkie[1:])):
         raise ValueError(T("Uchwyty obu płaszczyzn zachodzą na siebie. Zmniejsz średnicę pręta, gniazdo albo liczbę elementów."))
     przed = len(q.czesci)
     q.dodaj_skrzynke(s_v)
@@ -368,7 +406,7 @@ def buduj_moxon(q):
     _uchwyty_yagi(q, n, s, [("R", 0.0), ("W", x_w)])
     # Końcówki obu elementów wchodzą w jeden klocek, więc krytyczna przerwa C nie zależy od ręki.
     wejscie = min(8.0, 0.4 * q.w["B"], 0.4 * q.w["D"])
-    a, c, bok = q.w["D"] - wejscie, q.w["D"] + q.w["C"] + wejscie, q.r + 2.5
+    a, c, bok = q.w["D"] - wejscie, q.w["D"] + q.w["C"] + wejscie, q.r + q.moc.scianka(2.5)
     for zn in (1, -1):
         y = zn * q.w["A"] / 2
         klocek = b.scal([b.srodkowy((a, c), y, 0, 2 * bok, 2 * bok)],
@@ -402,19 +440,23 @@ def buduj_petlowy(q):
     """Jak dipol, ale skrzynka ma słupek, który trzyma górny pręt i stały odstęp pętli."""
     s, n, h = q.skrzynka(0.0), nosnik.nosnik(q, b.Nosnik), q.rodzina.odstep(q.p)
     q.dodaj_przewody()
-    pol_gora, r_kabla = q.r + 6.0, q.kabel.srednica / 2 + 0.3
-    slupek = [b.blok((s.tyl, s.przod), (-5.0, 5.0), (s.pol_z - 1, h)), b.blok((s.tyl, s.przod), (-13, 13), (h - pol_gora, h + pol_gora))]
+    plus, r_kabla = s.pogrubienie, q.kabel.srednica / 2 + 0.3
+    pol_gora, szer, nakladka_g = q.r + 6.0 + plus, 13.0 + plus, q.moc.grubosc(4.0)
+    slupek = [b.blok((s.tyl, s.przod), (-5.0, 5.0), (s.pol_z - 1, h)), b.blok((s.tyl, s.przod), (-szer, szer), (h - pol_gora, h + pol_gora))]
+    if q.moc.zebra:
+        # Zastrzał pod górnym prętem zostaje tam, gdzie nie przechodzą końce kabla.
+        slupek.append(b.klin((s.tyl, s.przod), h - pol_gora + 0.5, max(h - pol_gora - szer + 5.0, s.pol_z + 12), szer, 5.0))
     wkrety = [(y, h + zn * (q.r + 3.0)) for zn in (1, -1) for y in (-8, 8)]
     x_kabla = s.tyl + nosnik.TYL_SKRZYNKI + r_kabla
-    dziury = [*b.rowek((((0, -14, h), (0, 14, h)),), q.r, s.przod + 1), *[b.wzdluz_x(b.PILOT_2 / 2, s.przod - 8.5, s.przod + 1, y, z) for y, z in wkrety]]
+    dziury = [*b.rowek((((0, -szer - 1, h), (0, szer + 1, h)),), q.r, s.przod + 1), *[b.wzdluz_x(b.PILOT_2 / 2, s.przod - 8.5, s.przod + 1, y, z) for y, z in wkrety]]
     # Oba końce pętli λ/2 wychodzą górą, po bokach słupka; przy dnie zasłaniałby je nośnik.
     y_kabla = max(5.5 + r_kabla, s.pol_wneki - r_kabla)
     dziury += [b.walec(r_kabla, (x_kabla, zn * y_kabla, 0), (x_kabla, zn * y_kabla, s.pol_z + 1)) for zn in (1, -1)]
     q_korpus = b.scal([_korpus_skrzynki(s, n, q=q), *slupek], dziury)
-    nakladka = b.blok((s.przod, s.przod + 4), (-13, 13), (h - pol_gora, h + pol_gora))
+    nakladka = b.blok((s.przod, s.przod + nakladka_g), (-szer, szer), (h - pol_gora, h + pol_gora))
     q.druk("Nakładka górnego pręta", b.scal([nakladka], [b.wzdluz_x(b.PRZELOT_2 / 2, s.przod - 1, s.przod + 9, y, z) for y, z in wkrety]))
     for y, z in wkrety:
-        q.dodaj("Wkręt 2 × 10", b.wkret(s.przod + 4, y, z), "sruba", T("samogwintujący"))
+        q.dodaj("Wkręt 2 × 10", b.wkret(s.przod + nakladka_g, y, z), "sruba", T("samogwintujący"))
     _petla_kabla(q, s, x_kabla, y_kabla)
     _skrzynka_na_nosniku(q, n, s, q_korpus)
 
@@ -444,8 +486,9 @@ class _Krzyz:
     def __init__(self, q, n, x, naroza, skrzynka=None):
         self.q, self.n, self.x, self.naroza, self.s = q, n, x, naroza, skrzynka
         self.przod = x + q.d / 2
-        self.grubosc = max(q.d / 2 + q.r + 2.5, 5.0)
-        self.r_stopki = max(2 * q.d + 3, 6.0)
+        self.moc = q.moc
+        self.grubosc = min(self.moc.scianka(max(q.d / 2 + q.r + 2.5, 5.0)), 11.0)
+        self.r_stopki = max(2 * q.d + 3, 6.0) + self.moc.scianka(0.0) / 2
         self.tyl = min(self.przod - 12.0, skrzynka.tyl if skrzynka else 0 + self.przod - 12.0)
 
     @property
@@ -470,17 +513,44 @@ class _Krzyz:
         dodaj = [*self.n.tuleja(self.tyl if self.s else self.przod - 12, self.przod)]
         for y, z in self.naroza:
             dlugosc, kat = hypot(y, z), degrees(atan2(z, y))
-            ramie = b.blok(x, (0, dlugosc), (-3.5, 3.5))
-            ramie.rotate(b.V(), b.X, kat)
-            dodaj += [ramie, b.wzdluz_x(self.r_stopki, *x, y, z)]
-        odejmij = self._rowki()
+            pol = self.moc.grubosc(3.5)
+            ramie = [b.blok(x, (0, dlugosc), (-pol, pol)), *self._zebro_ramienia(dlugosc)]
+            for r in ramie:
+                r.rotate(b.V(), b.X, kat)
+            dodaj += [*ramie, b.wzdluz_x(self.r_stopki, *x, y, z)]
+        if self.moc.stopien:
+            # Tarcza w środku: tam zbiega się zginanie wszystkich ramion.
+            dodaj.append(b.wzdluz_x(self.moc.dlugosc(self.n.polowa + 3.0), *x))
+        dodatkowe, odejmij = self._skrecenie()
+        dodaj += dodatkowe
+        odejmij += self._rowki()
         tyl = self.przod - 12
         if self.s:
-            dodaj += [*self.s.dodaj(), b.blok(x, (-5, 5), (self.s.z, 0))]
+            pol = self.moc.grubosc(5.0)
+            dodaj += [*self.s.dodaj(), b.blok(x, (-pol, pol), (self.s.z, 0))]
             odejmij += self.s.odejmij()
             tyl = self.tyl
         nowe, dziury = self.n.blokada(self.przod - 6, "bok")
         return b.scal(dodaj + nowe, [*odejmij, *self.n.otwor(tyl, self.przod), *dziury])
+
+    def _zebro_ramienia(self, dlugosc):
+        """Żebro z tyłu ramienia, od pełnej głębokości uchwytu do zera przy narożu."""
+        if not self.moc.zebra:
+            return []
+        g, tyl = self.moc.zebro[1] / 2, self.przod - self.grubosc
+        rogi = [b.V(x, y, -g) for x, y in ((tyl + 0.5, 0), (self.przod - 12.0, 0), (self.przod - 12.0, self.n.polowa + 2), (tyl, dlugosc), (tyl + 0.5, dlugosc))]
+        return [Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(b.Z * (2 * g))]
+
+    def _skrecenie(self):
+        """([dodaj], [odejmij]) kolumienek ze śrubami tuż przy nośniku; w małej pętli nie ma na nie miejsca."""
+        odleglosc = hypot(self.n.polowa, self.n.wys / 2 + self.n.scianka_uchwytu) + 5.0
+        gorne = [(y / hypot(y, z), z / hypot(y, z)) for y, z in self.naroza if z > 0]
+        if not self.moc.sruby or odleglosc + 8.0 > hypot(*self.naroza[0]) - self.r_stopki:
+            return [], []
+        miejsca = [(odleglosc * a, odleglosc * c) for a, c in gorne]
+        for y, z in miejsca:
+            self.q.skrec(3, (self.przod, y, z), (self.przod - 12.0, y, z))
+        return [b.wzdluz_x(5.0, self.przod - 12.0, self.przod, y, z) for y, z in miejsca], [b.wzdluz_x(b.PRZELOT_3 / 2, self.przod - 13.0, self.przod + 1, y, z) for y, z in miejsca]
 
     # Wersja z rozpórkami: osobna piasta, stopki naroży i skrzynka na piątej rozpórce.
 
@@ -494,18 +564,27 @@ class _Krzyz:
 
     @property
     def r_piasty(self):
-        return hypot(self.n.polowa, self.n.wys / 2) + 3.0
+        return hypot(self.n.polowa, self.n.wys / 2) + self.moc.scianka(3.0) + (8.0 if self.moc.sruby else 0.0)
 
     @property
     def wejscie(self):
-        return max(14.0, 5 * self.rr)
+        """Głębokość gniazda na rozpórkę. Dłuższe trzyma lepiej, ale piasta musi się zmieścić na stole."""
+        zwykle = max(14.0, 5 * self.rr)
+        stol = min(self.q.p["x"], self.q.p["y"]) / 2 - self.r_piasty - 2.0
+        return max(zwykle, min(self.moc.dlugosc(zwykle), stol, self._na_rozporke / 1.8))
+
+    @property
+    def _na_rozporke(self):
+        """Miejsce między piastą a najbliższą stopką albo skrzynką; mieszczą się w nim oba gniazda rozpórki."""
+        dlugosci = [hypot(y, z) - self.q.r - 2.0 for y, z in self.naroza] + ([-self.s.z - self.s.pol_z] if self.s else [])
+        return min(dlugosci) - self.r_piasty - 1.0
 
     def _kierunki(self):
         return [(y, z) for y, z in self.naroza] + ([(0.0, self.s.z)] if self.s else [])
 
     def z_rozporkami(self):
         r, xr = self.rr + self.q.p["luz"] / 2, self.x_rozporki
-        t = r + 2.5
+        t = r + self.moc.scianka(2.5)
         x1, x2 = xr - t, xr + t
         dodaj, odejmij = [b.wzdluz_x(self.r_piasty, x1, x2), *self.n.tuleja(x1, x2)], []
         for y, z in self._kierunki():
@@ -513,6 +592,16 @@ class _Krzyz:
             a, c = self.r_piasty - 2, self.r_piasty + self.wejscie
             dodaj.append(b.walec(t, (xr, a * u[0], a * u[1]), (xr, c * u[0], c * u[1])))
             odejmij.append(b.walec(r, (xr, self.r_piasty * u[0], self.r_piasty * u[1]), (xr, (c + 1) * u[0], (c + 1) * u[1])))
+        if self.moc.zebra:
+            dodaj.append(b.wzdluz_x(self.r_piasty + 0.7 * self.wejscie, x1, x1 + self.moc.zebro[1]))
+        if self.moc.sruby:
+            m, promien = self.moc.sruba(3), self.r_piasty - 5.0
+            for kat in (45, 135, 225, 315):
+                y, z = promien * cos(radians(kat)), promien * sin(radians(kat))
+                self.q.skrec(m, (x2, y, z), (x1, y, z))
+                odejmij.append(b.wzdluz_x(m / 2 + 0.2, x1 - 1, x2 + 1, y, z))
+        if self.moc.stopien and self._na_rozporke < 1.8 * self.wejscie:
+            raise ValueError(T("Ta pętla jest za mała na tak grube części. Wybierz słabszy stopień wytrzymałości albo cieńsze rozpórki."))
         self.granice = x1, x2
         yield "Piasta rozpórek", b.scal(dodaj, [*odejmij, *self.n.otwor(x1, x2), *_wkret_piasty(self.n, xr, self.r_piasty)]), "druk", T("PETG albo ASA")
         for i, (y, z) in enumerate(self.naroza, 1):
@@ -544,7 +633,9 @@ class _Krzyz:
         szyjka = b.walec(t, (xr, 0, gora - 1), (xr, 0, gora + self.wejscie * 0.8))
         # Oś rozpórki może wypaść za tylną ścianą skrzynki, więc szyjkę wspiera stopa.
         stopa = b.blok((min(s.tyl, xr - t), s.przod), (-min(t + 2, s.pol_y), min(t + 2, s.pol_y)), (gora - 4, gora + 2))
-        yield "Skrzynka zasilania", b.scal([*s.dodaj(), szyjka, stopa], [*s.odejmij(), b.walec(r, (xr, 0, gora), (xr, 0, gora + self.wejscie))]), "druk", T("PETG albo ASA")
+        # Gruba szyjka nie może wystawać przed skrzynkę, bo przeszkodziłaby pokrywie.
+        przed = b.blok((s.przod, s.przod + 40), (-60, 60), (s.z - s.pol_z - 1, gora + 5))
+        yield "Skrzynka zasilania", b.scal([*s.dodaj(), szyjka, stopa], [*s.odejmij(), przed, b.walec(r, (xr, 0, gora), (xr, 0, gora + self.wejscie))]), "druk", T("PETG albo ASA")
 
 
 def _wkret_piasty(n, x, r_piasty):
@@ -575,6 +666,8 @@ def _petle_na_nosniku(q, petle):
             q.dodaj(nazwa, ksztalt, rodzaj, opis)
         granice.append(k.granice)
     for (_, a), (c, _) in zip(sorted(granice), sorted(granice)[1:]):
+        if q.moc.sruby and 0.5 <= c - a < NA_SRUBY:
+            raise ValueError(T("Między pętlami nie ma miejsca na łby i nakrętki śrub. Wybierz inny sposób wzmocnienia."))
         if c - a < 0.5:
             raise ValueError(T("Pętle są zbyt blisko siebie na te uchwyty. Wybierz cieńszy drut, mniejsze gniazdo albo cieńsze rozpórki."))
     q.granice = granice
@@ -604,12 +697,25 @@ def buduj_delta(q):
 
 # --- Biquady -------------------------------------------------------------
 
-def _belka_osemki(q, x, bok, zasilana, podwojna=False):
-    """([dodaj], [odejmij], tył): belka od rogu do rogu. Drutu dotyka tylko w rogach i w środku, gdzie napięcie jest najmniejsze."""
+def _belka_osemki(q, x, bok, zasilana, podwojna=False, prety=(), od=5.0):
+    """([dodaj], [odejmij], tył): belka od rogu do rogu. Drutu dotyka tylko w rogach i w środku, gdzie napięcie jest najmniejsze.
+
+    `prety` to y prętów nośnika; żebro robi tam przerwę na tulejki. Od x = `od` do belki jest miejsce na żebro.
+    """
     przod, polowa = x + q.d / 2, (4 if podwojna else 2) * bok / 2 ** 0.5
     grubosc = max(q.d / 2 + q.r + 2.0, 3.5) + (_odsuniecie(q) if podwojna else 0)
+    # Belka grubieje tylko tyle, żeby za nią został prześwit na kabel i nakrętki gniazda.
+    grubosc = max(grubosc, min(q.moc.grubosc(grubosc), przod - 6.0))
     pol = max(3.0, q.d + 1.5)
+    if przod - grubosc > 4.5:
+        # Niżej szersza belka weszłaby na nakrętki gniazda.
+        pol = q.moc.grubosc(pol)
     dodaj = [b.blok((przod - grubosc, przod), (-polowa - q.r - 2.5, polowa + q.r + 2.5), (-pol, pol))]
+    zebro = min(q.moc.zebro[0], przod - grubosc - od - 1.0)
+    if q.moc.zebra and zebro > 1:
+        grzbiet = b.blok((przod - grubosc - zebro, przod - grubosc + 0.5), (-polowa, polowa), (-q.moc.zebro[1] / 2, q.moc.zebro[1] / 2))
+        przerwy = [b.wzdluz_x(9.0, przod - grubosc - zebro - 1, przod - grubosc, y) for y in prety]
+        dodaj.append(grzbiet.cut(przerwy) if przerwy else grzbiet)
     r_srodka = max(q.p["szcz"] / 2 + q.d + 2.5, q.kabel.srednica / 2 + 2.5) if zasilana else pol
     dodaj.append(b.wzdluz_x(r_srodka, przod - grubosc, przod))
     osie = [os for e in q.przewody if abs(e.osie[0][0][0] - x) < 1e-6 for os in e.osie]
@@ -660,7 +766,10 @@ def buduj_biquad(q, podwojna=False):
         return
     dodaj, odejmij, tyl = _belka_osemki(q, x, bok, True, podwojna)
     noga_y = (2.0 if podwojna else 1.0) * bok / 2 ** 0.5 * (1.5 if podwojna else 1.0)
-    r_nogi = 4.0
+    # Noga nie może wejść na nakrętki, które trzymają gniazdo na blasze.
+    wolne = noga_y - (max(hypot(*m) for m in q.gniazdo.miejsca) + 4.5 if q.gniazdo and q.gniazdo.miejsca else 12.0)
+    r_nogi = max(4.0, min(q.moc.scianka(4.0), wolne))
+    na_wylot = q.moc.sruby and noga_y - q.d > 8
     if tyl < 1.5:
         raise ValueError(T("Ósemka jest za blisko blachy na taki drut. Wybierz cieńszy drut."))
     if q.gniazdo and q.gniazdo.na_nakretke and tyl < 3.2:
@@ -668,7 +777,7 @@ def buduj_biquad(q, podwojna=False):
     dlugosc_m3 = 10 if tyl + 1 >= 8.5 else 5
     for zn in (1, -1):
         dodaj.append(b.wzdluz_x(r_nogi, 0, tyl + 1, zn * noga_y))
-        odejmij.append(b.wzdluz_x(b.PILOT_3 / 2, -1, min(tyl + 1.0, 9.5), zn * noga_y))
+        odejmij.append(b.wzdluz_x(b.PRZELOT_3 / 2, -1, x + q.d / 2 + 1, zn * noga_y) if na_wylot else b.wzdluz_x(b.PILOT_3 / 2, -1, min(tyl + 1.0, 9.5), zn * noga_y))
     if tyl > 9:
         # Kołnierzyk prowadzi kabel prosto do P1 i P2, ale kończy się przed nakrętkami gniazda.
         dodaj.append(b.wzdluz_x(q.kabel.srednica / 2 + 2.5, 8.0, tyl + 1))
@@ -676,6 +785,9 @@ def buduj_biquad(q, podwojna=False):
     q.druk("Dystans ósemki", b.scal(dodaj, odejmij), T("drukuj drutem do stołu"))
     otwory = _gniazdo_w_blasze(q) + [(b.PRZELOT_3, zn * noga_y, 0.0) for zn in (1, -1)]
     for zn in (1, -1):
+        if na_wylot:
+            q.skrec(3, (-BLACHA, zn * noga_y, 0.0), (x + q.d / 2, zn * noga_y, 0.0))
+            continue
         q.dodaj(f"Wkręt M3 × {dlugosc_m3}", _wkret_m3(-BLACHA, zn * noga_y, 0.0, dlugosc=dlugosc_m3), "sruba", T("od tyłu blachy w nogę dystansu"))
     otwory += _wspornik_masztu(q, [noga_y])
     _blacha(q, otwory)
@@ -685,13 +797,19 @@ def _duza_osemka(q, x, bok, podwojna):
     """Ósemka szersza od stołu: słupek na środku blachy i dwie rozpórki z rurki, a na nich stopki pod naroża."""
     rr, przod, rog = q.p["rurka"] / 2, x + q.d / 2, 2 * bok / 2 ** 0.5
     r, xr = rr + q.p["luz"] / 2, x - q.r - 1.5 - rr - (_odsuniecie(q) if podwojna else 0)
-    t, wejscie = r + 2.5, max(14.0, 5 * rr)
+    t, wejscie = r + q.moc.scianka(2.5), q.moc.dlugosc(max(14.0, 5 * rr))
     osie = q.zasilany.osie
     pusty = (q.gniazdo.obrys if q.gniazdo else q.kabel.srednica) * 0.75 + 1
-    r_stopy, r_slupka = pusty + 11, q.kabel.srednica / 2 + 3
+    r_stopy, r_slupka = pusty + 11 + q.moc.scianka(0.0), q.kabel.srednica / 2 + q.moc.scianka(3.0)
     if xr - t < 12:
         raise ValueError(T("Rozpórki nie mieszczą się między ósemką a blachą. Wybierz cieńsze rozpórki."))
-    slupek = [b.wzdluz_x(r_stopy, 0, 11), b.wzdluz_x(max(r_slupka, t), 10, przod), b.walec(t, (xr, -r_slupka - wejscie, 0), (xr, r_slupka + wejscie, 0)),
+    zebra = []
+    if q.moc.zebra:
+        # Płetwy liczone są wokół osi Z, a słupek stoi wzdłuż X.
+        zebra = b.pletwy(1.0, r_stopy, q.moc.zebro[1], 10.5, min(10.5 + 1.2 * r_stopy, xr - t), (0, 90, 180, 270))
+        for k in zebra:
+            k.rotate(b.V(), b.Y, 90)
+    slupek = [*zebra, b.wzdluz_x(r_stopy, 0, 11), b.wzdluz_x(max(r_slupka, t), 10, przod), b.walec(t, (xr, -r_slupka - wejscie, 0), (xr, r_slupka + wejscie, 0)),
               b.wzdluz_x(max(q.p["szcz"] / 2 + q.d + 2.5, r_slupka), x - q.r - 2, przod)]
     katy = [45 + 90 * n for n in range(4)]
     sruby = [((pusty + 6) * cos(radians(k)), (pusty + 6) * sin(radians(k))) for k in katy]
@@ -725,13 +843,17 @@ def _wspornik_masztu(q, zajete, zajete_kolo=0.0):
     wtyk = q.gniazdo.wtyk if q.gniazdo else (q.kabel.srednica + 4, 12.0)
     rm, wneka = q.p["maszt_fi"] / 2, max(wtyk[0] + 6, q.gniazdo.obrys + 3 if q.gniazdo else 0)
     glebokosc = wtyk[1] + (q.gniazdo.grubosc + 4 if q.gniazdo else 4)
-    pol_y, pol_z = max(wneka / 2 + 8, rm + 12), max(wneka / 2 + 5, 14.0)
+    m, plus, g_nakladki = min(q.moc.sruba(4), 6), q.moc.scianka(0.0), q.moc.grubosc(5.0)
+    na_plasko, wys_nakretki = nosnik.NAKRETKI[m]
+    pol_y, pol_z = max(wneka / 2 + 8, rm + 8 + m), max(wneka / 2 + 5, 10.0 + m)
     if any(abs(y - pol_y) < 8 or y < pol_y for y in zajete):
         # Łby wkrętów dystansu muszą zostać obok ramki albo w jej wnęce.
         pol_y = max(pol_y, max(zajete) + 8)
     if zajete_kolo:
         pol_y, pol_z, wneka = max(pol_y, zajete_kolo + 14), max(pol_z, zajete_kolo + 12), max(wneka, 2 * zajete_kolo + 8)
     by, bz = q.rodzina.reflektor(q.p, q.w)
+    # Grubsze ściany tylko tam, gdzie reflektor je jeszcze zakryje.
+    pol_y, pol_z = max(pol_y, min(pol_y + plus, by / 2)), max(pol_z, min(q.moc.dlugosc(pol_z), bz / 2))
     if 2 * pol_y > by or 2 * pol_z > bz:
         raise ValueError(T("Wspornik masztu nie mieści się za tym reflektorem. Zmniejsz średnicę masztu, wybierz mniejsze złącze albo wyłącz obejmę."))
     x1, x2 = -BLACHA - glebokosc, -BLACHA
@@ -741,21 +863,24 @@ def _wspornik_masztu(q, zajete, zajete_kolo=0.0):
     odejmij += [b.wzdluz_x(4.0, x2 - 3.2, x2 + 1, zn * y) for y in zajete for zn in (1, -1) if y < pol_y + 4]
     wkrety = [(a * (pol_y - 4), c * (pol_z - 4)) for a in (1, -1) for c in (1, -1)]
     odejmij += [b.wzdluz_x(b.PILOT_3 / 2, x2 - 9.5, x2 + 1, y, z) for y, z in wkrety]
-    sruby = [(a * (rm + 5.5), c * (pol_z - 5.5)) for a in (1, -1) for c in (1, -1)]
-    # Nakrętki M4 wchodzą od strony blachy, więc trzeba je włożyć przed przykręceniem wspornika.
-    odejmij += [b.wzdluz_x(2.25, x_m - 50, x2 + 1, y, z) for y, z in sruby]
+    sruby = [(a * (rm + m / 2 + 3.5), c * (pol_z - m / 2 - 3.5)) for a in (1, -1) for c in (1, -1)]
+    # Nakrętki wchodzą od strony blachy, więc trzeba je włożyć przed przykręceniem wspornika.
+    odejmij += [b.wzdluz_x(m / 2 + 0.25, x_m - 50, x2 + 1, y, z) for y, z in sruby]
     glebokosc_nakretki = x_m + rm + 6
-    odejmij += [b.szesciokat(7.3, max(glebokosc_nakretki, x_m + 6), x2 + 1, y, z) for y, z in sruby]
+    odejmij += [b.szesciokat(na_plasko + 0.3, max(glebokosc_nakretki, x_m + 6), x2 + 1, y, z) for y, z in sruby]
     q.druk("Wspornik masztu", b.scal([ramka], odejmij), T("drukuj blachą do stołu"))
-    nakladka = b.srodkowy((x_m - rm - 5, x_m - 0.75), 0, 0, 2 * (rm + 11), 2 * pol_z)
-    q.druk("Nakładka masztu", b.scal([nakladka], [b.walec(rm + 0.2, (x_m, 0, -100), (x_m, 0, 100)),
-                                                 *[b.wzdluz_x(2.25, x_m - 60, x_m, y, z) for y, z in sruby]]))
-    dlugosc = max(glebokosc_nakretki, x_m + 6) + 3.4 - (x_m - rm - 5)
-    handlowa = next(x for x in (20, 25, 30, 35, 40, 45, 50, 60, 70, 80) if x >= dlugosc)
+    pol_nakladki = min(rm + m + 7.0, pol_y)
+    nakladka = [b.srodkowy((x_m - rm - g_nakladki, x_m - 0.75), 0, 0, 2 * pol_nakladki, 2 * pol_z)]
+    if q.moc.zebra:
+        nakladka.append(b.grzbiet(rm + 2.0 - m / 2, q.moc.zebro[0], -pol_z, pol_z, 180, (x_m - rm - g_nakladki, 0)))
+    q.druk("Nakładka masztu", b.scal(nakladka, [b.walec(rm + 0.2, (x_m, 0, -100), (x_m, 0, 100)),
+                                                 *[b.wzdluz_x(m / 2 + 0.25, x_m - 60, x_m, y, z) for y, z in sruby]]))
+    dlugosc = max(glebokosc_nakretki, x_m + 6) + wys_nakretki + 0.2 - (x_m - rm - g_nakladki)
+    handlowa = next(x for x in b.DLUGOSCI_SRUB if x >= dlugosc)
     for y, z in sruby:
-        a = x_m - rm - 5
-        q.dodaj(f"Śruba M4 × {handlowa} z nakrętką", b.wzdluz_x(2.0, a, a + handlowa, y, z).fuse(
-            [b.wzdluz_x(3.6, a - 2.6, a, y, z), b.szesciokat(7.0, max(glebokosc_nakretki, x_m + 6), max(glebokosc_nakretki, x_m + 6) + 3.2, y, z)]), "sruba", T("ściska maszt"), q.material_srub_masztu())
+        a = x_m - rm - g_nakladki
+        q.dodaj(f"Śruba M{m} × {handlowa} z nakrętką", b.wzdluz_x(m / 2, a, a + handlowa, y, z).fuse(
+            [b.wzdluz_x(0.9 * m, a - 0.65 * m, a, y, z), b.szesciokat(na_plasko, max(glebokosc_nakretki, x_m + 6), max(glebokosc_nakretki, x_m + 6) + wys_nakretki, y, z)]), "sruba", T("ściska maszt"), q.material_srub_masztu())
     for y, z in wkrety:
         q.dodaj("Wkręt M3 × 10", _wkret_m3(0.0, y, z, -1), "sruba", T("od przodu blachy we wspornik"))
     q.dodaj_maszt("Maszt (poglądowo)", b.walec(rm, (x_m, 0, -max(80, 2.5 * pol_z)), (x_m, 0, max(80, 2.5 * pol_z))), T("rura Ø {0:g} mm").format(2 * rm))
@@ -770,10 +895,10 @@ def buduj_biquad_yagi(q):
     osemki = q.rodzina.osemki(q.p, q.w)
     n = nosnik.nosnik(q, b.Nosnik)
     q.dodaj_przewody()
-    granice = []
+    granice, od = [], 5.0
     for znak, x, bok in osemki:
-        dodaj, odejmij, tyl = _belka_osemki(q, x, bok, znak == "W")
-        przod = x + q.d / 2
+        dodaj, odejmij, tyl = _belka_osemki(q, x, bok, znak == "W", prety=[y for y, _ in n.osie] if n.szpilka else (), od=od)
+        od = przod = x + q.d / 2
         if n.szpilka:
             dodaj += n.tuleja(tyl, przod)
             dziury = []
@@ -804,7 +929,7 @@ def buduj_biquad_yagi(q):
 
 def _szpilki_przez_blache(q, n, granice):
     """Blacha jest jednym z ogniw: tulejka, uchwyt, tulejka, a za blachą nakrętka i wspornik masztu."""
-    promien = n.szer / 2 + 2.5
+    promien = n.promien_tulejki
     if q.gniazdo and any(hypot(n.osie[0][0] - a, c) < promien + 2.0 for a, c in q.gniazdo.miejsca):
         raise ValueError(T("Tulejki prętów M{0} zachodzą na śruby gniazda. Wybierz cieńszy gwint.").format(n.sruba))
     for (_, a), (c, _) in zip([(0.0, 0.0)] + granice, granice):
@@ -838,7 +963,7 @@ def _profil_przez_blache(q, n, granice, osie):
     kolnierz_x = (-BLACHA - 10.0, -BLACHA)
     pol = n.polowa + 9
     wkrety = [(zn * (pol - 4), n.z) for zn in (1, -1)]
-    tuleja = b.scal([*n.tuleja(*kolnierz_x), b.srodkowy((-BLACHA - 5, -BLACHA), 0, n.z, 2 * pol, n.wys + 2 * nosnik.SCIANKA), *n.blokada(-BLACHA - 5)[0]],
+    tuleja = b.scal([*n.tuleja(*kolnierz_x), b.srodkowy((-BLACHA - min(q.moc.grubosc(5.0), 8.0), -BLACHA), 0, n.z, 2 * pol, n.wys + 2 * n.scianka_uchwytu), *n.blokada(-BLACHA - 5)[0]],
                     [*n.otwor(*kolnierz_x), *n.blokada(-BLACHA - 5)[1], *[b.wzdluz_x(b.PILOT_3 / 2, -BLACHA - 11, 1, y, z) for y, z in wkrety]])
     q.druk("Kołnierz nośnika za blachą", tuleja)
     for y, z in wkrety:
@@ -846,7 +971,7 @@ def _profil_przez_blache(q, n, granice, osie):
     tyl = kolnierz_x[0]
     if q.p["maszt"]:
         wtyk = q.gniazdo.wtyk[1] + q.gniazdo.grubosc + 6 if q.gniazdo else 15
-        o = b.Obejma(n, 0, q.p["maszt_fi"], 5 if q.p["maszt_fi"] > 14 else 4)
+        o = q.wymiary_obejmy(n)
         x_o = min(tyl - 4, -BLACHA - wtyk) - o.pol_x
         q.obejma(n, x_o)
         tyl = x_o - o.pol_x
@@ -875,9 +1000,14 @@ def buduj_gp(q):
     if q.d > g.otwor + 0.5 and g.otwor < 3:
         q.uwagi.append(T("Przeciwwagi Ø {0:g} mm nie wejdą w otwory Ø {1:g} mm. Zeszlifuj końce albo przylutuj je do kołnierza z wierzchu.").format(q.d, g.otwor))
     r_k, spadek = g.promien_otworow, sin(radians(q.p["kat_P"])) / cos(radians(q.p["kat_P"]))
-    r_z = max(r_k + g.otwor / 2 + 7.0, fi / 2 + 3.5)
+    moc, m = q.moc, max(4, q.moc.sruba(3))
+    r_z = max(r_k + g.otwor / 2 + 7.0, fi / 2 + moc.scianka(3.5))
+    if moc.sruby:
+        # Szpilki idą obok rury przez całą głowicę.
+        r_z = max(r_z, fi / 2 + 2 * m + 5.0)
     wys = (r_z - r_k) * spadek + 1.5 * q.r + 5.0 - _poczatek_przeciwwagi(q, g)
-    tuleja = 30.0
+    tuleja = moc.dlugosc(30.0)
+    g_docisku = moc.scianka(3.0 if q.rodzina.KLUCZ == "gp" else 4.0)
     if q.rodzina.KLUCZ == "gp":
         _promiennik_gp(q)
     _przeciwwagi_gp(q, g, r_k)
@@ -889,14 +1019,26 @@ def buduj_gp(q):
     r_w = r_z - 3.2
     odejmij += [b.walec(b.PILOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -8.5), (r_w * cos(radians(k)), r_w * sin(radians(k)), 1)) for k in katy_wkretow]
     odejmij += [b.walec(b.PILOT_2 / 2, (zn * (fi / 2 - 1), 0, -wys - tuleja / 2), (zn * (r_z + 1), 0, -wys - tuleja / 2)) for zn in (1, -1)]
-    q.druk("Głowica na rurę", b.scal([b.walec(r_z, (0, 0, -wys - tuleja), (0, 0, 0))], odejmij), T("drukuj górą do stołu"))
+    dodaj, spod = [b.walec(r_z, (0, 0, -wys - tuleja), (0, 0, 0))], -wys - tuleja
+    # Pod kątem 22,5° żebra i szpilki omijają przeciwwagi, wkręty docisku i wkręty boczne.
+    miedzy = [22.5 + 45 * n for n in range(8)]
+    if moc.zebra:
+        dodaj += b.pletwy(r_z - 1.0, r_z + moc.zebro[0], moc.zebro[1], 0.0, spod, miedzy, 2 * moc.zebro[0])
+    szpilki = []
+    if moc.sruby:
+        szpilki = [((r_z - m / 2 - 2.5) * cos(radians(k)), (r_z - m / 2 - 2.5) * sin(radians(k))) for k in miedzy[::2]]
+        odejmij += [b.walec(m / 2 + 0.25, (x, y, spod - 1), (x, y, 1)) for x, y in szpilki]
+        for x, y in szpilki:
+            q.skrec(m, (x, y, g_docisku), (x, y, spod))
+    q.druk("Głowica na rurę", b.scal(dodaj, odejmij), T("drukuj górą do stołu"))
+    dziury_szpilek = [b.walec(m / 2 + 0.25, (x, y, -1), (x, y, g_docisku + 1)) for x, y in szpilki]
     if q.rodzina.KLUCZ == "gp":
-        _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi)
+        _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi, g_docisku, dziury_szpilek)
     else:
-        stojace.dodaj_karkas(q, r_z, r_k, r_w, katy_wkretow, kat_osi)
+        stojace.dodaj_karkas(q, r_z, r_k, r_w, katy_wkretow, kat_osi, g_docisku, dziury_szpilek)
     q.dodaj(f"Złącze {g.nazwa}", _pionowo(b.bryla_gniazda(g, 0.0)), "zlacze", g.zrodlo)
     for k in katy_wkretow:
-        w = b.wkret(3.0 if q.rodzina.KLUCZ == "gp" else 4.0, 0, 0)
+        w = b.wkret(g_docisku, 0, 0)
         w = _pionowo(w)
         w.translate(b.V(r_w * cos(radians(k)), r_w * sin(radians(k)), 0))
         q.dodaj("Wkręt 2 × 10", w, "sruba", T("docisk do głowicy"))
@@ -910,16 +1052,20 @@ def buduj_gp(q):
 PODPORA_OD = 250.0      # mm; dłuższy promiennik kiwałby się na samym styku gniazda
 
 
-def _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi):
-    docisk = [b.walec(r_z, (0, 0, 0), (0, 0, 3.0))]
+def _docisk_gp(q, g, r_z, r_k, r_w, katy_wkretow, kat_osi, grubosc, dziury_szpilek):
+    docisk = [b.walec(r_z, (0, 0, 0), (0, 0, grubosc))]
     # Ponad pinem gniazda musi się jeszcze zmieścić kropla cyny.
     dziury = [b.walec(g.przepust / 2 + 1.0, (0, 0, -1), (0, 0, g.koncowka[1] + 2.5))]
     dziury += [b.walec(g.otwor / 2 + 1.3, (r_k * cos(radians(k)), r_k * sin(radians(k)), -1), (r_k * cos(radians(k)), r_k * sin(radians(k)), 2.0)) for k in kat_osi]
-    dziury += [b.walec(b.PRZELOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -1), (r_w * cos(radians(k)), r_w * sin(radians(k)), 4)) for k in katy_wkretow]
+    dziury += [b.walec(b.PRZELOT_2 / 2, (r_w * cos(radians(k)), r_w * sin(radians(k)), -1), (r_w * cos(radians(k)), r_w * sin(radians(k)), grubosc + 1)) for k in katy_wkretow]
+    dziury += dziury_szpilek
     if q.w["l_W"] > PODPORA_OD:
-        r_p = max(q.d / 2 + 4.0, g.przepust / 2 + 3.0)
-        docisk.append(b.walec(r_p, (0, 0, 2), (0, 0, 40)))
-        dziury.append(b.walec(q.r, (0, 0, 3), (0, 0, 41)))
+        r_p, gora = max(q.d / 2 + 4.0, g.przepust / 2 + 3.0) + q.moc.scianka(0.0), q.moc.dlugosc(37.0) + grubosc
+        docisk.append(b.walec(r_p, (0, 0, 2), (0, 0, gora)))
+        if q.moc.zebra:
+            wysokosc = min(gora - grubosc, 1.8 * (r_z - r_p))
+            docisk += b.pletwy(r_p - 1.0, r_z, q.moc.zebro[1], grubosc - 0.5, grubosc + wysokosc, [22.5 + 90 * n for n in range(4)], wysokosc)
+        dziury.append(b.walec(q.r, (0, 0, 3), (0, 0, gora + 1)))
     q.druk("Docisk kołnierza", b.scal(docisk, dziury), T("PETG albo ASA; tuleja podpiera promiennik") if len(docisk) > 1 else T("PETG albo ASA"))
 
 
@@ -967,7 +1113,7 @@ class _DwieRurki(b.Nosnik):
         self.osie, self.wys, self.odstep = ((0.0, odstep / 2), (0.0, -odstep / 2)), odstep + self.szer, odstep
 
     def tuleja(self, x1, x2):
-        return [b.srodkowy((x1, x2), 0, 0, 2 * self.polowa, self.wys + 2 * nosnik.SCIANKA)]
+        return [b.srodkowy((x1, x2), 0, 0, 2 * self.polowa, self.wys + 2 * self.scianka_uchwytu)]
 
 
 def buduj_lpda(q):
@@ -982,17 +1128,21 @@ def buduj_lpda(q):
     x_przod, x_zwarcia = dipole[0][0], -stub
     kostki = _miesci_sie_sruba(q, d_linii - 2 * scianka)
     pol_kostki = max(q.d / 2 + 5.0, 9.0) if kostki else q.d / 2 + 3
+    if kostki:
+        # Najbliższe dipole wyznaczają, ile kostka może urosnąć.
+        najblizej = min(a - c for (a, _), (c, _) in zip(dipole, dipole[1:]))
+        pol_kostki = max(pol_kostki, min(q.moc.scianka(pol_kostki), najblizej / 2 - 1.0))
     nos = (x_przod + pol_kostki + 1, x_przod + pol_kostki + 19)
     q.druk("Nosek zasilania", _nosek(q, n, nos), T("chroni połączenie kabla z rurkami"))
     if kostki:
-        _kostki_dipoli(q, n, dipole, pol_kostki)
+        _kostki_dipoli(q, n, dipole, pol_kostki, q.moc.sruby and najblizej > 2 * pol_kostki + 8.0)
     else:
         q.uwagi.append(T("LPDA: elementy cieńsze niż 6 mm wlutuj w otwory mosiężnych rurek. Drukowane kostki ze śrubą są dla elementów od Ø 6 mm."))
     granice = [nos, *_dystanse(q, n, [x for x, _ in dipole], x_zwarcia, pol_kostki if kostki else 0.0)]
     q.dodaj("Mostek zwierający", b.srodkowy((x_zwarcia - 3, x_zwarcia), 0, 0, 6, n.odstep - n.szer + 0.4), "metal", T("blaszka albo śruba łącząca obie rurki"))
     tyl = x_zwarcia - 8
     if q.p["maszt"]:
-        o = b.Obejma(n, 0, q.p["maszt_fi"], 5 if q.p["maszt_fi"] > 14 else 4)
+        o = q.wymiary_obejmy(n)
         q.obejma(n, tyl - o.pol_x)
         granice.append((tyl - 2 * o.pol_x, tyl))
         tyl -= 2 * o.pol_x + 4
@@ -1013,20 +1163,26 @@ def _miesci_sie_sruba(q, srednica_wewnetrzna):
     return q.d >= 6 and srednica_wewnetrzna / 2 - _sruba_elementu(q.d) / 2 >= q.kabel.srednica + 0.3
 
 
-def _kostki_dipoli(q, n, dipole, pol_x):
+def _kostki_dipoli(q, n, dipole, pol_x, skrecane):
     """Jedna kostka na dipol: trzyma obie rurki w odstępie, a każdą połówkę elementu w długiej tulei.
 
     Bez niej pręt trzymałby się tylko milimetrowej ścianki rurki.
     """
-    m, wysieg = _sruba_elementu(q.d), n.szer / 2 + max(25.0, 2.0 * q.d)
+    m, wysieg = _sruba_elementu(q.d), n.szer / 2 + q.moc.dlugosc(max(25.0, 2.0 * q.d))
     dlugosc = 5 * int((n.szer + 12) / 5)
     for i, (x, _) in enumerate(dipole):
         dodaj, dziury = n.tuleja(x - pol_x, x + pol_x), n.otwor(x - pol_x, x + pol_x)
         for zn in (1, -1):
             z = zn * (-1) ** i * n.odstep / 2
-            pol_z = q.d / 2 + 4.0
+            pol_z = q.d / 2 + q.moc.scianka(4.0) + (3.5 if skrecane else 0.0)
             dodaj.append(b.blok((x - pol_x, x + pol_x), (0, zn * wysieg), (z - pol_z, z + pol_z)))
             dziury.append(b.walec(q.r, (x, 0, z), (x, zn * (wysieg + 1), z)))
+            if q.moc.zebra:
+                dodaj.append(_zastrzal_kostki(n, (x - pol_x, x + pol_x), zn, z, pol_z, wysieg))
+            if skrecane:
+                for zz in (z - q.r - 3.6, z + q.r + 3.6):
+                    q.skrec(3, (x + pol_x, zn * (wysieg - 6), zz), (x - pol_x, zn * (wysieg - 6), zz))
+                    dziury.append(b.wzdluz_x(b.PRZELOT_3 / 2, x - pol_x - 1, x + pol_x + 1, zn * (wysieg - 6), zz))
             # Łeb opiera się o rurkę, a nie o plastik, więc docisk styku nie słabnie z czasem.
             dziury.append(b.walec(m + 0.4, (x, 0, z), (x, -zn * (n.polowa + 30), z)))
             sruba = b.walec(m / 2, (x, -zn * n.szer / 2, z), (x, zn * (dlugosc - n.szer / 2), z)).fuse(b.walec(0.9 * m, (x, -zn * (n.szer / 2 + 0.7 * m), z), (x, -zn * n.szer / 2, z)))
@@ -1034,6 +1190,14 @@ def _kostki_dipoli(q, n, dipole, pol_x):
         numer = len(dipole) - i
         q.druk(f"Kostka dipola {'prawa' if i % 2 == 0 else 'lewa'}", b.scal(dodaj, dziury), T("łączy dipol z obiema rurkami; odstęp osi {0:.2f} mm").format(n.odstep))
         q.kostki = {**getattr(q, "kostki", {}), numer: x}
+
+
+def _zastrzal_kostki(n, x, zn, z, pol_z, wysieg):
+    """Od ramienia do przeciwległego końca klocka: ramię nie wygina się w pionie."""
+    ku_srodkowi = -1 if z > 0 else 1
+    a, dol = z + ku_srodkowi * (pol_z - 0.5), ku_srodkowi * (n.wys / 2 + n.scianka_uchwytu)
+    rogi = [b.V(x[0], zn * y, w) for y, w in ((0, a), (wysieg, a), (n.polowa, dol), (0, dol))]
+    return Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(b.X * (x[1] - x[0]))
 
 
 def _elementy_lpda(q, n, dipole):
@@ -1069,7 +1233,7 @@ def _dystanse(q, n, osie, x_zwarcia, pol_kostki=0.0):
 def _nosek(q, n, nos):
     x1, x2 = nos
     wneka = b.srodkowy((x1 + 8, x2 - 2.5), 0, 0, n.szer, n.wys - 1)
-    return b.scal([b.srodkowy(nos, 0, 0, 2 * n.polowa, n.wys + 2 * nosnik.SCIANKA)],
+    return b.scal([b.srodkowy(nos, 0, 0, 2 * n.polowa, n.wys + 2 * n.scianka_uchwytu)],
                   [wneka, *[b.wzdluz_x((n.szer + n.luz) / 2, x1 - 1, x1 + 8.1, y, z) for y, z in n.osie]])
 
 
@@ -1081,11 +1245,12 @@ def _kabel_lpda(q, n, koniec, nos, obok_srub=0.0):
         q.dodaj_kabel([(koniec - 60, 0, z - obok_srub), (przod, 0, z - obok_srub)], T("50 Ω, w dolnej rurce aż do noska"))
         return
     g = q.gniazdo
-    pol = max(g.obrys / 2 + 2, n.polowa)
+    sc = n.scianka_uchwytu
+    pol = max(g.obrys / 2 + sc - 1, n.polowa)
     x1 = koniec - 26
-    spod, gora = min(z - g.obrys / 2 - 2, -n.wys / 2 - 3), n.wys / 2 + 3
+    spod, gora = min(z - g.obrys / 2 - sc + 1, -n.wys / 2 - sc), n.wys / 2 + sc
     dodaj = [b.blok((x1, koniec + 12), (-pol, pol), (spod, max(gora, z + g.obrys / 2 + 2)))]
-    odejmij = [*n.otwor(koniec, koniec + 12), b.blok((x1 + nosnik.TYL_SKRZYNKI, koniec + 0.5), (-pol + 3, pol + 1), (spod + 3, gora - 3)),
+    odejmij = [*n.otwor(koniec, koniec + 12), b.blok((x1 + nosnik.TYL_SKRZYNKI, koniec + 0.5), (-pol + sc, pol + 1), (spod + sc, gora - sc)),
                *b.otwory_gniazda(g, x1, 0, z, nosnik.TYL_SKRZYNKI)]
     q.druk("Kubek złącza", b.scal(dodaj, odejmij), T("drukuj gniazdem do stołu"))
     q.dodaj_gniazdo(x1, 0, z, nosnik.TYL_SKRZYNKI)

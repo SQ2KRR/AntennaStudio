@@ -7,7 +7,7 @@ import FreeCAD as App
 
 from . import obiekty, obiekty_rury, rura as rr
 from .panel_bazowy import PanelBazowy, pokaz_panel
-from .widzety import Lista, QtWidgets, Sekcja, Suwak, etykieta, guzik
+from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wzmocnienie, etykieta, guzik
 
 NOWA, ZLACZE = "nowa", "zlacze"
 
@@ -72,8 +72,12 @@ class PanelRury(PanelBazowy):
             "plyta_sanek": Suwak(T("Grubość sanek"), 1.6, 3, "mm", 1), "luz_sanek": Suwak(T("Luz sanek w prowadnicy"), 0.1, 0.6, "mm", 2),
             "pilot": Suwak(T("Otwór pod wkręt M3"), 2.4, 2.9, "mm", 2), "otwor_wkreta": Suwak(T("Otwór pod wkręt 2 mm odbiornika"), 1.5, 1.9, "mm", 2),
             "luz_gwintu": Suwak(T("Luz gwintu dławika (na średnicy)"), 0.1, 0.8, "mm", 2), "zebra": Suwak(T("Liczba żeber (0 = gładka)"), 0, 24, "", 0)}
-        sekcja.dodaj(self.dlawik, self.siodlo, *self.pola.values(), self.probka)
+        sekcja.dodaj(Wzmocnienie(self._wzmocnij), self.dlawik, self.siodlo, *self.pola.values(), self.probka)
         return sekcja
+
+    def _wzmocnij(self, stopien):
+        self.pola["scianka"].ustaw((3.2, 4.4, 6.0)[stopien])
+        self.pola["plyta_sanek"].ustaw((2.0, 2.5, 3.0)[stopien])
 
     def _sekcja_plikow(self):
         sekcja = Sekcja(T("Złożenie do dalszej pracy"))

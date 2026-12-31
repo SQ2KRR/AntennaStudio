@@ -9,7 +9,7 @@ import FreeCADGui as Gui
 from . import gniazdo, obiekty, obiekty_uchwytow, uchwyty as uch
 from .montaz.definicja import WKRETY
 from .panel_bazowy import PanelBazowy, pokaz_panel
-from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wybor, etykieta, guzik
+from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wybor, Wzmocnienie, etykieta, guzik
 
 UCHWYT, KANAL = 0, 1
 
@@ -71,7 +71,7 @@ class PanelUchwytow(PanelBazowy):
             "wokol_pilota": Suwak(T("Ścianka słupka wokół pilota"), 1, 5, "mm", 1), "pokrywa": Suwak(T("Grubość pokrywy"), 2, 6, "mm", 1),
             "zapas_czubka": Suwak(T("Zapas za końcem wkręta"), 0, 3, "mm", 1), "margines_dna": Suwak(T("Dno pod otworem"), 0.8, 5, "mm", 1)}
         w, q = self.wybory, self.pola
-        glowna.dodaj(self.zlacze, self.zrodlo, self.styk, self.konstrukcja, etykieta(T("Za złączem"), "opis"), self.tyl, *w.values())
+        glowna.dodaj(Wzmocnienie(self._wzmocnij), self.zlacze, self.zrodlo, self.styk, self.konstrukcja, etykieta(T("Za złączem"), "opis"), self.tyl, *w.values())
         kolnierz = ("kolnierz_x", "kolnierz_z", "grubosc", "gwint")
         self.wkret = Lista([(d, T("Wkręt {0:g} mm").format(d).replace(".", znak())) for d in WKRETY])
         self.wkret.activated.connect(lambda _: self._wybierz_wkret())
@@ -82,6 +82,13 @@ class PanelUchwytow(PanelBazowy):
         wkrety.dodaj(self.wkret, etykieta(T("Pilot 1,8 mm pod wkręt 2 mm sprawdził się w praktyce. 2,4 i 2,7 mm to propozycje: "
                                           "sprawdź je najpierw próbką."), "opis"), *(q[n] for n in w_srubach))
         return glowna, wymiary, wkrety
+
+    def _wzmocnij(self, stopien):
+        for nazwa, grubosci in (("scianka", (3.0, 4.5, 6.0)), ("podstawa", (3.0, 4.5, 6.0)), ("pokrywa", (3.0, 4.0, 5.0)), ("wokol_pilota", (1.6, 2.4, 3.2))):
+            self.pola[nazwa].ustaw(grubosci[stopien])
+
+    def _wzmocnij_kanal(self, stopien):
+        self.pola_kanalu["scianka"].ustaw((1.6, 2.4, 3.2)[stopien])
 
     def _sekcje_kanalu(self):
         sekcja = Sekcja(T("Trasa i przekrój"), True)
@@ -101,7 +108,7 @@ class PanelUchwytow(PanelBazowy):
         self.dlugosc = etykieta("", "opis")
         self.punkty.textChanged.connect(self._pokaz_dlugosc)
         self.pola_kanalu["promien"].zmieniono.connect(lambda _: self._pokaz_dlugosc())
-        sekcja.dodaj(etykieta(T("Punkty trasy [mm], jeden w wierszu"), "opis"), self.punkty,
+        sekcja.dodaj(Wzmocnienie(self._wzmocnij_kanal), etykieta(T("Punkty trasy [mm], jeden w wierszu"), "opis"), self.punkty,
                      guzik(T("Dodaj zaznaczone punkty modelu"), self._dodaj_punkty), self.automat, self.dlugosc, self.przekroj,
                      *self.pola_kanalu.values(), *self.wybory_kanalu.values())
         return (sekcja,)

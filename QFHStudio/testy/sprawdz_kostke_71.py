@@ -15,7 +15,7 @@ from qfh_studio import katalog, projekt_modulu as pm
 with TemporaryDirectory() as tmp:
     dom = Path(tmp)
     moduly, bledy = katalog.katalog(dom)
-    assert not bledy and len(moduly) == 10
+    assert not bledy and len(moduly) == 11
     m = moduly["uchwyt_profilu_anteny"]
     assert m["folder"].is_relative_to(katalog.FABRYKA)
     for wariant in (False, True):

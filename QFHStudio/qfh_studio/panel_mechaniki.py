@@ -9,7 +9,7 @@ from .karty_projektu import PodgladZlacza
 from .konstrukcje.zlacza import GNIAZDA
 from .montaz import definicja, gwinty
 from .raport import po_polsku
-from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, etykieta, guzik
+from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, Wzmocnienie, etykieta, guzik
 
 MOCOWANIA = ((mech.BRAK, T("Bez podstawy")), (mech.ZLACZE, T("Złącze Studio: gwint, kołnierz, bagnet")),
              (mech.RURA, T("Głowica obudowy rurowej")),
@@ -159,6 +159,7 @@ class SekcjaZlacza(Sekcja):
 class PolaMechaniki(QtWidgets.QWidget):
     """`wifi` ukrywa to, czego anteny Wi-Fi nie mają: stopkę walca i komorę LNA."""
     zmieniono = QtCore.Signal()
+    wzmocniono = QtCore.Signal(int)     # stopień; panel anteny pogrubia wtedy także jej szkielet
 
     def __init__(self, wifi=False):
         super().__init__()
@@ -196,12 +197,22 @@ class PolaMechaniki(QtWidgets.QWidget):
             "luz_gwintu": Suwak(T("Luz gwintu (na średnicy)"), 0, 1, "mm", 2),
             "srednica_rury": Suwak(T("Średnica rury albo króćca"), 8, 120, "mm", 1),
             "dlugosc": Suwak(T("Długość mocowania"), 6, 120, "mm", 0), "rozstaw": Suwak(T("Rozstaw śrub"), 20, 300, "mm", 0),
-            "grubosc": Suwak(T("Grubość płyty"), 3, 20, "mm", 1)}
+            "grubosc": Suwak(T("Grubość płyty albo obejmy"), 3, 20, "mm", 1)}
         self.zlacze = PolaZlacza()
         self.zlacze.zmieniono.connect(self.zmieniono)
-        sekcja.dodaj(self.mocowanie, self.stopka, self.gwint, self.rura_masztu, self.sruba, *self.pola_mocowania.values(),
+        sekcja.dodaj(Wzmocnienie(self.wzmocnij), self.mocowanie, self.stopka, self.gwint, self.rura_masztu, self.sruba, *self.pola_mocowania.values(),
                      self.wylot_boczny, self.zlacze, self.probka)
         return sekcja
+
+    def wzmocnij(self, stopien):
+        self.pola_mocowania["grubosc"].ustaw((5.0, 7.0, 10.0)[stopien])
+        self.pola_wyposazenia["oslona_scianka"].ustaw((1.6, 2.4, 3.2)[stopien])
+        self.sruba.ustaw((5, 6, 6)[stopien])
+        if self.mocowanie.wartosc() in (mech.OBEJMA, mech.KROCIEC):
+            # Długość gwintu zostaje, bo musi pasować do obudowy.
+            self.pola_mocowania["dlugosc"].ustaw((16, 26, 36)[stopien])
+        self.wzmocniono.emit(stopien)
+        self.zmieniono.emit()
 
     def _sekcja_wyposazenia(self):
         sekcja = Sekcja(T("Osłona i wyposażenie"))
@@ -250,7 +261,7 @@ class PolaMechaniki(QtWidgets.QWidget):
                 (self.sruba, na_sruby or rodzaj == mech.OBEJMA), (self.wylot_boczny, na_sruby),
                 (pola["gwint_srednica"], wlasny), (pola["gwint_skok"], wlasny), (pola["luz_gwintu"], gwintowane),
                 (pola["srednica_rury"], na_rurze), (pola["dlugosc"], gwintowane or na_rurze), (pola["rozstaw"], na_sruby),
-                (pola["grubosc"], na_sruby), *self.zlacze.widoczne().items(),
+                (pola["grubosc"], na_sruby or rodzaj == mech.OBEJMA), *self.zlacze.widoczne().items(),
                 *((k, oslona) for k in (self.oslona_ksztalt, self.oslona_mocowanie, q["oslona_scianka"], q["oslona_luz"],
                                         q["oslona_zapas"], w["uszczelka"], w["wentylacja"], self.wplyw_oslony)),
                 (w["komora"], not self.wifi), *((k, komora) for k in (q["plytka_dlugosc"], q["plytka_szerokosc"], q["komora_wysokosc"]))):

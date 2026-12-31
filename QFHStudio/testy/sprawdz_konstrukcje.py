@@ -4,7 +4,8 @@
 
 Samo `freecadcmd plik.py` wykonuje plik dwa razy i przemilcza wyjątki.
 
-Kolejne argumenty w zmiennej KONSTRUKCJE (np. „yagi,qq”) zawężają próbę.
+Kolejne argumenty w zmiennej KONSTRUKCJE (np. „yagi,qq”) zawężają próbę. PELNA=0 to jeden wariant na pasmo,
+a PELNA=moc to każdy stopień i styl wzmocnienia, także z obejmami dzielonymi i na szpilkach.
 """
 import itertools
 import os
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import FreeCAD  # noqa: F401  uruchamia jądro CAD
 from qfh_studio import konstrukcje as k
 from qfh_studio.konstrukcje import nosnik
+from qfh_studio.konstrukcje.bryly import poprawna
 from qfh_studio.konstrukcje.rysunki_czesci import cel
 
 PASMA = {"yagi": ((144, 146), (430, 440), (1290, 1300), (2400, 2483.5)), "qq": ((50, 51), (144, 146), (430, 440), (1290, 1300), (2400, 2483.5)),
@@ -48,6 +50,28 @@ def warianty(rodzina, f):
             yield {"gniazdo": g, "miejsce": "koniec"}
 
 
+def wzmocnienia(rodzina, f):
+    """Stopnie i style, a do nich te nośniki, na których wzmocniona część ma najmniej miejsca."""
+    pola = {x.klucz: x for x in k.pola_konstrukcji(rodzina, f)}
+    nosniki = [{}]
+    if "nosnik" in pola:
+        nosniki += [{"nosnik": x} for x in ("rurka_izol", "szpilka") if x in dict(pola["nosnik"].opcje)]
+    if "obejmy_n" in pola:
+        nosniki.append({"nosnik": "rurka_izol", "obejmy_n": "dzielone"})
+    if "izolator" in pola:
+        nosniki = [{"izolator": x} for x, _ in pola["izolator"].opcje]
+    nosniki.append({"material_srub_masztu": "pa"})
+    for stopien, _ in pola["moc"].opcje[1:]:
+        for styl, _ in pola["styl"].opcje:
+            for n in nosniki:
+                yield {"moc": stopien, "styl": styl, **n}
+
+
+def objetosc_wspolna(a, c):
+    """Bryła po bryle: na złożeniu z wielu stycznych kawałków jądro CAD potrafi się wywrócić."""
+    return sum(x.common(y).Volume for x in a.Solids for y in c.Solids if x.BoundBox.intersect(y.BoundBox))
+
+
 def kolizje(czesci):
     for a, c in itertools.combinations([x for x in czesci if not x.ksztalt.isNull()], 2):
         if not (a.druk or c.druk) or {(a.rodzaj, c.rodzaj), (c.rodzaj, a.rodzaj)} & POMIJANE:
@@ -56,7 +80,7 @@ def kolizje(czesci):
             continue
         if "Wkręt" in a.nazwa or "Wkręt" in c.nazwa:
             continue        # wkręt samogwintujący z założenia wcina się w plastik
-        wspolna = a.ksztalt.common(c.ksztalt).Volume
+        wspolna = objetosc_wspolna(a.ksztalt, c.ksztalt)
         if wspolna > NAJWIEKSZA_KOLIZJA:
             yield f"{a.nazwa} × {c.nazwa}: {wspolna:.3f} mm³"
 
@@ -76,7 +100,7 @@ def sprawdz(rodzina, dol, gora, zmiany):
     q = k.zloz(rodzina, p, w, d)
     bledy = []
     for c in q.czesci:
-        if c.druk and (len(c.ksztalt.Solids) != 1 or not c.ksztalt.isValid()):
+        if c.druk and (len(c.ksztalt.Solids) != 1 or not poprawna(c.ksztalt)):
             bledy.append(f"niepoprawna bryła {c.nazwa}")
         if c.druk and not cel(c.nazwa):
             bledy.append(f"{c.nazwa}: arkusz „Drukuj i kup” nie mówi, po co ta część")
@@ -95,7 +119,7 @@ if __name__ == "__main__":
     for klucz in wybrane:
         r = k.RODZINY[klucz]
         for pasmo in PASMA[klucz]:
-            for zmiany in (list(warianty(r, pasmo[1])) if os.environ.get("PELNA", "1") == "1" else [{}]):
+            for zmiany in {"1": warianty, "moc": wzmocnienia}.get(os.environ.get("PELNA", "1"), lambda *_: [{}])(r, pasmo[1]):
                 t = time.time()
                 razem += 1
                 try:

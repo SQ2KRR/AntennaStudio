@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Antenna Generator) 8.2
+# Generator Anten (Antenna Generator) 9.0
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 8.2 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 9.0 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Download version 8.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.2.zip)
+### [⬇ Download version 9.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.0.zip)
 
 <table>
 <tr>
@@ -28,6 +28,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 - Dipole, folded dipole, loop, GP, 5/8 λ, J-pole, QFH, Delta Loop, quad, Yagi, Moxon, LPDA, biquad, helical and Wi-Fi
 - Formulas with sources, sizing and performance simulation
 - Boom and mast mounts, connectors, junction boxes and covers
+- Three strength levels and three reinforcement styles for the parts, strong insulators for wire antennas
 - Assembly drawings and a “Print and buy” sheet
 - STL, 3MF, STEP, PDF, SVG and CSV export
 
@@ -51,6 +52,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 ## Before you use it
 
 - RF results come from a computational model. A finished antenna must be measured.
+- The strength of the parts and insulators is calculated. Load them on the ground before hanging the antenna.
 - The QFH prototype reached RTK FIX, but its gain and radiation pattern have not been measured.
 - The `QFHStudio` folder keeps its old name so that earlier projects still open.
 

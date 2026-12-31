@@ -1,7 +1,7 @@
 """Opisy pasm i pomiar ostatniego modelu. Żadnych dodatkowych obiektów w FCStd."""
 from qfh_studio.jezyk import T, znak
 import FreeCAD as App
-from . import gabaryty as gab
+from . import gabaryty as gab, wyglad
 from .program import NAZWA
 from .widzety import QtCore, QtWidgets as W, guzik, etykieta, PoleLiczby
 
@@ -107,7 +107,12 @@ class Karta(W.QWidget):
         self.tekst.setTextFormat(QtCore.Qt.PlainText)
         u.addWidget(self.tekst,1)
         u.addWidget(guzik(T('Wymiary…'),self.szczegoly))
+        wyglad.zmiana().zmieniono.connect(self._po_zmianie_wygladu)
         self.hide()
+
+    def _po_zmianie_wygladu(self):
+        if self.dane:
+            self.odswiez()
 
     def wyczysc(self):
         self.dane = None
@@ -144,7 +149,8 @@ class Karta(W.QWidget):
         if self.srednica:
             self.wiersze.append(T("QFH z drutem   Ø ≈ {0:.1f} mm").format(self.srednica).replace(".", znak()))
         self.tekst.setText('\n'.join(self.wiersze))
-        self.tekst.setStyleSheet('color: #ffbf64;' if poza else 'color: #a4d8ff;')
+        # Bez ostrzeżenia zostaje kolor zwykłego opisu, czytelny w każdym motywie.
+        self.tekst.setStyleSheet(f"color: {wyglad.barwy()['uwaga']};" if poza else '')
         self.tekst.setToolTip(T('Ostatni zbudowany model. Pole drukarki ')+gab.rozmiar(self.pole))
         self.show()
         self.pokaz_nakladke()

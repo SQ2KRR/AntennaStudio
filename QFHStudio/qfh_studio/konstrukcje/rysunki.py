@@ -336,8 +336,8 @@ def _zblizenie(r, q, x0, y0, szer, wys):
     klucz = q.rodzina.KLUCZ
     if q.rodzina.wisi(q.p, q.w):
         # Drut anteny kończy się na śrubach w ścianach puszki, a nie w punkcie z modelu obliczeniowego.
-        z = p1[2] - 56.5
-        p1, p2 = (0.0, 40.0, z), (0.0, -40.0, z)
+        y, z = q.puszka.POL_Y, q.puszka.z_zacisku
+        p1, p2 = (0.0, y, z), (0.0, -y, z)
     if klucz == "lpda":
         x = q.rodzina.dipole(q.p, q.w)[0][0]
         odstep = q.rodzina.odstep_rurek(q.p, q.w) / 2

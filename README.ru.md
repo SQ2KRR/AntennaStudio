@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Генератор антенн) 8.2
+# Generator Anten (Генератор антенн) 9.0
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 8.2 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 9.0 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 8.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.2.zip)
+### [⬇ Скачать версию 9.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.0.zip)
 
 <table>
 <tr>
@@ -28,6 +28,7 @@
 - Диполь, петлевой вибратор, рамка, GP, 5/8 λ, J-pole, QFH, Delta Loop, квадрат, Уда — Яги, Moxon, LPDA, биквадрат, спиральные и Wi-Fi
 - Формулы с источниками, подбор размеров и моделирование параметров
 - Крепления к траверсе и мачте, разъёмы, коробки и кожухи
+- Три уровня прочности и три способа усиления деталей, прочные изоляторы для проволочных антенн
 - Сборочные чертежи и лист «Печать и покупка»
 - Экспорт в STL, 3MF, STEP, PDF, SVG и CSV
 
@@ -51,6 +52,7 @@
 ## Перед использованием
 
 - Радиочастотные параметры получены расчётом. Готовую антенну нужно измерить.
+- Прочность деталей и изоляторов рассчитана. Перед подвесом антенны нагрузите их на земле.
 - Прототип QFH получил RTK FIX, но его усиление и диаграмма направленности не измерены.
 - Папка `QFHStudio` сохраняет старое имя, чтобы открывались прежние проекты.
 

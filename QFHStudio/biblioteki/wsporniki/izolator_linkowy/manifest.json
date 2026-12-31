@@ -1,0 +1,43 @@
+{
+  "api": 1,
+  "id": "izolator_linkowy",
+  "wersja": "1.0",
+  "silnik": "python",
+  "nazwa": "Mocny izolator do anteny z drutu",
+  "zrodlo": "Własna konstrukcja mechaniczna na wzór ceramicznych izolatorów typu „jajko” i żebrowanych. Nośność to obliczenie, nie próba.",
+  "zasilanie": "Element mechaniczny bez połączeń RF.",
+  "pola": {
+    "ksztalt": [
+      "Kształt",
+      "nr",
+      1,
+      3,
+      1,
+      "1: jajko, drut i linka przeplecione. 2: żebrowany, na deszcz i większą moc. 3: płytka z dwoma otworami."
+    ],
+    "stopien": [
+      "Wytrzymałość",
+      "nr",
+      1,
+      3,
+      2,
+      "1: zwykły. 2: wzmocniony. 3: pancerny, najgrubszy."
+    ],
+    "drut": [
+      "Ø przewodnika",
+      "mm",
+      0.8,
+      6,
+      2.26,
+      "Zmierz razem z izolacją. Grubszy drut mniej wgniata się w plastik."
+    ],
+    "kat": [
+      "Kąt między ramionami drutu",
+      "°",
+      0,
+      100,
+      0,
+      "0 na końcu dipola, 60 w narożu trójkąta równobocznego, 90 w narożu kwadratu."
+    ]
+  }
+}

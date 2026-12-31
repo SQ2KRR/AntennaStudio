@@ -3,9 +3,9 @@ from qfh_studio.jezyk import T
 
 from .widzety import Lista, PoleLiczby, QtCore, QtWidgets, Sekcja, etykieta
 
-# Kolejność na ekranie: najpierw to, co decyduje o antenie i złączu, na końcu dodatki. Pierwsze trzy są otwarte.
-KOLEJNOSC = (T("Antena"), T("Wymiary"), T("Złącze i zasilanie"), T("Nośnik i uchwyty"), T("Maszt"), T("Drut i dopasowanie"))
-OTWARTE = KOLEJNOSC[:3]
+# Kolejność na ekranie: najpierw to, co decyduje o antenie i złączu, na końcu dodatki. Pierwsze cztery są otwarte.
+KOLEJNOSC = (T("Antena"), T("Wymiary"), T("Złącze i zasilanie"), T("Wytrzymałość"), T("Nośnik i uchwyty"), T("Maszt"), T("Drut i dopasowanie"))
+OTWARTE = KOLEJNOSC[:4]
 
 
 class Wiersz(QtWidgets.QWidget):

@@ -96,7 +96,7 @@ def drukuj_i_kup(q, program=""):
 
 def zblizenia(r, q, x0, y0, szer, wys):
     """Antena z drutu ma kilkanaście metrów, a część kilka centymetrów, więc zamiast rzutu z boku pokazujemy części z bliska."""
-    miejsca = [(T("Puszka zasilania, bez pokrywy"), "Puszka zasilania", 88.0), (T("Izolator z linką"), "Izolator", 70.0)]
+    miejsca = [(T("Puszka zasilania, bez pokrywy"), "Puszka zasilania", 82.0 + 0.4 * q.puszka.POD - 40.0), (T("Izolator z linką"), "Izolator", 35.0 + 0.55 * (q.izolator.koniec - q.izolator.poczatek))]
     pol = szer / 2 - 6
     czesci = [c for c in q.czesci if not c.nazwa.startswith(("Pokrywa puszki", "Docisk rdzenia"))]
     for n, (podpis, poczatek, promien) in enumerate(miejsca):

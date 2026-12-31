@@ -9,6 +9,7 @@ from math import sqrt
 
 from .podstawy import fala
 from .walce import NAJGRUBSZY, Walec
+from .wytrzymalosc import Moc, moc
 from .zlacza import GNIAZDA, KABLE, LINIE_75
 
 SCIANKA = 3.0
@@ -40,6 +41,8 @@ class Nosnik:
         self.szpilka = self.rodzaj == "szpilka"
         self.sruba = int(p["szpilka_m"])
         self.metalowy = p.get("material_n", METAL) == METAL
+        self.moc = moc(p)
+        self.scianka_uchwytu = self.moc.scianka(SCIANKA)
         if self.szpilka:
             self._rozstaw_szpilki(p, rozstaw_szpilek)
         else:
@@ -65,6 +68,12 @@ class Nosnik:
         return PODKLADKA * NAKRETKI[self.sruba][0]
 
     @property
+    def promien_tulejki(self):
+        """Dystans na pręcie. Dwie tulejki jedna nad drugą nie mogą się zetknąć."""
+        r = self.szer / 2 + self.moc.scianka(2.5)
+        return min(r, (self.wys - self.szer) / 2 - 0.25) if self.w_pionie else r
+
+    @property
     def w_pionie(self):
         """Dwie szpilki tak blisko siebie, że obejmuje je jeden klocek."""
         return self.szpilka and self.wys > self.szer
@@ -76,7 +85,7 @@ class Nosnik:
     @property
     def polowa(self):
         """Pół szerokości razem ze ścianką uchwytu."""
-        return max(abs(y) for y, _ in self.osie) + self.szer / 2 + SCIANKA
+        return max(abs(y) for y, _ in self.osie) + self.szer / 2 + self.scianka_uchwytu
 
     @property
     def gora(self):
@@ -103,6 +112,7 @@ class Skrzynka:
     gniazdo: object         # Gniazdo albo None
     kabel: float            # średnica przewodu, gdy gniazdo jest gdzie indziej
     pokrycie: str = "wkrety"  # stare projekty zachowują dawną pokrywę
+    moc: Moc = Moc()
 
     @property
     def przod(self):
@@ -118,9 +128,13 @@ class Skrzynka:
         return self.gniazdo.klucz_nakretki / sqrt(3) + 0.6 if self.gniazdo and self.gniazdo.na_nakretke else 0.0
 
     @property
+    def pogrubienie(self):
+        return self.moc.scianka(0.0)
+
+    @property
     def pol_z(self):
         nakretka = self.pol_nakretki + 6.4 if self.pol_nakretki else 0.0
-        return max((self.gniazdo.obrys if self.gniazdo else self.kabel + 6) / 2 + 1.5, self.r + 7.0, nakretka)
+        return self.pogrubienie + max((self.gniazdo.obrys if self.gniazdo else self.kabel + 6) / 2 + 1.5, self.r + 7.0, nakretka)
 
 
 # --- Decyzje przed budową ------------------------------------------------
@@ -139,6 +153,7 @@ class Plan:
         self.kabel = KABLE[p["kabel"]]
         self.linia = LINIE_75[p["linia"]] if dopasowanie.zt else None
         self.miejsce = p.get("miejsce", rodzina.MIEJSCA[0])
+        self.moc = moc(p)
         self.uwagi = []
         if self.linia and self.miejsce == "wibrator":
             self.miejsce = "koniec"
@@ -163,7 +178,7 @@ class Plan:
     def skrzynka(self, x, z=0.0):
         ramie = max((abs(q[1]) for os in self.zasilany.osie for q in os), default=20.0)
         chwyt = min(max(3 * self.d, 7.0), 14.0, max(0.3 * ramie, 5.0))
-        return self.SKRZYNKA(x, z, self.d, self.r, self.p["szcz"], chwyt, self.gniazdo_w_skrzynce, self.przewod_w_skrzynce, self.p.get("pokrycie_w", "wkrety"))
+        return self.SKRZYNKA(x, z, self.d, self.r, self.p["szcz"], chwyt, self.gniazdo_w_skrzynce, self.przewod_w_skrzynce, self.p.get("pokrycie_w", "wkrety"), self.moc)
 
     def miejsce_na_wtyk(self, wolne):
         """Gdy za skrzynką nie ma miejsca na wtyk, gniazdo idzie na koniec nośnika."""
@@ -192,9 +207,9 @@ def pod_elementami(q, klasa=Nosnik):
     """Oś nośnika leży tak nisko, żeby zmieściła się skrzynka, a kabel przeszedł obok elementów."""
     n = klasa(q.p)
     # Tulejki i nakrętki na prętach są od nich grubsze i nie mogą trafić w pokrywę skrzynki.
-    zapas = max(3.0, n.promien_podkladki - n.szer / 2 + 0.5) if n.szpilka else 0.0
+    zapas = max(3.0, max(n.promien_podkladki, n.promien_tulejki) - n.szer / 2 + 0.5) if n.szpilka else 0.0
     skrzynka = q.skrzynka(q.zasilany.port[0][0])
-    odstep = max(skrzynka.pol_z, q.d / 2 + SCIANKA + 1) + zapas
+    odstep = max(skrzynka.pol_z, q.d / 2 + n.scianka_uchwytu + 1) + zapas
     return klasa(q.p, z=-(odstep + n.wys / 2))
 
 
@@ -204,7 +219,7 @@ def w_osi_petli(q, klasa=Nosnik):
     if not n.w_pionie:
         return n
     skrzynka = q.skrzynka(q.zasilany.port[0][0], min(p[2] for os in q.zasilany.osie for p in os))
-    w_gore = skrzynka.z + skrzynka.pol_z + 0.5 + n.promien_podkladki - n.osie[-1][1]
+    w_gore = skrzynka.z + skrzynka.pol_z + 0.5 + max(n.promien_podkladki, n.promien_tulejki) - n.osie[-1][1]
     return klasa(q.p, z=w_gore) if w_gore > 0 else n
 
 
@@ -217,7 +232,7 @@ def przy_osemkach(q, klasa=Nosnik):
         boki = [bok / sqrt(2) for _, _, bok in q.rodzina.osemki(q.p, q.w)]
         return klasa(q.p, rozstaw_szpilek=min(boki) + max(boki))
     n = klasa(q.p)
-    return klasa(q.p, z=-(n.polowa + n.wys / 2 + SCIANKA + 1.5 * q.d + 2.0))
+    return klasa(q.p, z=-(n.polowa + n.wys / 2 + n.scianka_uchwytu + 1.5 * q.d + 2.0))
 
 
 UKLADY = {"pod": pod_elementami, "os": w_osi_petli, "osemki": przy_osemkach}

@@ -246,6 +246,21 @@ class Wybor(QtWidgets.QWidget):
         self.grupa.button(i).setChecked(True)
 
 
+class Wzmocnienie(QtWidgets.QWidget):
+    """Trzy przyciski, które ustawiają naraz grubości części. Każdy suwak można potem poprawić osobno."""
+
+    def __init__(self, akcja):
+        super().__init__()
+        uklad = QtWidgets.QGridLayout(self)
+        uklad.setContentsMargins(0, 2, 0, 2)
+        uklad.setSpacing(4)
+        uklad.addWidget(etykieta(T("Ustaw wytrzymałość części"), "opis"), 0, 0, 1, 3)
+        for stopien, opis in enumerate((T("Zwykła"), T("Wzmocniona"), T("Pancerna"))):
+            g = guzik(opis, lambda s=stopien: akcja(s))
+            g.setToolTip(T("Ustawia grubości ścianek, płyt i śrub w tym edytorze. Potem możesz poprawić każdy suwak osobno."))
+            uklad.addWidget(g, 1, stopien)
+
+
 def etykieta(tekst, rola):
     e = QtWidgets.QLabel(tekst)
     e.setProperty("rola", rola)

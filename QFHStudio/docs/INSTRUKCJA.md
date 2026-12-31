@@ -1,4 +1,14 @@
-# Generator Anten 8.2
+# Generator Anten 9.0
+
+## Nowości 9.0
+
+- **Nowe izolatory do anten z drutu.** Drut leży na szerokim łuku, a nie na krawędzi otworu. Domyślne „jajko” działa jak ceramiczne: drut i linka przechodzą przez siebie, więc plastik jest ściskany, a po pęknięciu antena zostaje na linkach. Do wyboru są też izolator żebrowany i płytka.
+- **Wytrzymałość w każdej antenie.** Nowa sekcja formularza ma trzy stopnie (zwykła, wzmocniona, pancerna) i trzy style: masywny, żebrowany i skręcany śrubami na wylot. Obejmuje uchwyty, skrzynki, obejmy, głowice, piasty, izolatory i puszkę. W stylu skręcanym maszt trzymają stalowe cybanty zamiast nakładki.
+- **Mocniejsza puszka na linkach.** Drut ciągnie teraz ucho za ucho przez pełną belkę. W 8.0 całą siłę brała ścianka 4 mm.
+- **Program podaje siły:** ile ciągnie drut przy silnym wietrze, ile trzymają części i ile kilogramów powiesić na próbę. Gdy zapas jest za mały, ostrzega.
+- Osobne edytory (QFH, helisa, Wi‑Fi, uchwyty, stacja BS) mają przyciski „Zwykła, Wzmocniona, Pancerna”, które ustawiają grubości jednym kliknięciem.
+- Nowy moduł w „Części i moduły”: mocny izolator jako osobna część.
+- **Poprawiony błąd:** w pierwszym narożu każdej pętli (Quad, Delta Loop, pętla) rowek nie był rozwiercony, więc zagięty drut do niego nie wchodził. Dotyczy też wcześniejszych wersji. Jeśli masz już wydrukowany taki uchwyt, rozwierć to naroże wiertłem o średnicy rowka.
 
 ## Nowości 8.0
 
@@ -48,7 +58,6 @@
 - LPDA: liczba elementów zaokrąglana w górę, bez poprzedniego marginesu 0,05. Moxon: ostrzeżenie o przekroczeniu zakresu średnicy MoxGen.
 - Teoria spirali i QFH Keen opisuje ich własną geometrię zamiast klasycznej QFH; dla helisy Kraus tylko w zakresie stosowalności. Geometria sprawdzonej przez użytkownika klasycznej QFH niezmieniona.
 - Format projektu zachowany, stare wyniki rodzin z poprawionym modelem RF oznaczane jako wymagające ponownego przeliczenia. Wydanie rozwojowe, bez pomiarów fizycznych. Licencja bez zmian.
-
 
 ## Zmiany 5.1 — osprzęt w pobliżu pola anteny
 
@@ -147,9 +156,43 @@ SMA i RP-SMA mają ten sam gwint, ale inny styk. Skręcą się ze sobą i nie za
 | Nośnik drukowany | odcinki mieszczące się na drukarce i łączniki |
 | Pręty gwintowane i drukowane tulejki | dwa pręty M3-M8 jeden nad drugim albo jeden, tulejki o długości równej odstępom, nakrętki na końcach |
 
+### Wytrzymałość części
+
+Sekcja **Wytrzymałość** jest w każdej antenie, zaraz pod złączem.
+
+| Ustawienie | Do wyboru |
+|---|---|
+| Wytrzymałość drukowanych części | **Zwykła**, **Wzmocniona** albo **Pancerna**. Rosną ścianki, podpory, chwyt na maszcie i śruby |
+| Sposób wzmocnienia | **Masywny**: grube, pełne ściany, najprostszy w druku. **Żebrowany**: cieńsze ściany, a do tego żebra i zastrzały. **Skręcany na wylot**: długie śruby ściskają warstwy druku, a maszt trzymają cybanty |
+| Kształt izolatorów (dipol i Delta Loop na linkach) | **Jajko**, **Żebrowany** albo **Płytka** |
+
+![Kształty izolatorów i style wzmocnienia](obrazy/wytrzymalosc.png)
+
+Wydruk najłatwiej pęka między warstwami. Styl skręcany pomaga właśnie na to, a masywny i żebrowany usztywniają samą część. Powyżej 300 MHz śruby ściskające warstwy są z poliamidu, bo stal stałaby zbyt blisko drutu.
+
+Grubsza ściana jest mocniejsza dopiero z odpowiednim wydrukiem: co najmniej 5 obrysów i wypełnienie od 40%, a izolatory i puszka 100%. Materiał to PETG albo ASA. PLA mięknie na słońcu.
+
+Gdy grubsze części nie mieszczą się w małej antenie, program odmawia i mówi, co zmienić. Powyżej 300 MHz dodatkowy plastik może obniżyć rezonans, a symulacja go nie liczy.
+
+#### Izolatory i siły
+
+Naprężenia obliczone dla siły 300 N i drutu Ø 2,26 mm, metodą elementów skończonych (`testy/naprezenia_izolatorow.py`). Materiał jest w obliczeniu pełny i jednorodny:
+
+| Kształt | Zwykły | Wzmocniony | Pancerny | Plastik (wzmocniony) |
+|---|---|---|---|---|
+| Jajko | 6,4 MPa | 4,3 MPa | 3,3 MPa | 46 cm³ |
+| Żebrowany | 6,4 MPa | 4,3 MPa | 3,0 MPa | 87 cm³ |
+| Płytka | 9,1 MPa | 6,5 MPa | 5,6 MPa | 54 cm³ |
+
+Jajko jest tak samo mocne jak żebrowany, a zużywa połowę plastiku. Żebrowany ma za to najdłuższą drogę prądu po powierzchni, więc lepiej znosi deszcz, brud i dużą moc.
+
+Najsłabszym miejscem jest nacisk cienkiego drutu na plastik. Program przyjmuje 10 MPa na stałe i z tego podaje nośność. Drut ciągnie według obliczenia dla wiatru 108 km/h i zwisu 3%: Delta Loop na 49 m ok. 110 N, dipol na 40 m ok. 330 N razem z puszką i kablem. Wynik dla twojej anteny jest w komunikacie po zbudowaniu.
+
+**To są obliczenia. Nikt jeszcze nie zerwał takiego izolatora.** Zanim powiesisz antenę, obciąż każdy izolator i ucho na ziemi ciężarem podanym w kolejności montażu.
+
 ## Montaż z obejmami i pokrywą do wyboru (4.0)
 
-W Yagi-Uda, Yagi krzyżowej, Moxonie, dipolu sztywnym i Biquad Yagi wybierz nośnik **Gładki pręt izolacyjny** lub **Rurka izolacyjna**, a poniżej **Uchwyty na gładkim nośniku → Dzielone na śruby M3**. Program zachowuje osie przewodników i dodaje dolne obejmy oraz śruby nylonowe M3 × 12 z nakrętkami. Obejmy zakładasz promieniowo; nie trzeba zdejmować sąsiednich elementów. Nie ściskaj cienkiej rurki aż do deformacji. Obejma masztu, kołnierz reflektora i osobna płytka złącza zachowują poprzednią konstrukcję.
+W Yagi-Uda, Yagi krzyżowej, Moxonie, dipolu sztywnym i Biquad Yagi wybierz nośnik **Gładki pręt izolacyjny** lub **Rurka izolacyjna**, a poniżej **Uchwyty na gładkim nośniku → Dzielone na śruby M3**. Program zachowuje osie przewodników i dodaje dolne obejmy oraz śruby nylonowe M3 z nakrętkami. Obejmy zakładasz promieniowo; nie trzeba zdejmować sąsiednich elementów. Nie ściskaj cienkiej rurki aż do deformacji. Obejma masztu, kołnierz reflektora i osobna płytka złącza zachowują poprzednią konstrukcję.
 
 Dla Yagi-Uda, Yagi krzyżowej, Moxona, dipola, QQ i Delty wybierz **Złącze i zasilanie → Pokrywa puszki wibratora**: na wkręty, na wkręty z płaską uszczelką TPU 1 mm albo zatrzaskowa. Pokrywa jest dopasowana do właściwej lokalizacji zasilania; otwory, przejścia ramion i dopasowanie RF nie zmieniają położenia. Zatrzaski są po bokach, mają płytkie kieszenie i wymagają próbki. Uszczelka płaska nie zapewnia szczelności całej puszki — osobno zabezpiecz przepusty.
 

@@ -128,13 +128,14 @@ def montaz(q):
     kroki = [T("Wydrukuj jeden uchwyt na próbę i sprawdź, czy drut oraz nośnik wchodzą z lekkim oporem. W razie potrzeby zmień luz."),
              T("Utnij i zegnij elementy według rysunku „Elementy”. Długość mierz w osi drutu.")]
     if q.rodzina.wisi(q.p, q.w):
-        kroki += [T("Ucha i izolatory drukuj z pełnym wypełnieniem, z PETG albo ASA, płasko na stole. Siła działa wtedy wzdłuż warstw, a nie w poprzek."),
+        kroki += [T("Izolatory i puszkę drukuj z PETG albo ASA, z wypełnieniem 100%. Jajko stawiaj na płaskim końcu, płytkę i izolator żebrowany kładź płasko. PLA mięknie na słońcu, więc się nie nadaje."),
+                  T("Zanim zawiesisz antenę, powieś na każdym izolatorze i uchu puszki ok. {0:.0f} kg na dobę, tuż nad ziemią. To dwa razy więcej, niż pociągnie drut przy silnym wietrze.").format(2 * q.sila / 9.81),
                   T("Zmontuj puszkę: gniazdo od dołu, rdzeń na słupek, śruby M5 w boczne ściany."),
-                  T("Przełóż drut przez izolatory, zanim zawiesisz antenę. Linki naciągaj stopniowo, z małym zwisem.")]
+                  T("Przewlecz drut przez kanały w uchach i izolatorach, a wolny koniec owiń co najmniej pięć razy wokół drutu. Linka idzie przez drugi kanał. Naciągaj stopniowo i zostaw zwis.")]
     elif klucz == "jpole":
         kroki += [T("Skręć albo zlutuj rurki z mostkiem w literę J. Ustaw równy odstęp osi: {0} mm.").format(_mm(q.rodzina.odstep(q.p))),
                   T("Od góry nasuń na obie rurki skrzynkę zasilania, a potem dystans."),
-                  T("Włóż dół litery J i koniec masztu w tylną połówkę podstawy, przyłóż przednią i skręć cztery śruby M4.")]
+                  T("Włóż dół litery J i koniec masztu w tylną połówkę podstawy, przyłóż przednią i skręć śrubami, po trochu każdą.")]
     elif klucz == "qfh_ramiona":
         kroki += [T("Nasuń na rurę kostkę złącza, dwie dolne piasty, dwie środkowe i głowicę. Wysokości odmierz z rysunku złożeniowego."),
                   T("Wklej ramiona w piasty, a na ich końce nałóż końcówki. Środkowe ramiona są obrócone o 90° względem górnych i dolnych."),
@@ -164,8 +165,12 @@ def montaz(q):
                   T("Skręć całość nakrętkami, celując wzrokiem wzdłuż elementów: mają leżeć w jednej płaszczyźnie.")]
     elif n and not dzielone:
         kroki += [T("Zaznacz na nośniku położenia elementów z rysunku złożeniowego. Wsuń uchwyty w kolejności i dociśnij wkrętami 2 × 10 od spodu.")]
+    if q.moc.stopien:
+        kroki.insert(0, T("Mocniejsze części drukuj z co najmniej 5 obrysami i wypełnieniem od 40%. Bez tego grubsza ściana jest w środku prawie pusta."))
+    if q.moc.sruby:
+        kroki += [T("Śruby na wylot dokręcaj z podkładkami, po trochu i na krzyż. Plastik siada, więc dociągnij je po dobie.")]
     if dzielone:
-        kroki += [T("Zaznacz położenia elementów. Załóż korpusy i dolne obejmy promieniowo, skręć parami śrub nylonowych M3 × 12 z nakrętkami. Nie zgniataj rurki. Obejma masztu, kołnierz i osobna płytka złącza zachowują dotychczasowe mocowania.")]
+        kroki += [T("Zaznacz położenia elementów. Załóż korpusy i dolne obejmy promieniowo, skręć parami śrub nylonowych M3 z nakrętkami. Nie zgniataj rurki. Obejma masztu, kołnierz i osobna płytka złącza zachowują dotychczasowe mocowania.")]
     if n in ("pret_izol", "rurka_izol"):
         kroki += [T("Nie używaj włókna węglowego ani metalowych tulei w pobliżu elementów. Dociśnij uchwyty lekko; cienką rurkę łatwo zgnieść. Sprawdź obrót każdego uchwytu i wykonaj pomiar RF po montażu.")]
     if q.p.get("pokrycie_w") == "tpu":

@@ -12,7 +12,7 @@ import Part
 
 from ..montaz.bryly import zloz
 from . import nosnik
-from .nosnik import NAKRETKI, SCIANKA, TYL_SKRZYNKI
+from .nosnik import NAKRETKI, TYL_SKRZYNKI
 
 V = App.Vector
 X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
@@ -20,6 +20,8 @@ X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
 # Wkręt 2 × 10 w otworze 1,8 mm trzyma w wydruku najlepiej; M3 × 10 sam nacina otwór 2,6 mm.
 PILOT_2, PRZELOT_2, PILOT_3, PRZELOT_3 = 1.8, 2.3, 2.6, 3.4
 POKRYWA = 2.5
+DLUGOSCI_SRUB = (10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160)
+NAJDLUZSZA_SRUBA = 80        # mm; dłuższą zastępuje kawałek pręta gwintowanego
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,54 @@ def szesciokat(na_plasko, x1, x2, y=0.0, z=0.0):
     return Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(X * (x2 - x1))
 
 
+def klin(x, gora, dol, pol_gora, pol_dol):
+    """Trapez wyciągnięty wzdłuż X: szeroki u góry, węższy u dołu. Podpiera szeroką część bez podpór w druku."""
+    rogi = [V(x[0], y, z) for y, z in ((-pol_gora, gora), (pol_gora, gora), (pol_dol, dol), (-pol_dol, dol))]
+    return Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(X * (x[1] - x[0]))
+
+
+def slup(punkty, z1, z2):
+    """Wielokąt z punktów (x, y) wyciągnięty w górę."""
+    rogi = [V(x, y, z1) for x, y in punkty]
+    return Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(Z * (z2 - z1))
+
+
+def grzbiet(pol, wys, z1, z2, kat, punkt):
+    """Trapezowe wzmocnienie na płaskiej ścianie. `kat` to kierunek, w którym wystaje, a `punkt` to jego środek na ścianie."""
+    wys = min(wys, 0.7 * pol)
+    bryla = slup([(-0.5, -pol), (0, -pol), (wys, -pol + wys), (wys, pol - wys), (0, pol), (-0.5, pol)], z1, z2)
+    bryla.rotate(V(), Z, kat)
+    bryla.translate(V(*punkt, 0))
+    return bryla
+
+
+def pletwy(r1, r2, grubosc, z1, z2, katy, skos=0.0):
+    """Pionowe żebra wokół osi Z. `skos` ścina ich zewnętrzny róg przy z2, żeby nie wisiał w druku."""
+    lista = []
+    for kat in katy:
+        rogi = [V(x, -grubosc / 2, z) for x, z in ((r1, z1), (r2, z1), (r2, z2 - (skos if z2 > z1 else -skos)), (r1, z2))]
+        zebro = Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(Y * grubosc)
+        zebro.rotate(V(), Z, kat)
+        lista.append(zebro)
+    return lista
+
+
+def sruba_przelotowa(m, od, do):
+    """(nazwa, bryła) śruby z łbem przy `od` i nakrętką przy `do`; bardzo długą robi się z pręta gwintowanego."""
+    na_plasko, wysokosc = NAKRETKI[m]
+    od, do = V(*od), V(*do)
+    chwyt = (do - od).Length
+    u = (do - od) * (1 / chwyt)
+    nakretka = Part.makeCylinder(0.55 * na_plasko, wysokosc, do, u)
+    if chwyt > NAJDLUZSZA_SRUBA:
+        zapas = wysokosc + 2
+        trzpien = Part.makeCylinder(m / 2, chwyt + 2 * zapas, od - u * zapas, u)
+        return f"Szpilka M{m} × {chwyt + 2 * zapas:.0f} z nakrętkami", trzpien.fuse([nakretka, Part.makeCylinder(0.55 * na_plasko, wysokosc, od - u * wysokosc, u)])
+    dlugosc = next(x for x in DLUGOSCI_SRUB if x >= chwyt + wysokosc + 0.5)
+    trzpien = Part.makeCylinder(m / 2, dlugosc, od, u)
+    return f"Śruba M{m} × {dlugosc} z nakrętką", trzpien.fuse([nakretka, Part.makeCylinder(0.9 * m, 0.7 * m, od - u * (0.7 * m), u)])
+
+
 def drut(osie, d):
     """Podgląd zagiętego przewodu; kule wypełniają narożniki."""
     bryly = []
@@ -93,7 +143,9 @@ def rowek(osie, r, x_przod):
             rogi = [a + X * x + bok * h for x, h in profil]
             narzedzia.append(Part.Face(Part.makePolygon(rogi + rogi[:1])).extrude(b - a))
         # Wiercenie w narożu jest odrobinę szersze od rowka, bo styczne ścianki psują sklejanie brył.
-        narzedzia += [Part.makeCylinder(1.1 * r, przod - q.x + 1.02 * r, V(q.x - 1.02 * r, q.y, q.z), X) for q in punkty[1:-1]]
+        # Zamknięta pętla zgina się także tam, gdzie się zaczyna.
+        zgiecia = punkty[1:] if (punkty[0] - punkty[-1]).Length < 1e-6 else punkty[1:-1]
+        narzedzia += [Part.makeCylinder(1.1 * r, przod - q.x + 1.02 * r, V(q.x - 1.02 * r, q.y, q.z), X) for q in zgiecia]
     return narzedzia
 
 
@@ -111,8 +163,8 @@ class Nosnik(nosnik.Nosnik):
     def tuleja(self, x1, x2):
         """Obejmujący materiał uchwytu."""
         if self.w_pionie:
-            return [srodkowy((x1, x2), 0, self.z, 2 * self.polowa, self.wys + 2 * SCIANKA)]
-        return self.ksztalty(x1, x2, SCIANKA)
+            return [srodkowy((x1, x2), 0, self.z, 2 * self.polowa, self.wys + 2 * self.scianka_uchwytu)]
+        return self.ksztalty(x1, x2, self.scianka_uchwytu)
 
     def otwor(self, x1, x2):
         return self.ksztalty(x1 - 1, x2 + 1, self.luz / 2)
@@ -201,11 +253,22 @@ class Skrzynka(nosnik.Skrzynka):
 
     @property
     def pol_y(self):
-        return max(self.pol_wneki + self.chwyt, (self.gniazdo.obrys / 2 + 1.5) if self.gniazdo else 0)
+        # Śruby na wylot wychodzą z tyłu, więc muszą ominąć kołnierz gniazda.
+        obok_gniazda = 7.5 if self.na_wylot else 1.5
+        return max(self.pol_wneki + self.chwyt + self.pogrubienie, (self.gniazdo.obrys / 2 + obok_gniazda) if self.gniazdo else 0)
+
+    @property
+    def na_wylot(self):
+        return self.moc.sruby and self.pokrycie != "zatrzask"
+
+    @property
+    def grubosc_pokrywy(self):
+        return POKRYWA if self.pokrycie == "zatrzask" else min(self.moc.grubosc(POKRYWA), POKRYWA + 1.0)
 
     def katy(self):
         """(y, z) wkrętów pokrywy, poza rowkiem na drut."""
-        return [(a * (self.pol_y - 3.2), self.z + b * (self.pol_z - 3.2)) for a in (1, -1) for b in (1, -1)]
+        brzeg = 3.8 if self.na_wylot else 3.2
+        return [(a * (self.pol_y - brzeg), self.z + b * (self.pol_z - brzeg)) for a in (1, -1) for b in (1, -1)]
 
     def dodaj(self):
         return [blok((self.tyl, self.przod), (-self.pol_y, self.pol_y), (self.z - self.pol_z, self.z + self.pol_z))]
@@ -218,11 +281,16 @@ class Skrzynka(nosnik.Skrzynka):
             yield (znak, y, z)
 
     def odejmij(self):
-        scianka_boczna = min(self.pol_z - 2.0, max(self.r + 3.0, self.pol_z - 6.4, self.pol_nakretki))
+        bez = self.pol_z - self.pogrubienie
+        scianka_boczna = min(bez - 2.0, max(self.r + 3.0, bez - 6.4, self.pol_nakretki))
         wneka = blok((self.tyl + TYL_SKRZYNKI, self.przod + 1), (-self.pol_wneki, self.pol_wneki), (self.z - scianka_boczna, self.z + scianka_boczna))
         rowki = rowek((((self.x, -self.pol_y - 1, self.z), (self.x, self.pol_y + 1, self.z)),), self.r, self.przod + 1)
         if self.pokrycie == "zatrzask":
             wkrety = [blok((self.przod - 7.3, self.przod - 4.7), (y - znak*0.9, y + znak*0.2), (z-2.7,z+2.7)) for znak,y,z in self._zatrzaski()]
+        elif self.na_wylot:
+            wkrety = [wzdluz_x(PRZELOT_3 / 2, self.tyl - 1, self.przod + 1, y, z) for y, z in self.katy()]
+            # Do nakrętki z tyłu musi wejść klucz, nawet gdy obok wyrasta uchwyt.
+            wkrety += [wzdluz_x(3.8, self.tyl - 40, self.tyl, y, z) for y, z in self.katy()]
         else:
             wkrety = [wzdluz_x(PILOT_2 / 2, self.przod - 8.5, self.przod + 1, y, z) for y, z in self.katy()]
         if self.gniazdo:
@@ -240,11 +308,15 @@ class Skrzynka(nosnik.Skrzynka):
         # Płaska uszczelka na obwodzie; przejścia śrub pozostają wolne.
         brzeg = blok((a,c), (-self.pol_y,self.pol_y),(self.z-self.pol_z,self.z+self.pol_z))
         otwor = blok((a-1,c+1),(-self.pol_y+2.2,self.pol_y-2.2),(self.z-self.pol_z+2.2,self.z+self.pol_z-2.2))
-        return brzeg.cut([otwor, *[wzdluz_x(PRZELOT_2/2, a-1,c+1,y,z) for y,z in self.katy()]]).removeSplitter()
+        return brzeg.cut([otwor, *[wzdluz_x(self._przelot, a-1,c+1,y,z) for y,z in self.katy()]]).removeSplitter()
+
+    @property
+    def _przelot(self):
+        return (PRZELOT_3 if self.na_wylot else PRZELOT_2) / 2
 
     def pokrywa(self):
         a = self.przod + self.odstep_pokrywy
-        plytka = blok((a, a + POKRYWA), (-self.pol_y, self.pol_y), (self.z - self.pol_z, self.z + self.pol_z))
+        plytka = blok((a, a + self.grubosc_pokrywy), (-self.pol_y, self.pol_y), (self.z - self.pol_z, self.z + self.pol_z))
         if self.pokrycie == "zatrzask":
             jezyki = []
             for znak,y,z in self._zatrzaski():
@@ -253,12 +325,16 @@ class Skrzynka(nosnik.Skrzynka):
                 zaczep = blok((a-7,a-5), (y-znak*0.65,y+znak*0.45),(z-2,z+2))
                 jezyki += [jezyk,most,zaczep]
             return zloz([plytka,*jezyki],[])
-        return zloz([plytka], [wzdluz_x(PRZELOT_2 / 2, a - 1, a + 9, y, z) for y, z in self.katy()])
+        return zloz([plytka], [wzdluz_x(self._przelot, a - 1, a + 9, y, z) for y, z in self.katy()])
 
     def wkrety(self):
+        """[(nazwa, bryła)]"""
         if self.pokrycie == "zatrzask":
             return []
-        return [wkret(self.przod + self.odstep_pokrywy + POKRYWA, y, z) for y, z in self.katy()]
+        x = self.przod + self.odstep_pokrywy + self.grubosc_pokrywy
+        if self.na_wylot:
+            return [sruba_przelotowa(3, (x, y, z), (self.tyl, y, z)) for y, z in self.katy()]
+        return [("Wkręt 2 × 10", wkret(x, y, z)) for y, z in self.katy()]
 
 
 def wkret(x, y, z, dlugosc=10.0, kierunek=-1):
@@ -268,6 +344,13 @@ def wkret(x, y, z, dlugosc=10.0, kierunek=-1):
 
 
 # --- Uchwyty wspólne -----------------------------------------------------
+
+def poprawna(ksztalt):
+    """Sprawdzana w środku układu: osiem metrów dalej samo zaokrąglanie liczb zgłasza błędy, których w bryle nie ma."""
+    k = ksztalt.copy()
+    k.translate(-k.BoundBox.Center)
+    return k.isValid()
+
 
 def scal(dodaj, odejmij):
     """Jak `zloz`, ale z komunikatem, który mówi, co zmienić."""
@@ -279,9 +362,11 @@ def scal(dodaj, odejmij):
 
 def wspornik_gniazda(n, g, x, z):
     """Płytka na końcu nośnika. Gniazdo patrzy do tyłu, a kabel biegnie wzdłuż nośnika."""
-    pol = g.obrys / 2 + 2.0
+    pol = g.obrys / 2 + n.moc.scianka(2.0)
     dodaj = [*n.tuleja(x, x + 12), blok((x, x + TYL_SKRZYNKI), (-pol, pol), (z - pol, z + pol)),
              blok((x, x + TYL_SKRZYNKI), (-min(pol, n.polowa), min(pol, n.polowa)), sorted((z, n.z)))]
+    if n.moc.zebra:
+        dodaj.append(klin((x, x + 12), n.gora + 1, n.z, min(pol, n.polowa + n.moc.zebro[0]), n.polowa))
     nowe, dziury = n.blokada(x + 7)
     return scal(dodaj + nowe, [*n.otwor(x, x + 12), *otwory_gniazda(g, x, 0, z, TYL_SKRZYNKI), *dziury])
 
@@ -294,7 +379,7 @@ def tulejki(n, x1, x2, limit=200.0):
 
 
 def _para_tulejek(n, x1, x2):
-    return [wzdluz_x(n.szer / 2 + 2.5, x1, x2, y, z).cut(wzdluz_x((n.szer + n.luz + 0.1) / 2, x1 - 1, x2 + 1, y, z)) for y, z in n.osie]
+    return [wzdluz_x(n.promien_tulejki, x1, x2, y, z).cut(wzdluz_x((n.szer + n.luz + 0.1) / 2, x1 - 1, x2 + 1, y, z)) for y, z in n.osie]
 
 
 def nakretki(n, x, strona):
@@ -311,11 +396,24 @@ def nakretki(n, x, strona):
 
 @dataclass(frozen=True)
 class Obejma:
-    """Zacisk na pionowy maszt obok nośnika: korpus, nakładka i cztery śruby."""
+    """Zacisk na pionowy maszt obok nośnika: korpus, a na maszcie nakładka na cztery śruby albo dwa stalowe cybanty."""
     n: Nosnik
     x: float
     fi: float
-    sruba: int = 5
+    stalowe: bool = True
+
+    @property
+    def moc(self):
+        return self.n.moc
+
+    @property
+    def cybanty(self):
+        """Z poliamidu się ich nie robi, więc wtedy zostaje nakładka."""
+        return self.moc.sruby and self.stalowe
+
+    @property
+    def sruba(self):
+        return min(self.moc.sruba(5 if self.fi > 14 else 4), 6)
 
     @property
     def r(self):
@@ -327,14 +425,24 @@ class Obejma:
 
     @property
     def pol_x(self):
-        return self.r + self.sruba + 7
+        return self.r + self.sruba + 7 + self.moc.scianka(0.0)
 
     @property
     def pol_z(self):
-        return self.n.wys / 2 + self.sruba + 9
+        """Dłuższy chwyt na maszcie, bo to on przeciwstawia się przechylaniu anteny."""
+        return self.moc.dlugosc(self.n.wys / 2 + self.sruba + 9)
+
+    @property
+    def _obok_masztu(self):
+        return self.sruba / 2 + (2.0 if self.cybanty else 2.5)
+
+    @property
+    def grzbiet(self):
+        """y zewnętrznej strony nakładki przy śrubach."""
+        return self.y + self.r + self.moc.grubosc(6.0)
 
     def miejsca(self):
-        return [(self.x + a * (self.r + self.sruba / 2 + 2.5), self.n.z + b * (self.pol_z - self.sruba / 2 - 3)) for a in (1, -1) for b in (1, -1)]
+        return [(self.x + a * (self.r + self._obok_masztu), self.n.z + b * (self.pol_z - self.sruba / 2 - 3)) for a in (1, -1) for b in (1, -1)]
 
     def _wspolne(self):
         maszt = walec(self.r + 0.2, (self.x, self.y, self.n.z - 100), (self.x, self.y, self.n.z + 100))
@@ -348,22 +456,31 @@ class Obejma:
                               *[walec(3.2, (self.x, 0, self.n.dol - 6.5), (self.x, 0, self.n.dol - 60)) for _ in dziury]])
 
     def nakladka(self):
-        bryla = blok((self.x - self.pol_x, self.x + self.pol_x), (self.y + 0.75, self.y + self.r + 6), (self.n.z - self.pol_z, self.n.z + self.pol_z))
-        return scal([bryla], self._wspolne())
-
-    @property
-    def dlugosc_sruby(self):
-        calosc = self.y + self.r + 6 + self.n.polowa + 1 + 1.3 * self.sruba + 2
-        return next((x for x in (25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160) if x >= calosc), round(calosc))
+        z1, z2 = self.n.z - self.pol_z, self.n.z + self.pol_z
+        dodaj = [blok((self.x - self.pol_x, self.x + self.pol_x), (self.y + 0.75, self.grzbiet), (z1, z2))]
+        if self.moc.zebra:
+            # Łuk grubszy w środku: nakładka zgina się między śrubami, więc tam potrzebuje plastiku.
+            pol = self.r + self._obok_masztu - self.sruba - 1.0
+            dodaj.append(grzbiet(pol, self.moc.zebro[0], z1, z2, 90, (self.x, self.grzbiet)))
+        return scal(dodaj, self._wspolne())
 
     def sruby(self):
-        na_plasko, wysokosc = NAKRETKI[self.sruba]
-        y1, y2 = -self.n.polowa - 1, self.y + self.r + 6
-        lista = []
-        for x, z in self.miejsca():
-            lista.append(walec(self.sruba / 2, (x, y2 - self.dlugosc_sruby, z), (x, y2, z)).fuse(
-                [walec(na_plasko * 0.52, (x, y2, z), (x, y2 + 0.65 * self.sruba, z)), walec(na_plasko * 0.55, (x, y1 - wysokosc, z), (x, y1, z))]))
-        return lista
+        """[(nazwa, bryła)]"""
+        spod = -self.n.polowa - 1
+        if self.cybanty:
+            return [self._cybant(z, spod) for z in sorted({z for _, z in self.miejsca()})]
+        return [sruba_przelotowa(self.sruba, (x, self.grzbiet, z), (x, spod, z)) for x, z in self.miejsca()]
+
+    def _cybant(self, z, spod):
+        m, rozstaw = self.sruba, self.r + self._obok_masztu
+        na_plasko, wysokosc = NAKRETKI[m]
+        # Szczyt łuku dotyka masztu, a ramiona biegną obok niego.
+        y = self.y + self.r + m / 2 - rozstaw
+        czesci = [Part.makeTorus(rozstaw, m / 2, V(self.x, y, z), Z, 0, 360, 180)]
+        for zn in (1, -1):
+            x = self.x + zn * rozstaw
+            czesci += [walec(m / 2, (x, spod - wysokosc - 4, z), (x, y, z)), walec(na_plasko * 0.55, (x, spod - wysokosc, z), (x, spod, z))]
+        return f"Cybant M{m} na rurę Ø {self.fi:g}", czesci[0].fuse(czesci[1:])
 
     def maszt(self, dlugosc=160.0):
         return walec(self.r, (self.x, self.y, self.n.z - dlugosc / 2), (self.x, self.y, self.n.z + dlugosc / 2))

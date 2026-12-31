@@ -1,4 +1,16 @@
-# Generator Anten 8.1
+# Generator Anten 9.0
+
+## Nowości 9.0
+
+- **Nowe izolatory do anten z drutu.** Drut leży na szerokim łuku, a nie na krawędzi otworu. Domyślne „jajko” działa jak ceramiczne: drut i linka przechodzą przez siebie, więc plastik jest ściskany, a po pęknięciu antena zostaje na linkach. Do wyboru są też izolator żebrowany i płytka.
+- **Wytrzymałość w każdej antenie.** Nowa sekcja formularza ma trzy stopnie (zwykła, wzmocniona, pancerna) i trzy style: masywny, żebrowany i skręcany śrubami na wylot. Obejmuje uchwyty, skrzynki, obejmy, głowice, piasty, izolatory i puszkę. W stylu skręcanym maszt trzymają stalowe cybanty zamiast nakładki.
+- **Mocniejsza puszka na linkach.** Drut ciągnie teraz ucho za ucho przez pełną belkę. W 8.0 całą siłę brała ścianka 4 mm.
+- **Program podaje siły:** ile ciągnie drut przy silnym wietrze, ile trzymają części i ile kilogramów powiesić na próbę. Gdy zapas jest za mały, ostrzega.
+- Osobne edytory (QFH, helisa, Wi‑Fi, uchwyty, stacja BS) mają przyciski „Zwykła, Wzmocniona, Pancerna”, które ustawiają grubości jednym kliknięciem.
+- Nowy moduł w „Części i moduły”: mocny izolator jako osobna część.
+- **Poprawiony błąd:** w pierwszym narożu każdej pętli (Quad, Delta Loop, pętla) rowek nie był rozwiercony, więc zagięty drut do niego nie wchodził. Dotyczy też wcześniejszych wersji. Jeśli masz już wydrukowany taki uchwyt, rozwierć to naroże wiertłem o średnicy rowka.
+
+![Kształty izolatorów i style wzmocnienia](docs/obrazy/wytrzymalosc.png)
 
 ## Nowości 8.0
 
@@ -81,6 +93,7 @@ metal, uchwyty do druku 3D, nośnik, obejmę na maszt, złącze i rysunki. Dawni
 - **Teoria i wzory…** • skąd jest każdy wymiar: wzór, podstawione liczby, źródło i wartość po symulacji.
 - **Złącze** • rodzaj, miejsce montażu, podgląd i przycisk, który pokazuje je w modelu.
 - **Nośnik i maszt** • gotowy profil o własnej szerokości i wysokości, gotowa rurka, nośnik drukowany albo pręty gwintowane z drukowanymi tulejkami. Metalowy nośnik jest policzony razem z anteną.
+- **Wytrzymałość** • trzy stopnie grubości i trzy style wzmocnienia drukowanych części, a dla anten na linkach także kształt izolatora.
 - **Cztery rysunki** • złożenie z wykazem części, zasilanie wibratora, elementy do ucięcia, złącze z otworami.
 - **Pliki** • STL, 3MF, STEP, a w komplecie dokumentacji PDF, SVG, wykaz CSV i szablon blachy 1:1.
 

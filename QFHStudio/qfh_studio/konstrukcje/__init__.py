@@ -3,7 +3,7 @@ from qfh_studio.jezyk import T
 
 from dataclasses import replace
 
-from . import nosnik, petlowe, pionowe, pola, pretowe
+from . import nosnik, petlowe, pionowe, pola, pretowe, wytrzymalosc
 from .podstawy import Pole, fala
 from .zlacza import GNIAZDA, LINIE_75, domyslna_linia
 
@@ -13,6 +13,7 @@ RODZINY = {r.KLUCZ: r for r in (pretowe.Yagi(), petlowe.Quad(), pretowe.Moxon(),
 NA_RURZE = ("gp", "piec_osmych")     # głowica z gniazdem i przeciwwagami w jego kołnierzu
 PROSTE = ("dipol", "petlowy", "petla", "gp", "piec_osmych", "jpole", "qfh_ramiona", "delta", "qq")
 ODBIOR = 0.3            # względna szerokość pasma, do której sam odbiór znosi antenę strojoną pośrodku
+NA_LINKACH = {"dipol": 65.0, "delta": 52.0}      # MHz; poniżej antena jest już tak duża, że wisi na izolatorach
 SZCZELINA_GP = 1.5      # mm nad kołnierzem, na tyle wystaje izolator gniazda
 
 
@@ -67,7 +68,11 @@ def pola_konstrukcji(rodzina, f):
     if rodzina.KLUCZ == "qfh_ramiona":
         maszt = tuple(replace(x, gdy=(), etykieta=T("Średnica rury nośnej"), podpowiedz=T("Rura PVC z hydrauliki, w osi anteny. Metalowa popsuje antenę."))
                       for x in maszt if x.klucz == "maszt_fi")
-    return tuple(lista + list(maszt))
+    return tuple(lista + list(maszt)) + wytrzymalosc.pola(_na_linkach(rodzina, f))
+
+
+def _na_linkach(rodzina, f):
+    return f < NA_LINKACH.get(rodzina.KLUCZ, 0.0)
 
 
 def pola_nowego_projektu(rodzina, f):
@@ -76,6 +81,9 @@ def pola_nowego_projektu(rodzina, f):
     nowe = {}
     if rodzina.KLUCZ in ("yagi", "krzyzowa", "biquad_yagi"):
         nowe.update(nosnik="rurka_izol", obejmy_n="dzielone" if f > 300 else "wsuwane")
+    if _na_linkach(rodzina, f):
+        # Cała siła wisi tu na plastiku, więc zapas ma być od razu.
+        nowe["moc"] = "mocna"
     if f > 800:
         nowe.update(material_masztu="gfrp", material_srub_masztu="pa")
         # Ground Plane ma rurę mieszczącą wtyk; nie zmniejszamy jej w ciemno.
@@ -150,6 +158,8 @@ def zloz(rodzina, p, w, d):
     q.uwagi.extend(uwagi_rf(q))
     from .wzorce import uwagi_projektu
     q.uwagi.extend(uwagi_projektu(rodzina.KLUCZ,p))
+    if q.moc.stopien and p["f"] > 300:
+        q.uwagi.append(T("UWAGA RF: grubszy plastik tuż przy elementach może obniżyć rezonans, a model go nie liczy. Zmierz antenę i popraw „Skala wykonania”."))
     return q
 
 

@@ -226,6 +226,55 @@ def proba_radia(s):
     napisz("RADIO OK")
 
 
+def proba_wytrzymalosci(s):
+    """Stopień, styl i kształt izolatora zmieniają części, a przyciski w pozostałych edytorach ustawiają suwaki."""
+    from qfh_studio import panel, panel_rury, panel_uchwytow, panel_wifi, studio
+    from qfh_studio import projekt_modulu as pm
+
+    def objetosc(poczatek):
+        return next(o.Shape.Volume for o in pm.drukowane(s.projekt) if o.Nazwa.startswith(poczatek))
+
+    wybierz(s, "Radiofonia AM", "k:delta")
+    pola = s.formularz.wiersze
+    assert pola["moc"].wartosc() == "mocna" and not pola["izolator"].isHidden() and not pola["styl"].isHidden()
+    zbuduj(s)
+    puszka, jajko = objetosc("Puszka"), objetosc("Izolator")
+    # Jajka z naroży stoją w antenie ukosem, a w pliku do druku mają stać na płaskim końcu.
+    for o in pm.drukowane(s.projekt):
+        if o.Nazwa.startswith("Izolator"):
+            na_stole = pm.do_druku(o.Shape)
+            stopa = sum(f.Area for f in na_stole.Faces if f.BoundBox.ZMax < 0.02)
+            assert stopa > 200 and abs(na_stole.BoundBox.ZMin) < 0.05, (o.Nazwa, stopa, na_stole.BoundBox.ZMin)
+    for klucz, wartosc in (("moc", "pancerna"), ("styl", "zebra"), ("izolator", "zebrowany")):
+        pola[klucz].kontrolka.ustaw(wartosc)
+    zbuduj(s)
+    assert objetosc("Puszka") > puszka and objetosc("Izolator") > jajko, s.stan.text()
+    assert " N" in s.stan.text() or any("Siły" in u for u in s.projekt.Uwagi), s.stan.text()
+    zdjecie = os.environ.get("ZDJECIA")
+    if zdjecie:
+        s.karty.setCurrentIndex(0)
+        s.czesc.setCurrentIndex(1)
+        s.pokaz_czesc()
+        zdarzenia(80)
+        Gui.getMainWindow().grab().save(f"{zdjecie}/wytrzymalosc.png")
+    pola["moc"].kontrolka.ustaw("zwykla")
+    assert pola["styl"].isHidden()
+    s._nowy()
+    for modul, suwak, grubosci in ((panel, lambda p: p.scianka, (2.0, 3.0)), (panel_wifi, lambda p: p.mechanika.pola_mocowania["grubosc"], (5.0, 10.0)),
+                                   (panel_uchwytow, lambda p: p.pola["scianka"], (3.0, 6.0)), (panel_rury, lambda p: p.pola["scianka"], (3.2, 6.0))):
+        p = modul.pokaz()
+        from qfh_studio.widzety import Wzmocnienie
+        przyciski = p.findChildren(Wzmocnienie)[0].findChildren(QtWidgets.QPushButton)
+        for guzik, ile in ((przyciski[2], grubosci[1]), (przyciski[0], grubosci[0])):
+            guzik.click()
+            assert abs(suwak(p).wartosc() - ile) < 1e-6, (modul.__name__, suwak(p).wartosc())
+        if zdjecie:
+            zdarzenia(40)
+            Gui.getMainWindow().grab().save(f"{zdjecie}/{modul.__name__.split('.')[-1]}.png")
+    studio.pokaz()
+    napisz("WYTRZYMALOSC OK")
+
+
 def proba_dokowania(s):
     from qfh_studio.panel_bazowy import schowaj_panele
     okno = Gui.getMainWindow()
@@ -249,8 +298,12 @@ def calosc():
         # Okienka powitalne zatrzymałyby próbę bez człowieka przed ekranem.
         App.ParamGet(panel_bazowy.PREFERENCJE).SetBool("Podpowiedzi", False)
         s = studio.pokaz()
-        for proba in (proba_katalogu, proba_radia, proba_podpowiedzi, proba_zlacza, proba_dokumentacji, proba_plikow, proba_dokowania, proba_nosnika):
-            proba(s)
+        proby = (proba_katalogu, proba_radia, proba_wytrzymalosci, proba_podpowiedzi, proba_zlacza, proba_dokumentacji, proba_plikow, proba_dokowania, proba_nosnika)
+        # PROBY=wytrzymalosci,zlacza zawęża próbę do wymienionych.
+        wybrane = [f"proba_{x}" for x in os.environ.get("PROBY", "").split(",") if x]
+        for proba in proby:
+            if not wybrane or proba.__name__ in wybrane:
+                proba(s)
         napisz("OKNO OK")
     except Exception:
         napisz(traceback.format_exc())

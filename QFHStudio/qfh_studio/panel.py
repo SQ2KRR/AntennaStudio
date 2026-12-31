@@ -263,6 +263,7 @@ class Panel(PanelBazowy):
         self.uklad.addWidget(self.przelacznik_trybu())
         self.uklad.addWidget(self.rzad_pomocy())
         self.mechanika = PolaMechaniki()
+        self.mechanika.wzmocniono.connect(lambda stopien: self.scianka.ustaw((2.0, 2.5, 3.0)[stopien]))
         self.mechanika.zmieniono.connect(self.pokaz_zalezne)
         for sekcja in (self._sekcja_pasma(), self._sekcja_radiowa(), self._sekcja_szkieletu(), self.mechanika, self._sekcja_narzedzi()):
             self.uklad.addWidget(sekcja)
