@@ -48,7 +48,9 @@ class PolecenieRury(PolecenieQFH):
 
 
 class SrodowiskoQFH(Gui.Workbench):
-    from qfh_studio.program import NAZWA as MenuText
+    from qfh_studio.jezyk import nazwa_z_dopiskiem
+    from qfh_studio.program import NAZWA
+    MenuText = nazwa_z_dopiskiem(NAZWA)
     ToolTip = "Kompletne anteny do druku 3D: od wzoru do rysunku złożeniowego"
 
     def __init__(self):
@@ -61,7 +63,7 @@ class SrodowiskoQFH(Gui.Workbench):
     def Initialize(self):
         from qfh_studio.jezyk import T, dodaj_menu_jezyka
         polecenia = ["QFH_Studio", "QFH_WiFi", "QFH_Uchwyty", "QFH_Stacja", "QFH_Rura"]
-        self.appendToolbar(self.MenuText, polecenia[:1])
+        self.appendToolbar(self.NAZWA, polecenia[:1])
         self.appendToolbar(T("Montaż anten"), polecenia[2:])
         self.appendMenu(self.MenuText, polecenia)
         dodaj_menu_jezyka(self, self.MenuText)

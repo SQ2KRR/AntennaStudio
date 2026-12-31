@@ -1,4 +1,8 @@
-# Raport 8.1 — 31 grudnia 2026
+# Raport 8.2 — 31 grudnia 2026
+
+Wersja 8.2 zmienia tylko nazwę na liście środowisk i w menu; obliczenia i bryły są z 8.0.
+
+## Raport 8.1 — 31 grudnia 2026
 
 Wersja 8.1 zmienia tylko okno i wygląd panelu; obliczenia i bryły są z 8.0. Panel sprawdzono w oknie FreeCAD 26.3 pod Linuksem, w motywie jasnym i ciemnym.
 

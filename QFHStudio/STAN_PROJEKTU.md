@@ -1,4 +1,4 @@
-# Stan projektu, 8.1
+# Stan projektu, 8.2
 
 ## 8.0 — 31.12.2026
 

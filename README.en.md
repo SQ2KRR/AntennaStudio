@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten 8.1
+# Generator Anten (Antenna Generator) 8.2
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 8.1 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 8.2 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Download version 8.1](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.1.zip)
+### [⬇ Download version 8.2](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-8.2.zip)
 
 <table>
 <tr>
@@ -39,7 +39,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 1. Download the package and extract `QFHStudio/Instaluj.FCMacro` from it.
 2. Run the macro in FreeCAD and select the downloaded ZIP file.
-3. Restart FreeCAD and select the **Generator Anten** workbench.
+3. Restart FreeCAD and select the **Generator Anten (Antenna Generator)** workbench.
 
 ## First steps
 

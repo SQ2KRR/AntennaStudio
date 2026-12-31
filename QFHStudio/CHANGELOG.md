@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 8.2 — 31.12.2026
+
+- Po angielsku i rosyjsku obok polskiej nazwy jest dopisek, co dodatek robi: **Generator Anten (Antenna Generator)**. Widać go na liście środowisk, w menu i na stronie projektu. Po polsku nazwa jest bez zmian.
+- Anteny i obliczenia są takie same jak w 8.1.
+
 ## 8.1 — 31.12.2026
 
 - Anteny i obliczenia są takie same jak w 8.0.

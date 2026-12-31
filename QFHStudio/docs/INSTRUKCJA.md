@@ -1,4 +1,4 @@
-# Generator Anten 8.1
+# Generator Anten 8.2
 
 ## Nowości 8.0
 
