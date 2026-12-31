@@ -1,3 +1,134 @@
+# Raport 12.0 — 31 grudnia 2026
+
+FreeCAD 26.3.0, Qt 6.12.1 (PySide6), Python 3.15.3, OpenCASCADE 8.0.2, numpy 2.5.5, Linux, okno pod xvfb.
+Na FreeCAD 1.1.3, w Flatpaku i z PySide2 wydania 12.0 nie uruchamiano.
+
+Żadnej części nikt nie wydrukował, nie skręcił, nie zanurzył i nie zmierzył. „Sprawdzone” znaczy tu: policzone programem albo zmierzone w modelu CAD.
+
+Liczby z różnych wierszy nie sumują się: te same wzorce przechodzą przez kilka prób.
+
+## Wyniki
+
+| Próba | Polecenie | Wynik |
+|---|---|---|
+| Kompilacja | `python -m compileall -q .` | kod wyjścia 0 |
+| Testy jednostkowe z FreeCAD-em na ścieżce Pythona | `python -m unittest discover -s testy` | 261 testów, wszystkie zaliczone, żaden niepominięty, 289 s |
+| Testy jednostkowe w zwykłym Pythonie | to samo bez FreeCAD-a na ścieżce | 261 testów: 216 zaliczonych, 45 pominiętych (wymagają FreeCAD-a), 284 s |
+| Wzorce RTK w bryłach (test z 11.0) | `testy/rtk_freecad.py` | przechodzi, 92 s |
+| Połączenia w bryłach | `testy/polaczenia_freecad.py` | wszystkie próby przechodzą; 2141 s i 460 s w dwóch uruchomieniach (zmienna `PROBY`), razem około 43 min |
+| Dokumenty FCStd z 11.0 | `testy/stare_projekty_freecad.py` | przechodzi, 69 s |
+| Panel QFH w oknie, po polsku | `SQ2KRR_JEZYK=pl freecad testy/sprawdz_panel_qfh.py` | 71 kontroli, 0 błędów, 146 s; uruchomiony dwa razy, na początku i na końcu kolejki PL → EN → RU → PL |
+| Panel QFH w oknie, po angielsku | `SQ2KRR_JEZYK=en …` | 74 kontrole, 0 błędów, 146 s |
+| Panel QFH w oknie, po rosyjsku | `SQ2KRR_JEZYK=ru …` | 75 kontroli, 0 błędów, 149 s |
+| Paczka modeli przez panel | `CEL=… freecad docs/zbuduj_paczke_modeli.py` | 6 modeli i próbki, „PACZKA OK” |
+| Pliki STL paczki z jawnym wykazem | `python testy/sprawdz_teren.py <paczka>` | 39 plików, wszystkie siatki zamknięte, gwint w nakrętkach i próbkach |
+| Starsze edytory w bryłach | `testy/bryly_freecad.py` | 0 błędów, 1711 s |
+| Złącza, uchwyty, Wi-Fi, gniazdo | `testy/bryly_montazu_freecad.py` | przechodzi, 723 s |
+| Stacja w rurze | `testy/bryly_rury_freecad.py` | przechodzi, 136 s |
+| Zapis, otwarcie, projekty z 1.3 | `testy/sprawdz_zapis.py` | przechodzi, 31 s |
+| Części i moduły | `testy/sprawdz_modele.py` | przechodzi, 49 s |
+| Całe okno dodatku | `freecad testy/sprawdz_okno.py` | 8 z 9 prób; `proba_nosnika` nie przechodzi tak samo jak w czystym 9.1 |
+
+Anteny z katalogu, puszki, izolatory i wsporniki z 9.1: wydanie 12.0 nie zmienia żadnego pliku w `qfh_studio/konstrukcje/`, `qfh_studio/montaz/`, `biblioteki/` ani `SDK/`.
+Dlatego `testy/sprawdz_konstrukcje.py` uruchomiono w trybie skróconym `PELNA=0` (jeden wariant na pasmo): 61 wariantów, 0 błędów, 211 s.
+Pełnego przebiegu (ponad 1200 nastaw, jak w raporcie 9.1) nie powtarzano. `testy/sprawdz_puszke.py`: wszystkie próby przechodzą (dławiki, krawędzie, izolatory, uszczelki, śruby, szczelność zarysu).
+
+`testy/sprawdz_teren.py` na paczce odniesienia `QFH-RTK-Teren-11.0.zip` nie był uruchamiany, bo tej paczki nie dostałem. Uruchomiono go na paczce modeli 12.0.
+
+## Testy jednostkowe
+
+261 testów: 209 z 11.0 i 52 nowe.
+
+| Plik | Testów | Co sprawdza |
+|---|---:|---|
+| `test_projekt_json.py` | 29 | wzorce bez zmian po zapisie, wymiary serii 95/100/105, plik 11.0 i 10.0, typy, zakresy z jednostką, brak i nadmiar pól, obce pliki, `NaN`, wersje, brak wykonania kodu z pliku, przerwany zapis, opis formatu zgodny z kodem |
+| `test_polaczenia.py` | 15 | cztery konstrukcje, tabela gwintów, ścianki przy rowku O-ringu ≥ 1,2 mm, ścisk 20%, 11 powodów odmowy, gwint nigdy niepodmieniany, wartości wpisane i wykonane, profile |
+| `test_tlumaczenia.py` | 8 | komplet kluczy, pola formatowania, alfabet, napisy poza `T()` |
+
+Bez FreeCAD-a na ścieżce Pythona 45 testów jest pomijanych z powodem „brak FreeCAD-a na ścieżce Pythona”: `test_projekt_json` (29), `test_polaczenia` (15) i `test_sanki_esp_cad` (1).
+Ten ostatni w 11.0 kończył się błędem importu; teraz jest pomijany tak jak pozostałe i przechodzi, gdy FreeCAD jest na ścieżce.
+
+## Połączenia w bryłach (`polaczenia_freecad.py`)
+
+Każda linia to osobna budowa od zera. Cztery liczby przy gwincie to objętość wspólna w mm³: po złożeniu, po odkręceniu ruchem śrubowym w prawo, przy próbie odkręcenia w lewo i przy zsuwaniu prosto.
+Dwie pierwsze muszą być zerem, dwie ostatnie duże. Zero po złożeniu potwierdza druga, niezależna operacja (odjęcie brył), bo jądro CAD potrafi dla dwóch gwintów zwrócić pustą część wspólną.
+
+| Próba | Wynik |
+|---|---|
+| Teren_95, Teren_100, Teren_105: nakrętka od spodu M20 | 12 części; gwint (0; 0; 91,6; 90,7); kanał drożny; po sklejeniu zamknięta pustka 342, 381 i 425 cm³; dno pełne; ścisk uszczelki osłony 200–217 mm³, komory 116 mm³ |
+| RTK_100: szkielet wkręcany M20 | 9 części; gwint (0; 0; 132,7; 128,1); kanał drożny; wnętrze otwarte przez kanał kabla w dnie, zgodnie z projektem |
+| Szkielet i talerz w jednej bryle | 9 części, bez osobnego talerza; kanał drożny; zamknięta pustka 314 cm³ |
+| Wsuwana, dwa wkręty | 10 części, bez O-ringu i nakrętki |
+| Szkielet wkręcany M12, M16, M24, M30 | gwint pracuje, kanał drożny |
+| Szkielet wkręcany M10 z kablem 1,8 mm | gwint pracuje, kanał drożny |
+| Nakrętka od spodu M16, M24 | gwint pracuje, kanał drożny |
+| M10 z kablem 2,5 mm; M36; nakrętka M12 i M30 | odmowa z powodem, dokument pusty, bez otwartej transakcji |
+| Próbki M10, M12, M16, M20, M24, M30, M36 | pierścień wkręca się na trzpień; obie siatki czyste |
+| Wymienne szkielety | szkielet 95% i 100% na talerzu, z nakrętką i pod osłoną wzorca 105%: bez kolizji, gwint pracuje, odstęp od osłony 7,9 i 5,7 mm |
+| A–B–A w jednym projekcie (RTK, Teren, RTK) | te same części, objętości i parametry; liczba obiektów w dokumencie bez zmian |
+| Celowy błąd w trakcie budowy | parametry, bryły i liczba obiektów bez zmian, transakcja zamknięta, ponowna budowa działa |
+| Eksport Teren_100 | 7 plików STL o zamkniętych siatkach, bez drutów i części kupnych; 3MF osobno dla TPU; STEP wczytany z powrotem ma 33 bryły |
+
+## Dokumenty z 11.0 (`stare_projekty_freecad.py`)
+
+Pliki `testy/dane/fcstd_11_0/*.FCStd` powstały z kodu 11.0 bez zmian.
+
+- Ustawienia odczytane z dokumentu 11.0 są takie same jak w projekcie JSON 11.0; nowe pola mają wartości „jak w 11.0”.
+- Zmiana odstępu osłony i przebudowa: zmienia się osłona, drut nie.
+- Cofnij i ponów z historii dokumentu przywracają parametry.
+- Po powrocie do ustawień z pliku model jest taki sam jak zbudowany od zera w osobnym dokumencie.
+- Względem brył zapisanych przez 11.0 bez zmian są: druty, osłona, uszczelka osłony, złącze, a w Teren także nakrętka. Inaczej wychodzą szkielet i talerz (kołnierz Ø 31, rowek pod O-ring 24 × 2), w Teren także komora (wybranie pod O-ring gniazda). Dochodzą O-ringi jako części kupne.
+- Zapis, zamknięcie, otwarcie i przeliczenie dają te same ustawienia i bryły.
+
+W drugą stronę: kod 11.0 otwiera i przebudowuje dokumenty zapisane przez 12.0 (wzorce RTK i Teren); pomija dwa nowe ustawienia i buduje kształty z 11.0.
+
+Dokument FCStd zapisuje liczby z 16 cyframi znaczącymi, więc `rozstrojenie` wraca z pliku z różnicą 2·10⁻¹⁷. Wymiary drutu po zaokrągleniu do 10⁻⁶ mm są te same.
+
+## Panel w oknie (`sprawdz_panel_qfh.py`)
+
+Dziesięć prób w każdym języku; wszystkie kontrole przeszły.
+
+- Dziesięć wzorców: wzorzec → panel → odczyt bez żadnej różnicy.
+- RTK 100%: panel = projekt JSON = dokument FCStd; drut w bryle 50,000 × 50,000 × 73,784 mm (72 + drut); 9 części; komunikat podaje `antena.stopka` dobraną przez program.
+- Zmiana ścianki zapala pasek o nieaktualnym modelu; „Przywróć wymiary profilu” go gasi.
+- Suwmiarka: zmiana odniesienia zmienia tylko pole `po_zewnatrz`; wyłączenie i włączenie zachowuje wymiary, dobór i kalkulator; wyszarzone pola mają powód.
+- Helisa i dwie anteny wyłączają suwmiarkę z komunikatem; powrót do QFH odblokowuje pole, a wpisane wymiary zostają.
+- Cztery konstrukcje trafiają z listy do projektu; nakrętka wymusza komorę terenową z podaniem powodu; „Dobierz gwint” z M36 wybiera M20 i mówi o zmianie.
+- Okno „Edytuj albo wklej JSON…” klikane przyciskami: błąd nazywa pole i zakres, tekst zostaje, poprawiony trafia do panelu.
+- Seria 95/100/105 ma wymiary wzorca; druga seria trafia do `Seria_QFH_2`.
+- Antena strojona (L1): strojenie i budowa 53–65 s; po zmianie mechaniki przebudowa 18–22 s i ten sam drut; projekt JSON po strojeniu daje w nowym dokumencie ten sam drut bez strojenia; „Zastąp” buduje w tym samym dokumencie.
+- Języki: po angielsku i rosyjsku żaden napis, podpowiedź ani pozycja listy nowych sekcji nie ma polskich liter; po rosyjsku dłuższe napisy mają cyrylicę; rysunek przekroju to poprawny XML.
+
+Zrzuty panelu (470 × 980) i rysunku przekroju w trzech językach obejrzano: bez uciętych i zachodzących napisów. Pierwszy zrzut pokazał ucięty napis pola komory terenowej; napis jest skrócony.
+Pola luzu, podziałki i wypukłości pokazywały kropkę dziesiętną po polsku; mają teraz przecinek.
+
+## Paczka modeli
+
+`docs/zbuduj_paczke_modeli.py` buduje każdy wzorzec przez panel, zapisuje FCStd, JSON, STL, 3MF, STEP, rysunki i raport, a potem zamyka dokument, otwiera go z pliku i buduje od nowa.
+
+| Model | Wymiary drutu z modelu [mm] | Części | Plików STL | Po ponownym otwarciu i przebudowie |
+|---|---|---:|---:|---|
+| RTK_95 | 47,5892 / 68,4 / 49,4 | 9 | 5 | te same ustawienia i objętości |
+| RTK_100 | 50 / 72 / 52 | 9 | 5 | te same |
+| RTK_105 | 52,4108 / 75,6 / 54,6 | 9 | 5 | te same |
+| Teren_95 | 47,5892 / 68,4 / 49,4 | 12 | 7 | te same |
+| Teren_100 | 50 / 72 / 52 | 12 | 7 | te same |
+| Teren_105 | 52,4108 / 75,6 / 54,6 | 12 | 7 | te same |
+
+Próbki: trzpień, nakrętka i gwint do masztu, 3 pliki STL. Razem 39 plików STL; `sprawdz_teren.py` potwierdza zgodność z wykazem, zamknięte siatki i zwoje M20 w nakrętkach (promienie 9,26–10,08 mm) i próbce trzpienia (9,00–9,93 mm).
+
+## Usterki znalezione próbami w trakcie prac nad 12.0
+
+- Szkielet w jednej bryle miał zatkany kanał kabla między z = 1 a 8,5 mm. Wykryła to próba drożności; kanał jest przeprowadzony przez cokół.
+- O-ringi trafiały na rysunku złożeniowym do grupy „Do wydrukowania”. Są teraz częściami kupnymi.
+- Instrukcja kazała wkładać gniazdo SMA od środka komory; wybranie pod O-ring jest na zewnątrz, pod sześciokątem. Tekst poprawiony.
+- Trzy pola wyboru i pole rowka uszczelki traciły podpowiedź (wykryła to `proba_podpowiedzi` w `sprawdz_okno.py`).
+- Jądro CAD zwraca dla dwóch gwintów przesuniętych o pół skoku pustą część wspólną (M20: 0 mm³ przy 0,5 skoku, 49 mm³ przy 0,35). Próba gwintu sprawdza dlatego dwa położenia i potwierdza zera drugą operacją.
+
+## Znane niezaliczone
+
+- `proba_nosnika` w `sprawdz_okno.py`: zdanie o starszej wersji w teorii projektu z pliku 2.0. Nie przechodzi od co najmniej 7.4 i tak samo w czystym 9.1; 12.0 tego nie dotyka. Test zostaje.
+
 # Raport 11.0 — 31 grudnia 2026
 
 ## 11.0 • FreeCAD 1.0, Linux, PySide2 poza ekranem

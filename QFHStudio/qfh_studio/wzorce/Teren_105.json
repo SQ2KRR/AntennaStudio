@@ -1,5 +1,5 @@
 {
-  "format": "GeneratorAnten-QFH-1",
+  "format": "GeneratorAnten-QFH-2",
   "antena": {
     "pasma": [
       {
@@ -48,7 +48,8 @@
       "reflektor": true,
       "odstep": 0.25
     },
-    "znaki": false
+    "znaki": false,
+    "rura_scianka": 3.0
   },
   "mechanika": {
     "mocowanie": "gwint_wewnetrzny",
@@ -97,7 +98,8 @@
     "romby_bazy": true,
     "podzialka": 6.0,
     "wypuklosc": 0.65,
-    "uszczelniona_komora": true
+    "uszczelniona_komora": true,
+    "jednoczesciowa": false
   },
   "strojenie": {
     "smuklosc": false,

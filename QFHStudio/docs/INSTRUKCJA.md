@@ -1,26 +1,77 @@
-# Generator Anten 11.0
+# Generator Anten 12.0
 
-## 11.0 • QFH z nakrętką, molet diamentowy i serie pomiarowe
+## 12.0 • Panel „QFH i helisa”: wzorce, wymiary z suwmiarki, połączenia, profil, projekt JSON
 
-W panelu QFH i helisa wybierz **RTK 100% · nakrętka**, następnie **Użyj wzorca** i **Zbuduj antenę**. Podstawowe modele z gwintem bezpośrednim nadal są dostępne. Warianty 95, 100 i 105% mają jednakowy przekrój drutu i nominalny gwint M20×1,5. Tryb z nakrętką wymaga terenowej komory z bocznym SMA na nakrętkę, osłony na wkręty oraz niezależnego dolnego gwintu wewnętrznego. Wariant ma zamknięte dno. Instrukcję zawiera docs/RTK_TEREN.md.
+Wydanie do prób. Części z tego wydania nikt jeszcze nie wydrukował ani nie zmierzył. Instalację i powrót do 11.0 opisuje `INSTALACJA.md`,
+składanie anten RTK i Teren `RTK_TEREN.md`, a pola projektu JSON `FORMAT_JSON.md`.
 
-Przełącznik wskazań wysokości przelicza osie na wymiary zewnętrzne i odwrotnie. Średnica zawsze zawiera drut. Edytor JSON sprawdza definicję przed wczytaniem. Funkcja serii zapisuje trzy projekty w wybranym folderze bez nadpisywania. Skaluje osie pętli i przelicza współczynniki przy skali wydruku 1. Przy wczytywaniu starszego JSON zachowuje jego kalibrację. Wymiary z suwmiarki wyłączają automatyczne strojenie. Dodatkowe wzorce L1, L5, 137 MHz i helisa 2,4 GHz są ustawieniami początkowymi do strojenia.
+### Wzorzec i projekt JSON
 
-Wybór profilu ustawia grubości i liczbę żeber. Wzór prosty lub diamentowy można wybrać osobno na osłonie i komorze SMA. Podziałka jest orientacyjna, aby liczba rombów na obwodzie była całkowita. Wąski pas na samym talerzu bez komory pozostaje prosty. W Rysunkach dostępny jest przekrój stopki. Dobór gwintu jest uruchamiany przyciskiem, nie zmienia wymiarów roboczych anteny.
+Wybierz wzorzec z listy i kliknij **Użyj wzorca**. Panel ustawi się cały, a model powstanie po kliknięciu **Zbuduj antenę**.
+Pod listą jest zdanie, ile o wzorcu wiadomo: wzorce RTK i Teren mają geometrię sprawdzoną w CAD, a pozostałe to punkty startowe do strojenia.
 
+Gdy w panelu jest już zbudowana antena, program pyta, czy ją zastąpić, czy otworzyć nowy dokument. Niczego nie nadpisuje bez pytania.
 
-## Wariant 10.0 z bezpośrednim wkręcaniem
+**Zapisz projekt JSON…** zapisuje wszystkie ustawienia panelu razem z wymiarami po strojeniu, więc plik opisuje dokładnie tę antenę, którą zbudowałeś.
+**Wczytaj projekt JSON…** czyta taki plik, także zapisany w 10.0 i 11.0. **Edytuj albo wklej JSON…** pokazuje projekt jako tekst:
+**Sprawdź** mówi, które pole poprawić i w jakim zakresie, a po błędzie tekst zostaje w oknie.
 
-W panelu QFH i helisa wybierz RTK 100%, następnie „Użyj wzorca RTK” i „Zbuduj antenę”. Zastosowanie wzorca rozpoczyna nowy projekt. Można też otworzyć model FCStd po instalacji dodatku. Wzorce są w qfh_studio/wzorce. Przy zmianie rozmiaru anteny wybierz osobny wzorzec, nie skaluj STL. Gwinty i drut mają zachować wymiary.
+**Zapisz serię…** zapisuje kilka projektów różniących się skalą osi drutu. Podajesz zakres i krok w procentach, na przykład od 95 do 105 co 5.
+Drut, gwinty i gniazdo zostają takie same. Każda seria trafia do nowego podkatalogu `Seria_QFH`, `Seria_QFH_2` i tak dalej.
 
-W trybie suwmiarki średnicę mierz po drucie. Domyślne wysokości mierzone są między osiami drutu. Jeśli suwmiarką objąłeś również drut na obu końcach, zaznacz pomiar zewnętrzny i wpisz odczyty ponownie. Wymiary zastępują automatyczne strojenie. Porównaj L1, L5 i czas do FIX w tych samych warunkach. Osłona, dielektryk i montaż mogą zmienić wynik. Historyczne pliki 10.0 dla 95/105% zmieniają skalę wydruku, więc symulacja nie opisuje różnicy między wydrukami.
+To inny plik niż definicja złącza montażowego z sekcji **Mocowanie**. Program rozpoznaje oba i mówi, gdzie który pasuje.
 
-JSON projektu jest osobny od JSON złącza. Zapisuje ustawienia panelu QFH i helisy, bez historii, wyników i zmian wykonanych ręcznie w bryłach. W trybie ręcznym edytuj wymiary_mm. Trzy liczby w mm mają pierwszeństwo przed współczynnikami pętli. W trybie automatycznym program po wczytaniu może ponownie dobrać geometrię.
+### Wymiary z suwmiarki
 
-Szkielet RTK ma gwint M20×1,5 o długości 12 mm i przelot Ø12 w trzpieniu. Dobierz O-ring 22×2 mm (średnica wewnętrzna × przekrój) do rowka czołowego Ø21,4–26,6 mm o głębokości 1,6 mm. Wkręć szkielet z wolnym końcem przewodu, zanim przylutujesz przewód do bocznego SMA. Nie skręcaj przewodu. Pod urządzeniem pozostaje niezależny gwint wewnętrzny G 1/2. Sprawdź najpierw parę próbną z tego samego materiału, w tej samej orientacji i z tymi samymi ustawieniami druku. Luz promieniowy 0,15 mm to punkt wyjścia.
+Zaznacz **Buduj według wymiarów z suwmiarki, bez strojenia**. Pola wypełnią się wymiarami anteny, którą widać w panelu, więc samo włączenie niczego nie zmienia.
+Potem wpisz swoje trzy wymiary:
 
-Szkielet gwintowany wymaga pojedynczej QFH na skrzydłach lub wspornikach, bez segmentacji, z osłoną. Dobór rozmiaru jest ręczny. Uszczelkę osłony drukuj osobno z TPU. W profilu pancernym stosuj dołączony profil TPU zamiast sznura 2 mm. Wkręty pokrywy leżą poniżej rowka. Przed drukiem dobierz podpory, szczególnie pod kołnierzem i w komorze. Pliki STL zawierają wyłącznie części drukowane. Wymiary i montaż nowej stopki sprawdzaj w modelu 3D, starsze rysunki i opisy mogą wskazywać mocowanie wsuwane. Uszczelnienie SMA, styku komory z talerzem i dolnego przyłącza wymaga osobnego sprawdzenia. Nie deklarujemy klasy IP ani odporności mechanicznej.
+- **Średnica po zewnętrznej stronie drutu**: suwmiarką w poprzek anteny, razem z drutem;
+- **Wysokość dużej ramki** i **Wysokość małej ramki**: w osi drutu. Jeśli mierzysz po zewnętrznej stronie drutu, zaznacz pole nad nimi; liczby przeliczą się o jedną średnicę drutu, a model zostanie ten sam.
 
+Pod polami program pokazuje te same wymiary w obu odniesieniach. Antena dostaje dokładnie wpisane wymiary: symulacja je ocenia, ale ich nie poprawia.
+Dobór D/H, skrętu i kalkulator są wtedy wyszarzone, a podpowiedź mówi dlaczego. Po wyłączeniu trybu wracają do stanu sprzed włączenia,
+a wpisane wymiary czekają w polach na ponowne włączenie.
+
+Tryb działa dla jednej klasycznej QFH. Przejście do helisy, spirali albo dwóch anten wyłącza go z komunikatem.
+
+### Połączenie szkieletu z talerzem
+
+| Konstrukcja | Kiedy | Co kupić |
+|---|---|---|
+| Wsuwana, dwa wkręty z boku | najprostsza; tak jak w 9.1 | 2 wkręty M3 |
+| Wkręcana w talerz | gdy komora ma otwarte dno; kabel podłączasz po dokręceniu | O-ring pod kołnierz |
+| Nakrętka od spodu | komora terenowa; szkielet i kabel się nie obracają | O-ring pod kołnierz |
+| Szkielet i talerz w jednej bryle | gdy nie chcesz żadnego połączenia; po uszkodzeniu wymieniasz całość | — |
+
+Gwint trzpienia wybierasz z listy od M10 × 1 do M36 × 2. **Dobierz gwint** wskaże rozmiar pasujący do rury szkieletu i kabla, a pod listą program podaje średnicę kołnierza,
+kanału kabla i rozmiar O-ringu. Nakrętka od spodu jest dla M16, M20 i M24 i zawsze idzie z komorą terenową.
+
+Zestaw, którego nie da się zbudować, program odrzuca z powodem, na przykład *Kanał w trzpieniu M10 ma Ø 3 mm, a kabel z luzem potrzebuje Ø 3,5 mm*.
+Nigdy nie zmienia wybranego gwintu sam.
+
+Zaznacz **Próbki pasowania do wydrukowania przed całością**: dostaniesz krótki trzpień i pierścień z tym samym gwintem i luzem.
+Ciasny gwint popraw polem **Luz gwintu trzpienia** (opcje zaawansowane), a nie siłą.
+
+**Komora terenowa** ma gniazdo SMA w bocznej ściance, zamknięte dno i uszczelkę TPU na styku z talerzem. Wymaga gniazda SMA na nakrętkę, osłony na wkręty i dolnego mocowania z gwintem wewnętrznym;
+gdy czegoś brakuje, program wymienia wszystkie braki naraz.
+
+### Profil konstrukcji i faktury
+
+**Zwykła**, **Wzmocniona** albo **Pancerna** ustawia naraz ściankę szkieletu, ściankę rury w osi, osłonę, płytę podstawy, śruby, żebra osłony i rowek uszczelki.
+Pod listą program wymienia, co profil ustawia w bieżącej konfiguracji i co zmieniłeś ręcznie. **Przywróć wymiary profilu** cofa tylko te ręczne zmiany.
+
+Profil to grubości części, a nie klasa wytrzymałości. Nikt tych części nie obciążał.
+
+Faktury chwytu (molet prosty albo diamentowy) włączasz osobno dla osłony i dla komory albo brzegu talerza.
+
+### Po kliknięciu „Zbuduj antenę”
+
+- Komunikat wymienia wartości **dobrane przez program** w miejsce zera (na przykład `antena.stopka = 41,216`) i osobno wartości **wykonane inaczej, niż wpisano**, z powodem.
+  Nazwy są takie jak w projekcie JSON.
+- Gdy potem zmienisz cokolwiek w panelu, nad przyciskiem pojawia się pasek: model, wyniki i pliki eksportu pokazują poprzedni stan. Znika po ponownej budowie albo po cofnięciu zmiany.
+- Zmiana samej mechaniki (ścianki, osłona, komora) nie stroi anteny od nowa i nie zmienia drutu.
+- Jeśli budowa się nie uda, w dokumencie zostaje poprzedni model.
 
 ## Nowości 9.1
 

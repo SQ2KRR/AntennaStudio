@@ -223,6 +223,7 @@ class PanelBazowy(QtWidgets.QDockWidget):
     def _nowy(self):
         self._przerwij()
         self.projekt = None
+        self.zbudowane = None
         if hasattr(self, "pokaz_zlacze"):
             self.pokaz_zlacze.setChecked(False)
         if hasattr(self, "karta_wymiarow"):

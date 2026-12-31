@@ -1,13 +1,18 @@
-"""Kontrola sanek NodeMCU z rzeczywistymi wymiarami laminatu (FreeCAD/Part)."""
+"""Kontrola sanek NodeMCU z rzeczywistymi wymiarami laminatu (FreeCAD/Part). Bez FreeCAD-a na ścieżce Pythona test jest pomijany."""
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import FreeCAD as App
-from qfh_studio import rura as rr, geometria_rury as geo
+try:
+    import FreeCAD as App
+    from qfh_studio import rura as rr, geometria_rury as geo
+    BRAK_FREECAD = False
+except ImportError:
+    BRAK_FREECAD = True
 
 
+@unittest.skipIf(BRAK_FREECAD, "brak FreeCAD-a na ścieżce Pythona")
 class TestSankiEsp(unittest.TestCase):
     def test_plytka_i_ograniczniki(self):
         r, e = rr.Rura(), rr.ESP

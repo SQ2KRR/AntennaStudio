@@ -5,7 +5,7 @@ from dataclasses import fields, replace
 
 import FreeCAD as App
 
-from . import obiekty, obiekty_rury, rura as rr
+from . import obiekty, obiekty_rury, profile, rura as rr
 from .panel_bazowy import PanelBazowy, pokaz_panel
 from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wzmocnienie, etykieta, guzik
 
@@ -76,8 +76,7 @@ class PanelRury(PanelBazowy):
         return sekcja
 
     def _wzmocnij(self, stopien):
-        self.pola["scianka"].ustaw((3.2, 4.4, 6.0)[stopien])
-        self.pola["plyta_sanek"].ustaw((2.0, 2.5, 3.0)[stopien])
+        profile.ustaw(self.pola, profile.RURA, stopien)
 
     def _sekcja_plikow(self):
         sekcja = Sekcja(T("Złożenie do dalszej pracy"))

@@ -97,6 +97,7 @@ class Parametry:
     elewacja_cel: float = 90.0  # najniższa elewacja, od której zysk ma być spełniony; 90 = tylko zenit
     krzywa: krzywe.Krzywa = krzywe.Krzywa()
     znaki: bool = False         # nacięcia na brzegu walca, które odróżniają ramiona A1, B1, A2, B2
+    rura_scianka: float = 0.0   # mm, ścianka rury w osi; 0 = jak ścianka formy, ale najwyżej 2 mm (tak było do 11.0)
 
     @property
     def na_rurze(self):
@@ -180,7 +181,8 @@ def normalizuj(p):
                 smuklosc=przytnij(p.smuklosc, SMUKLOSC_MIN, SMUKLOSC_MAX),
                 skret=przytnij(p.skret, SKRET_MIN, SKRET_MAX), rura=przytnij(p.rura, 0.3, 0.7),
                 wsporniki=int(przytnij(p.wsporniki, 1, 12)), segmenty=int(przytnij(p.segmenty, 1, 8)),
-                stopka=przytnij(p.stopka, 0.0, 400.0), elewacja_cel=przytnij(p.elewacja_cel, 0.0, 90.0))
+                stopka=przytnij(p.stopka, 0.0, 400.0), elewacja_cel=przytnij(p.elewacja_cel, 0.0, 90.0),
+                rura_scianka=przytnij(p.rura_scianka, SCIANKA_MIN, RURA_SCIANKA_MAX) if p.rura_scianka else 0.0)
     if not p.qfh:
         krzywa, uwagi_krzywej = krzywe.normalizuj(p.krzywa, p.topologia == SPIRALA, p)
         p = replace(p, krzywa=krzywa)
@@ -343,7 +345,13 @@ def _promien_rury(p, petle, kable):
     return min(max(p.rura * petle.promien, na_kable), 0.8 * petle.promien)
 
 
+RURA_SCIANKA_MAX = 4.0
+
+
 def scianka_rury(p, uklad):
+    """W rurze musi zostać miejsce na kabel, więc ścianka nigdy nie przekracza połowy promienia."""
+    if p.rura_scianka:
+        return min(p.rura_scianka, 0.5 * uklad.promien_rury)
     return min(p.scianka, 2.0, 0.5 * uklad.promien_rury)
 
 

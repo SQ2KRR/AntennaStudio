@@ -1,13 +1,13 @@
 {
-  "format": "GeneratorAnten-QFH-1",
+  "format": "GeneratorAnten-QFH-2",
   "antena": {
     "pasma": [
       {
         "f": 1387.0,
         "szerokosc": 446.0,
         "skala": 1.0,
-        "dlugosc": 1.2869256118781454,
-        "rozstrojenie": 0.04313227819536051,
+        "dlugosc": 1.2869256118781451,
+        "rozstrojenie": 0.04313227819536062,
         "przerwa_od": 1189.0,
         "przerwa_do": 1559.0
       }
@@ -18,7 +18,7 @@
     "luz_drutu": 0.3,
     "luz_pasowania": 0.2,
     "promien_giecia": 3.0,
-    "smuklosc": 0.771665851537386,
+    "smuklosc": 0.7716658515373864,
     "skret": 0.5,
     "topologia": "klasyczna",
     "szkielet": "skrzydla",
@@ -48,7 +48,8 @@
       "reflektor": true,
       "odstep": 0.25
     },
-    "znaki": false
+    "znaki": false,
+    "rura_scianka": 3.0
   },
   "mechanika": {
     "mocowanie": "gwint_wewnetrzny",
@@ -97,7 +98,8 @@
     "romby_bazy": true,
     "podzialka": 6.0,
     "wypuklosc": 0.65,
-    "uszczelniona_komora": true
+    "uszczelniona_komora": true,
+    "jednoczesciowa": false
   },
   "strojenie": {
     "smuklosc": false,

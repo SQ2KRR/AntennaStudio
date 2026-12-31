@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Генератор антенн) 9.1
+# Generator Anten (Генератор антенн) 12.0
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 9.1 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 12.0 | для испытаний | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 9.1](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.1.zip)
+### [⬇ Скачать версию 12.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-12.0.zip)
 
 <table>
 <tr>
@@ -30,6 +30,7 @@
 - Крепления к траверсе и мачте, разъёмы, коробки и кожухи
 - Три уровня прочности и три способа усиления деталей, прочные изоляторы для проволочных антенн
 - Полевая коробка питания с прокладкой из TPU для проволочного диполя и Delta Loop
+- QFH RTK по размерам со штангенциркуля: четыре соединения каркаса с тарелкой, камера с уплотнением TPU, проект в файле JSON
 - Сборочные чертежи и лист «Печать и покупка»
 - Экспорт в STL, 3MF, STEP, PDF, SVG и CSV
 
@@ -55,12 +56,14 @@
 - Радиочастотные параметры получены расчётом. Готовую антенну нужно измерить.
 - Прочность деталей и изоляторов рассчитана. Перед подвесом антенны нагрузите их на земле.
 - Прототип QFH получил RTK FIX, но его усиление и диаграмма направленности не измерены.
+- Модели QFH RTK и Teren выпуска 12.0 проверены только в CAD. Их ещё никто не печатал и не измерял.
 - Папка `QFHStudio` сохраняет старое имя, чтобы открывались прежние проекты.
 
 ## Документация
 
 - [Антенна QFH шаг за шагом (на польском)](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md)
 - [Как собрать базовую станцию RTK (на польском)](QFHStudio/docs/STACJA_BS.md)
+- [QFH RTK и Teren: сборка (на польском)](QFHStudio/docs/RTK_TEREN.md)
 - [Инструкция, PDF (на польском)](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Список антенн (на польском)](QFHStudio/README.md)
 - [Отчёт об испытаниях (на польском)](QFHStudio/RAPORT_TESTOW.md)

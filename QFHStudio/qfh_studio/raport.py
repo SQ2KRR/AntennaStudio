@@ -494,17 +494,38 @@ def _zasilanie(p):
 
 def _kolejnosc(p, m):
     kroki = _kroki_qfh(p) if p.qfh else _kroki_krzywej(p)
-    kroki.append(T("Zmierz SWR przed założeniem osłony i po nim; osłona, maszt i śruby też przesuwają rezonans."))
-    if m.komora and m.gniazdo_sma:
+    kroki += _kroki_polaczenia(p, m)
+    if m.komora and m.gniazdo_sma and m.uszczelniona_komora:
+        kroki.append(T("Na gwint gniazda SMA załóż O-ring 6 × 1 mm i włóż gniazdo od zewnątrz: O-ring ma trafić w wybranie pod sześciokątem. "
+                       "Nakrętkę dokręć od środka komory, a kabel przylutuj przed jej zamknięciem."))
+    elif m.komora and m.gniazdo_sma:
         kroki.append(T("Przykręć gniazdo od zewnątrz do puszki i przylutuj do niego kabel anteny: żyłę do styku, ekran do kołnierza albo oczka pod nakrętką."))
     if m.komora:
         if m.slupki:
             kroki.append(T("Płytkę przykręć na słupkach w komorze."))
+        if m.uszczelniona_komora:
+            kroki.append(T("Uszczelkę TPU włóż w rowek komory. Wkręty M3 dokręcaj na krzyż w dwóch przejściach: najpierw lekko, potem do oporu, żeby uszczelka ścisnęła się równo."))
         kroki.append(T("Podstawę przykręć do puszki czterema wkrętami M3."))
+    # Pomiar dopiero z gniazdem, a przed osłoną: inaczej nie ma do czego podłączyć analizatora ani z czym porównać.
+    kroki.append(T("Zmierz SWR przed założeniem osłony i po nim; osłona, maszt i śruby też przesuwają rezonans."))
     if m.oslona and p.qfh:
         kroki.append(T("Osłonę nasuń na talerz i zabezpiecz trzema wkrętami M3. Szczelność sprawdź sam; "
                      "projekt nie gwarantuje klasy IP."))
     return [f"{n}. {krok}" for n, krok in enumerate(kroki, 1)]
+
+
+def _kroki_polaczenia(p, m):
+    """Połączenie szkieletu z talerzem. Szkielet w jednej bryle z talerzem nie ma tu żadnego kroku."""
+    if not m.stopka_m:
+        wsuwana = p.qfh and p.stopka > 5 and not m.jednoczesciowa and m.mocowanie != "rura"
+        return [T("Stopkę szkieletu wsuń w gniazdo talerza i zabezpiecz dwoma wkrętami M3.")] if wsuwana else []
+    from . import teren     # tabela wymiarów połączenia leży przy bryłach; raport bez gwintu trzpienia jej nie potrzebuje
+    wewn, sznur = teren.oring(m.stopka_m)
+    kroki = [T("Nakręć próbkę nakrętki na próbkę trzpienia. Ciasny gwint popraw luzem w panelu, a nie siłą na gotowej części."),
+             T("W rowek pod kołnierzem szkieletu włóż O-ring {0:g} × {1:g} mm. Rowek ma być czysty, bez nitek z druku.").format(wewn, sznur)]
+    if m.obrotowa:
+        return kroki + [T("Przełóż kabel i trzpień szkieletu przez talerz. Trzymaj szkielet za kołnierz i dokręć nakrętkę od spodu ręką; szkielet i kabel się nie obracają.")]
+    return kroki + [T("Przełóż wolny koniec kabla przez talerz i wkręć szkielet do oporu kołnierza. Kabel podłącz dopiero po dokręceniu, bo obraca się razem ze szkieletem.")]
 
 
 def _kroki_qfh(p):

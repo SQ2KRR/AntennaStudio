@@ -6,7 +6,7 @@ from dataclasses import replace
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from . import gniazdo, obiekty, obiekty_uchwytow, uchwyty as uch
+from . import gniazdo, obiekty, obiekty_uchwytow, profile, uchwyty as uch
 from .montaz.definicja import WKRETY
 from .panel_bazowy import PanelBazowy, pokaz_panel
 from .widzety import Lista, QtWidgets, Sekcja, Suwak, Wybor, Wzmocnienie, etykieta, guzik
@@ -84,11 +84,10 @@ class PanelUchwytow(PanelBazowy):
         return glowna, wymiary, wkrety
 
     def _wzmocnij(self, stopien):
-        for nazwa, grubosci in (("scianka", (3.0, 4.5, 6.0)), ("podstawa", (3.0, 4.5, 6.0)), ("pokrywa", (3.0, 4.0, 5.0)), ("wokol_pilota", (1.6, 2.4, 3.2))):
-            self.pola[nazwa].ustaw(grubosci[stopien])
+        profile.ustaw(self.pola, profile.UCHWYT, stopien)
 
     def _wzmocnij_kanal(self, stopien):
-        self.pola_kanalu["scianka"].ustaw((1.6, 2.4, 3.2)[stopien])
+        profile.ustaw(self.pola_kanalu, profile.KANAL, stopien)
 
     def _sekcje_kanalu(self):
         sekcja = Sekcja(T("Trasa i przekrój"), True)

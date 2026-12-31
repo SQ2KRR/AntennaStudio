@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Antenna Generator) 9.1
+# Generator Anten (Antenna Generator) 12.0
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 9.1 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 12.0 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 9.1](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.1.zip)
+### [⬇ Pobierz wersję 12.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-12.0.zip)
 
 <table>
 <tr>
@@ -30,6 +30,7 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 - Uchwyty na nośnik i maszt, złącza, puszki i osłony
 - Trzy stopnie wytrzymałości i trzy style wzmocnienia części, mocne izolatory do anten z drutu
 - Terenowa puszka z uszczelką TPU do dipola i Delta Loop na linkach
+- QFH RTK z wymiarów z suwmiarki: cztery połączenia szkieletu z talerzem, komora z uszczelką TPU, projekt w pliku JSON
 - Rysunki złożeniowe i arkusz „Drukuj i kup”
 - Eksport STL, 3MF, STEP, PDF, SVG i CSV
 
@@ -55,12 +56,14 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 - Wyniki RF pochodzą z modelu obliczeniowego. Parametry gotowej anteny trzeba zmierzyć.
 - Wytrzymałość części i izolatorów jest obliczona. Przed zawieszeniem anteny obciąż je na ziemi.
 - Prototyp QFH uzyskał RTK FIX, ale jego zysku i charakterystyki nie zmierzono.
+- Modele QFH RTK i Teren z wydania 12.0 sprawdzono tylko w CAD. Nikt ich jeszcze nie wydrukował ani nie zmierzył.
 - Folder `QFHStudio` zachowuje starą nazwę, żeby otwierały się wcześniejsze projekty.
 
 ## Dokumentacja
 
 - [Antena QFH krok po kroku](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md)
 - [Jak zbudować stację bazową RTK](QFHStudio/docs/STACJA_BS.md)
+- [QFH RTK i Teren: składanie](QFHStudio/docs/RTK_TEREN.md)
 - [Instrukcja PDF](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Lista anten](QFHStudio/README.md)
 - [Raport testów](QFHStudio/RAPORT_TESTOW.md)

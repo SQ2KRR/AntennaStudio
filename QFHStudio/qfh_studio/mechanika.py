@@ -75,19 +75,20 @@ class Mechanika:
     gniazdo_typ: str = "sma_n"      # klucz z `konstrukcje.zlacza`; działa razem z `gniazdo_sma`
     slupki: bool = True             # słupki pod płytkę LNA; bez nich komora jest tylko puszką na gniazdo
 
-    stopka_m: int = 0
-    luz_stopki: float = 0.15
-    teren: int = 0
+    stopka_m: int = 0               # gwint trzpienia szkieletu w mm; 0 = stopka wsuwana
+    luz_stopki: float = 0.15        # mm na średnicy tego gwintu
+    teren: int = 0                  # profil 0-2: zwykły, wzmocniony, pancerny
     molet_klosza: bool = False
     molet_podstawy: bool = False
-    suwmiarka: bool = False
-    po_zewnatrz: bool = False
-    obrotowa: bool = False
+    suwmiarka: bool = False         # wymiary anteny wpisano z pomiaru, program ich nie stroi
+    po_zewnatrz: bool = False       # wysokości ramek podane po zewnętrznej stronie drutu
+    obrotowa: bool = False          # trzpień przechodzi przez talerz i trzyma go nakrętka od spodu
     romby_klosza: bool = False
     romby_bazy: bool = False
     podzialka: float = 6.0
     wypuklosc: float = 0.65
-    uszczelniona_komora: bool = False
+    uszczelniona_komora: bool = False   # komora z zamkniętym dnem, uszczelką TPU i gniazdem z boku
+    jednoczesciowa: bool = False    # szkielet i talerz w jednej bryle
 
 
 from . import teren as detale
@@ -229,7 +230,9 @@ def _promien_komory(m, o):
     # Helisa ma wejście daleko od osi, a jej kabel musi zejść do wnętrza obok słupka.
     wejscie = hypot(*o.zasilanie[0]) + o.kabel + 7.0 if o.zasilanie else 0.0
     if not m.slupki:
-        return max(22.0 if m.uszczelniona_komora else 16.0, GNIAZDA[m.gniazdo_typ].obrys / 2 + 8.0, wejscie)
+        # Nakrętka trzpienia musi się zmieścić między słupkami wkrętów, które wchodzą 6,5 mm w głąb komory.
+        na_nakretke = detale.promien_nakretki(m.stopka_m) + 1.4 + 6.5 if m.obrotowa and m.stopka_m else 0.0
+        return max(22.0 if m.uszczelniona_komora else 16.0, GNIAZDA[m.gniazdo_typ].obrys / 2 + 8.0, wejscie, na_nakretke)
     a, b = m.plytka_dlugosc, m.plytka_szerokosc
     return max(hypot(a, b) / 2 + 1, max(a, b) / 2 + 7.5, wejscie)
 
@@ -307,8 +310,8 @@ def podstawa(m, o):
         nowe, dziury = _mocowanie(m, o, -_grubosc_talerza(m, o), _promien_talerza(m, o))
         dodaj, odejmij = dodaj + nowe, odejmij + dziury
     if m.molet_podstawy and not o.sruby and not m.komora:
-        dol = -_grubosc_talerza(m,o)
-        dodaj.append(detale.molet(_promien_talerza(m,o),dol+0.3,dol+2.7,True,0.65))
+        dol = -_grubosc_talerza(m, o)
+        dodaj.append(detale.molet(_promien_talerza(m, o), dol + 0.3, dol + 2.7, True, 0.65))
     return _zloz(dodaj, odejmij)
 
 
@@ -323,10 +326,15 @@ def _talerz(m, o):
         nowe, dziury = detale.gniazdo(m)
         dodaj += nowe
         odejmij += dziury
+    elif m.jednoczesciowa:
+        # Zamiast gniazda pełny cokół, w który wrasta rura szkieletu. Stożek rozkłada zginanie na talerz.
+        dodaj.append(Part.makeCone(r_gniazda + SCIANKA_GNIAZDA + 3.0, r_gniazda + SCIANKA_GNIAZDA, o.gniazdo + 0.5, App.Vector(0, 0, -0.5)))
+        # Cokół jest pełny, więc kanał kabla trzeba przez niego przeprowadzić aż do rury szkieletu.
+        odejmij.append(_walec(o.kanal, 0, o.gniazdo + 1))
     elif not o.glowica:
         dodaj.append(_walec(r_gniazda + SCIANKA_GNIAZDA, -0.5, o.gniazdo))
         odejmij.append(_walec(r_gniazda, 0, o.gniazdo + 1))
-    if o.gniazdo > 5 and not o.glowica and not m.stopka_m:
+    if o.gniazdo > 5 and not o.glowica and not m.stopka_m and not m.jednoczesciowa:
         odejmij += [_otwor_promieniowy(M3_PRZELOT, r_gniazda - 1, r_gniazda + SCIANKA_GNIAZDA + 1, k, o.gniazdo / 2)
                     for k in (45, 225)]
     if m.oslona:
@@ -534,10 +542,11 @@ def komora(m, o):
     return _zloz([puszka] + slupki, dziurki)
 
 
-def uszczelka_komory(m,o):
-    r = _promien_komory(m,o)
-    z = -_grubosc_talerza(m,o)
-    return detale.pierscien(r+2.25,z-1.6,z+0.4,1.9)
+def uszczelka_komory(m, o):
+    """Pierścień TPU 1,9 × 2,0 mm w rowku 2,6 × 1,6 mm: 20% ścisku i 91% wypełnienia rowka."""
+    r = _promien_komory(m, o)
+    z = -_grubosc_talerza(m, o)
+    return detale.pierscien(r + 2.25, z - 1.6, z + 0.4, 1.9)
 
 
 # --- Gniazdo w ściance puszki --------------------------------------------
@@ -579,7 +588,25 @@ def _lica_gniazd(m, o):
     for kat in KATY_GNIAZD[:o.kable]:
         dodaj.append(_na_miejsce(bryly.srodkowy((0, gleboko), 0, 0, 2 * _pol_lica(m), 2 * _pol_lica(m)), kat, z, promien))
         odejmij += [_na_miejsce(x, kat, z, promien) for x in bryly.otwory_gniazda(g, 0.0, 0, 0, gleboko)]
+        if _oring_gniazda(m):
+            odejmij.append(_na_miejsce(bryly.wzdluz_x(ORING_GNIAZDA[2], -1, ORING_GNIAZDA[3]), kat, z, promien))
     return dodaj, odejmij
+
+
+ORING_GNIAZDA = (6.0, 1.0, 4.3, 0.75)      # O-ring 6 × 1 pod sześciokąt gniazda SMA: średnica, przekrój, promień i głębokość wybrania
+
+
+def _oring_gniazda(m):
+    """Gwint gniazda w plastikowej ściance sam nie jest szczelny. Wybranie ściska kupny O-ring o jedną czwartą."""
+    return m.uszczelniona_komora and GNIAZDA[m.gniazdo_typ].na_nakretke and GNIAZDA[m.gniazdo_typ].gwint < 7
+
+
+def oringi_gniazd(m, o):
+    """Podgląd O-ringów pod gniazdami, w stanie swobodnym."""
+    z, promien = _os_gniazda(m, o)
+    srednica, sznur, _, gleboko = ORING_GNIAZDA
+    torus = Part.makeTorus(srednica / 2 + sznur / 2, sznur / 2, App.Vector(gleboko - sznur / 2, 0, 0), App.Vector(1, 0, 0))
+    return Part.Compound([_na_miejsce(torus, kat, z, promien) for kat in KATY_GNIAZD[:o.kable]])
 
 
 def gniazda(m, o):

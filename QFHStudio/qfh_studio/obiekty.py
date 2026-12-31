@@ -1,5 +1,5 @@
 """Obiekty w dokumencie: projekt z parametrami oraz zależne od niego części."""
-from qfh_studio.jezyk import T
+from qfh_studio.jezyk import T, znak
 
 import os
 
@@ -25,7 +25,7 @@ KOLORY_PODGLADU = {"reflektor": KOLOR_MECHANIKI, "elektronika": KOLOR_PLYTEK, "z
                    "przewod": (0.13, 0.15, 0.18), "nosnik": (0.74, 0.77, 0.80), "blacha": KOLOR_MECHANIKI, "sruba": (0.48, 0.51, 0.55), "symetryzator": (0.33, 0.35, 0.40)}
 SCHEMAT = 4     # wersja zapisu w FCStd; 1 to QFH Studio 0.1, 2 to 0.2
 SLUPKOW = 4      # tyle uszu ma tarcza spirali
-METALOWE = ("druty", "reflektor", "oring", "zlacze", "przewod", "elektronika")     # podgląd części kupnych i drutu, nie do druku
+METALOWE = ("druty", "reflektor", "oring", "oring_stopki", "oring_gniazda", "zlacze", "przewod", "elektronika")     # podgląd części kupnych i drutu, nie do druku
 MIEKKIE = ("uszczelka_komory", "uszczelka", "uszczelka_oslony", "uszczelka_rury")      # drukowane z TPU, w osobnym pliku
 
 # właściwość dokumentu: (pole w Parametry, typ, grupa, opis)
@@ -55,6 +55,7 @@ WSPOLNE = {
     "Znaki": ("znaki", "App::PropertyBool", "Walec", T("Nacięcia przy ramionach: 1 = A1, 2 = B1, 3 = A2, 4 = B2")),
     "Obnizenie": ("obnizenie", "App::PropertyFloat", T("Antena"), T("Opuszczenie wewnętrznej, w długościach fali")),
     "Obrot": ("obrot", "App::PropertyFloat", T("Antena"), T("Kąt między antenami, stopnie")),
+    "SciankaRury": ("rura_scianka", "App::PropertyFloat", "Walec", T("mm, ścianka rury w osi; 0 = najwyżej 2 mm")),
 }
 DLA_PASMA = {
     "Czestotliwosc": ("f", "MHz"),
@@ -204,27 +205,18 @@ def ksztalt_czesci(czesc):
     return getattr(czesc, _pole_ksztaltu(czesc))
 
 
+KOMORA_TERENOWA = 36.0      # mm; tyle potrzeba na gniazdo SMA, łuk kabla i nakrętkę trzpienia
+OSLONA_TERENOWA = 28.0      # najmniejszy promień wewnętrzny osłony, pod którą mieści się kołnierz komory z uszczelką
+
+
 def przygotuj(p, m):
-    """Ostateczne parametry obu światów, radiowego i mechanicznego. Zwraca (p, m, uwagi)."""
+    """Ostateczne parametry obu światów, radiowego i mechanicznego. Zwraca (p, m, uwagi).
+
+    Każda zmiana wpisanej wartości trafia do uwag razem z powodem. Zestawu, którego nie da się zbudować, nie poprawiamy po cichu, tylko odrzucamy.
+    """
     p, uwagi = obl.normalizuj(p)
-    if m.teren not in (0,1,2) or not 3<=m.podzialka<=12 or not 0.3<=m.wypuklosc<=1.2:
-        raise ValueError("Sprawdź profil, podziałkę i wysokość moletu.")
-    if m.obrotowa and (m.stopka_m not in (16,20,24) or not m.uszczelniona_komora):
-        raise ValueError("Nakrętka wymaga M16, M20 lub M24 i komory z uszczelką.")
-    if m.uszczelniona_komora:
-        if not (p.qfh and m.komora and m.gniazdo_sma and not m.slupki and m.mocowanie==mech.GWINT_WEWNETRZNY
-                and m.oslona and m.oslona_mocowanie==mech.NA_WKRETY and m.gniazdo_typ=="sma_n"
-                and mech._promien_oslony(m,mech.obrys_anteny(p))>=28):
-            raise ValueError("Komora terenowa wymaga QFH z osłoną na wkręty Ø wew. min. 56 mm, SMA na nakrętkę bez LNA i dolnego gwintu wewnętrznego.")
-        m=replace(m,komora_wysokosc=max(36.,m.komora_wysokosc))
-    if m.stopka_m:
-        if not (p.qfh and p.na_rurze and len(p.pasma)==1 and p.segmenty==1 and m.oslona and m.mocowanie != mech.RURA):
-            raise ValueError(T("Gwint stopki wymaga jednej QFH na skrzydłach lub wspornikach, bez podziału, z osłoną i bez głowicy rury."))
-        g,h,r,k = mech.detale.wymiary(m)
-        p = replace(p, stopka=max(p.stopka,h+6+max(obl.uloz(p).promien_zewnetrzny)))
-        o = mech.obrys_anteny(p)
-        if not (k+1.5 <= o.przylacze <= r+2 and o.kanal <= k and r+3 < o.drut and 0.05 <= m.luz_stopki <= 0.45):
-            raise ValueError(T("Sprawdź rozmiar gwintu, luz i średnicę rury szkieletu. Dla RTK wybierz M20 i stosunek promieni 0,45."))
+    p, m, uwagi_polaczenia = _polaczenie_szkieletu(p, m)
+    uwagi += uwagi_polaczenia
     if not p.qfh:
         m, uwagi_mechaniki = mech.normalizuj(m, mech.obrys_anteny(p))
         if mech.potrzebna_podstawa(m) and not geometria_krzywych.ma_reflektor(p):
@@ -238,6 +230,103 @@ def przygotuj(p, m):
         uwagi_mechaniki += (T("Podstawa i osłona pasują do anteny o wyższej częstotliwości. "
                             "Dla drugiej zrób osobny projekt."),)
     return p, m, uwagi + uwagi_mechaniki
+
+
+# Pola, w których zero znaczy „dobierz”: wartość w modelu jest wtedy doborem, a nie poprawką.
+DOBIERANE = ("antena.stopka", "antena.rura_scianka")
+
+
+def zmiany(p, m, gotowe_p, gotowe_m):
+    """(dobrane, uwagi): wartości, które program dobrał w miejsce zera, i te, które model ma inne, niż wpisano.
+
+    Nazwy pól są takie jak w projekcie JSON, więc łatwo je tam znaleźć i poprawić.
+    """
+    pary = [(f"antena.{n}", a, b) for n, a, b in _rozne(p, gotowe_p)]
+    pary += [(f"antena.pasma[{i}].{n}", a, b) for i, (x, y) in enumerate(zip(p.pasma, gotowe_p.pasma)) for n, a, b in _rozne(x, y)]
+    pary += [(f"antena.krzywa.{n}", a, b) for n, a, b in _rozne(p.krzywa, gotowe_p.krzywa)]
+    pary += [(f"mechanika.{n}", a, b) for n, a, b in _rozne(m, gotowe_m)]
+    dobrane = [f"{nazwa} = {_wartosc(b)}" for nazwa, a, b in pary if nazwa in DOBIERANE and not a]
+    inne = [f"{nazwa}: {_wartosc(a)} → {_wartosc(b)}" for nazwa, a, b in pary if not (nazwa in DOBIERANE and not a)]
+    return dobrane, ((T("Wpisane → wykonane w modelu: {0}.").format("; ".join(inne)),) if inne else ())
+
+
+def _rozne(wpisane, wykonane):
+    for pole in fields(wpisane):
+        a, b = getattr(wpisane, pole.name), getattr(wykonane, pole.name)
+        if isinstance(a, float) and isinstance(b, (int, float)):
+            if abs(a - b) > 1e-6:
+                yield pole.name, a, b
+        elif isinstance(a, (bool, int, str)) and a != b:
+            yield pole.name, a, b
+
+
+def _wartosc(x):
+    if isinstance(x, bool):
+        return T("tak") if x else T("nie")
+    if isinstance(x, str):
+        return x if len(x) <= 24 else T("(definicja)")
+    return f"{x:.6g}".replace(".", znak())
+
+
+def _polaczenie_szkieletu(p, m):
+    """Sprawdza połączenie szkieletu z talerzem, komorę terenową i faktury. Zwraca (p, m, uwagi)."""
+    uwagi = []
+    for nazwa, wartosc, od, do in ((T("Profil konstrukcji"), m.teren, 0, 2), (T("Podziałka moletu"), m.podzialka, 3, 12),
+                                   (T("Wypukłość moletu"), m.wypuklosc, 0.3, 1.2)):
+        if not od <= wartosc <= do:
+            raise ValueError(T("{0}: {1:g} jest poza zakresem {2:g}-{3:g}.").format(nazwa, wartosc, od, do))
+    if m.jednoczesciowa and (m.stopka_m or m.obrotowa):
+        raise ValueError(T("Szkielet w jednej bryle z talerzem nie ma gwintu ani nakrętki. Wyłącz je albo wybierz inną konstrukcję."))
+    if m.obrotowa and not m.stopka_m:
+        raise ValueError(T("Nakrętka od spodu wymaga gwintu trzpienia. Wybierz M16, M20 albo M24."))
+    if m.stopka_m and m.stopka_m not in mech.detale.ROZMIARY:
+        raise ValueError(T("Gwint trzpienia M{0} nie jest w tabeli. Dostępne: {1}.").format(m.stopka_m, ", ".join(f"M{d}" for d in mech.detale.ROZMIARY)))
+    if m.obrotowa and not m.uszczelniona_komora:
+        raise ValueError(T("Nakrętka od spodu chowa się w komorze terenowej. Włącz komorę SMA z uszczelką."))
+    if m.uszczelniona_komora:
+        m = _komora_terenowa(p, m, uwagi)
+    if m.stopka_m or m.jednoczesciowa:
+        p = _trzpien_szkieletu(p, m, uwagi)
+    return p, m, tuple(uwagi)
+
+
+def _komora_terenowa(p, m, uwagi):
+    braki = [opis for dobrze, opis in (
+        (p.qfh, T("antena QFH")), (m.komora, T("włączona komora")), (m.gniazdo_sma and m.gniazdo_typ == "sma_n", T("gniazdo SMA na nakrętkę")),
+        (not m.slupki, T("komora bez słupków pod płytkę LNA")), (m.mocowanie == mech.GWINT_WEWNETRZNY, T("dolne mocowanie z gwintem wewnętrznym")),
+        (m.oslona and m.oslona_mocowanie == mech.NA_WKRETY, T("osłona na wkręty"))) if not dobrze]
+    if not braki and mech._promien_oslony(m, mech.obrys_anteny(p)) < OSLONA_TERENOWA:
+        braki.append(T("osłona o średnicy wewnętrznej co najmniej {0:g} mm (zwiększ odstęp osłony od drutu)").format(2 * OSLONA_TERENOWA))
+    if braki:
+        raise ValueError(T("Komora terenowa z uszczelką wymaga: {0}.").format("; ".join(braki)))
+    if m.komora_wysokosc < KOMORA_TERENOWA:
+        uwagi.append(T("Komora ma {0:g} mm wysokości zamiast wpisanych {1:g} mm: tyle potrzeba na gniazdo SMA, łuk kabla i nakrętkę.").format(KOMORA_TERENOWA, m.komora_wysokosc))
+        m = replace(m, komora_wysokosc=KOMORA_TERENOWA)
+    return m
+
+
+def _trzpien_szkieletu(p, m, uwagi):
+    co = T("Szkielet w jednej bryle z talerzem") if m.jednoczesciowa else T("Gwint trzpienia")
+    braki = [opis for dobrze, opis in (
+        (p.qfh and len(p.pasma) == 1, T("jedna antena QFH")), (p.segmenty == 1, T("forma bez podziału na części")),
+        (m.mocowanie != mech.RURA, T("mocowanie inne niż głowica rury")),
+        (m.jednoczesciowa or p.na_rurze, T("szkielet ze skrzydłami albo wspornikami")), (m.jednoczesciowa or m.oslona, T("osłona"))) if not dobrze]
+    if braki:
+        raise ValueError(T("{0} wymaga: {1}.").format(co, "; ".join(braki)))
+    if m.jednoczesciowa:
+        if not mech.potrzebna_podstawa(m):
+            raise ValueError(T("Szkielet w jednej bryle potrzebuje talerza. Włącz osłonę, komorę albo mocowanie."))
+        return p
+    g, h, r, k = mech.detale.wymiary(m)
+    stopka = h + 6 + max(obl.uloz(p).promien_zewnetrzny)
+    if p.stopka < stopka:
+        p = replace(p, stopka=stopka)
+    o = mech.obrys_anteny(p)
+    powody = mech.detale.zastrzezenia(m, o, mech._promien_komory(m, o) if m.komora else 1e9, mech._grubosc_talerza(m, o))
+    if powody:
+        raise ValueError(" ".join(powody))
+    uwagi += mech.detale.uwagi(m, o)
+    return p
 
 
 def _bez_podstawy(m):
@@ -258,8 +347,7 @@ def _ksztalt(p, m, rodzaj, numer, segment):
     if rodzaj in ("walec", "druty", "szablon_duza", "szablon_mala") and numer >= len(p.pasma):
         return Part.Shape()
     if rodzaj == "walec":
-        forma = geometria.segment(p, numer, segment)
-        return mech.detale.trzpien(forma,m) if m.stopka_m else forma
+        return _szkielet(p, m, geometria.segment(p, numer, segment))
     if rodzaj == "druty":
         return geometria.druty(p, obl.uloz(p), numer)
     o = mech.obrys_anteny(p)
@@ -271,8 +359,20 @@ def _ksztalt(p, m, rodzaj, numer, segment):
     return _obok(_drobna_czesc(p, m, rodzaj, numer), o, rodzaj, numer)
 
 
-WPROST_Z_MECHANIKI = {"docisk": lambda m,o: mech.detale.nakretka(m), "uszczelka_komory":mech.uszczelka_komory, "uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona,
-                      "zlacze": mech.gniazda, "przewod": mech.przewody}
+def _szkielet(p, m, forma):
+    """Forma z takim dołem, jakiego wymaga wybrane połączenie z talerzem."""
+    if forma.isNull() or not (m.stopka_m or m.jednoczesciowa):
+        return forma
+    o = mech.obrys_anteny(p)
+    if m.jednoczesciowa:
+        return mech.detale.jednolita(forma, mech.podstawa(m, o))
+    return mech.detale.trzpien(forma, m, mech._grubosc_talerza(m, o))
+
+
+WPROST_Z_MECHANIKI = {"docisk": lambda m, o: mech.detale.nakretka(m, mech._grubosc_talerza(m, o)), "uszczelka_komory": mech.uszczelka_komory,
+                      "uszczelka_oslony": mech.uszczelka_oslony, "podstawa": mech.podstawa, "komora": mech.komora, "oslona": mech.oslona,
+                      "zlacze": mech.gniazda, "przewod": mech.przewody,
+                      "oring_stopki": lambda m, o: mech.detale.bryla_oringu(m, mech._grubosc_talerza(m, o)), "oring_gniazda": mech.oringi_gniazd}
 CZESCI_MECHANIKI = (*WPROST_Z_MECHANIKI, "adapter", "uszczelka", "oring", "nakretka")
 
 
@@ -299,6 +399,8 @@ def _drobna_czesc(p, m, rodzaj, numer):
         return mech.zacisk_kabla(m, p.kabel)
     if rodzaj == "probka":
         return mech.probka_gwintu(m)
+    if rodzaj in ("probka_trzpienia", "probka_pierscienia"):
+        return mech.detale.probki(m)[rodzaj == "probka_pierscienia"]
     if rodzaj in ("para_antena", "para_obudowa"):
         return polaczenia.probka_pary(mech.definicja_zlacza(m))[rodzaj == "para_obudowa"]
     return geometria.szablon(p, numer, rodzaj == "szablon_duza")
@@ -307,7 +409,7 @@ def _drobna_czesc(p, m, rodzaj, numer):
 def _obok(bryla, o, rodzaj, numer):
     """Części, które nie należą do złożenia, stoją w rzędzie za anteną."""
     kolejnosc = {"zacisk": 0, "probka": 1, "slupek": 2, "szablon_duza": 2 + 2 * numer, "szablon_mala": 3 + 2 * numer,
-                 "para_antena": 1, "para_obudowa": 2}[rodzaj]
+                 "para_antena": 1, "para_obudowa": 2, "probka_trzpienia": -1, "probka_pierscienia": -2}[rodzaj]
     odstep = 2 * o.drut + 25
     bryla.translate(App.Vector((kolejnosc - 1) * odstep, 2 * odstep, 0))
     return bryla
@@ -454,27 +556,46 @@ def nowy_projekt(dokument):
 
 
 def buduj(p, m=mech.Mechanika(), swoboda=Swoboda(), projekt=None):
-    """Tworzy albo odświeża antenę w jednym kroku cofania."""
+    """Tworzy albo odświeża antenę w jednym kroku cofania. Gdy budowa się nie uda, dokument wraca do stanu sprzed niej."""
+    przygotuj(p, m)     # złe dane odrzucamy, zanim cokolwiek zmieni się w dokumencie
     dokument = projekt.Document if projekt else (App.ActiveDocument or App.newDocument("Antena_QFH"))
     dokument.openTransaction(T("Antena QFH"))
-    projekt = projekt or nowy_projekt(dokument)
-    zapisz(projekt, p, m, swoboda)
-    if "Miejsce" in projekt.PropertiesList:
-        from . import obiekty_rury
-        obiekty_rury.odswiez_po_antenie(projekt)
-    if projekt.Label.rstrip("0123456789") in obl.NAZWY_ANTEN.values():
-        # Własnej nazwy użytkownika nie ruszamy.
-        projekt.Label = obl.NAZWY_ANTEN[p.topologia]
-    return zakoncz_budowe(projekt, potrzebne_czesci(p, m))
+    try:
+        projekt = projekt or nowy_projekt(dokument)
+        zapisz(projekt, p, m, swoboda)
+        if "Miejsce" in projekt.PropertiesList:
+            from . import obiekty_rury
+            obiekty_rury.odswiez_po_antenie(projekt)
+        if projekt.Label.rstrip("0123456789") in obl.NAZWY_ANTEN.values():
+            # Własnej nazwy użytkownika nie ruszamy.
+            projekt.Label = obl.NAZWY_ANTEN[p.topologia]
+        return zakoncz_budowe(projekt, potrzebne_czesci(p, m))
+    except Exception:
+        wycofaj(dokument)
+        raise
+
+
+def wycofaj(dokument):
+    """Cofa otwartą transakcję i przelicza dokument, żeby kształty wróciły do zapisanych parametrów."""
+    if not getattr(dokument, "HasPendingTransaction", True):
+        return
+    dokument.abortTransaction()
+    dokument.recompute()
 
 
 def zakoncz_budowe(projekt, potrzebne):
-    _uzgodnij_czesci(projekt, potrzebne)
-    projekt.Document.recompute()
-    projekt.Document.commitTransaction()
-    bledy = [c.Label for c in czesci(projekt) if "Invalid" in c.State]
-    if bledy:
-        raise RuntimeError(T("Nie powstały: ") + ", ".join(bledy) + T(". Szczegóły są w Widoku raportu."))
+    """Zamyka krok cofania rozpoczęty przez edytor. Po błędzie dokument wraca do stanu sprzed budowy."""
+    dokument = projekt.Document
+    try:
+        _uzgodnij_czesci(projekt, potrzebne)
+        dokument.recompute()
+        bledy = [c.Label for c in czesci(projekt) if "Invalid" in c.State]
+        if bledy:
+            raise RuntimeError(T("Nie powstały: ") + ", ".join(bledy) + T(". Szczegóły są w Widoku raportu. Poprzedni model został przywrócony."))
+    except Exception:
+        wycofaj(dokument)
+        raise
+    dokument.commitTransaction()
     return projekt
 
 
@@ -512,12 +633,19 @@ def _czesci_krzywej(p, m):
 
 
 def _czesci_wyposazenia(m):
-    lista = [("podstawa", 0, 0)] * mech.potrzebna_podstawa(m)
+    # W konstrukcji jednoczęściowej talerz jest częścią szkieletu.
+    lista = [("podstawa", 0, 0)] * (mech.potrzebna_podstawa(m) and not m.jednoczesciowa)
     lista += [(nazwa, 0, 0) for nazwa in ("komora", "oslona", "zacisk") if getattr(m, nazwa)]
     if m.obrotowa:
-        lista.append(("docisk",0,0))
+        lista.append(("docisk", 0, 0))
+    if m.stopka_m:
+        lista.append(("oring_stopki", 0, 0))
+        if m.probka:
+            lista += [("probka_trzpienia", 0, 0), ("probka_pierscienia", 0, 0)]
     if m.uszczelniona_komora:
-        lista.append(("uszczelka_komory",0,0))
+        lista.append(("uszczelka_komory", 0, 0))
+        if m.gniazdo_sma and mech._oring_gniazda(m):
+            lista.append(("oring_gniazda", 0, 0))
     if m.komora and m.gniazdo_sma:
         lista += [("zlacze", 0, 0), ("przewod", 0, 0)]
     if m.probka and m.mocowanie in (mech.GWINT_ZEWNETRZNY, mech.GWINT_WEWNETRZNY):
@@ -644,7 +772,8 @@ def _nowa_czesc(projekt, rodzaj, numer, segment):
     return czesc
 
 
-NAZWY = {"docisk":"Nakrętka obrotowa szkieletu", "uszczelka_komory":"Uszczelka komory TPU", "stopa": T("Stopa krzyżaka"), "slupek": T("Słupek dystansowy (wydrukuj {0})").format(SLUPKOW), "reflektor": T("Reflektor z blachy"),
+NAZWY = {"docisk": T("Nakrętka trzpienia szkieletu"), "uszczelka_komory": T("Uszczelka komory TPU"), "oring_stopki": T("O-ring pod kołnierz szkieletu (kup 1)"),
+         "oring_gniazda": T("O-ring 6 × 1 pod gniazdo SMA (kup)"), "probka_trzpienia": T("Próbka trzpienia"), "probka_pierscienia": T("Próbka nakrętki"), "stopa": T("Stopa krzyżaka"), "slupek": T("Słupek dystansowy (wydrukuj {0})").format(SLUPKOW), "reflektor": T("Reflektor z blachy"),
          "podstawa": T("Podstawa"), "komora": T("Komora LNA"), "przewod": T("Kabel w puszce"), "oslona": T("Osłona"), "zacisk": T("Zacisk kabla"),
          "probka": T("Próbka gwintu"), "szablon_duza": T("Szablon do gięcia, duża pętla"),
          "szablon_mala": T("Szablon do gięcia, mała pętla"), "adapter": T("Adapter złącza"),
@@ -659,6 +788,8 @@ def _etykieta(projekt, rodzaj, numer, segment):
         return _modul(projekt).etykieta(projekt, rodzaj, numer, segment)
     if rodzaj in ("zlacze", "komora"):
         return _etykieta_puszki(projekt, rodzaj)
+    if rodzaj == "oring_stopki":
+        return T("O-ring {0:g} × {1:g} pod kołnierz szkieletu (kup 1)").format(*mech.detale.oring(projekt.MStopkaM))
     if rodzaj == "walec" and projekt.Topologia == obl.HELISA:
         return T("Płyta krzyżaka {0} {1} MHz").format('AB'[segment], _pasma_czesci(projekt, 0))
     if rodzaj == "walec" and projekt.Topologia == obl.SPIRALA:

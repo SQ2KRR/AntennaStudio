@@ -1,4 +1,32 @@
-# Stan projektu, 11.0
+# Stan projektu, 12.0
+
+## 12.0 — 31.12.2026, wydanie do prób
+
+Punkt wyjścia to paczka 11.0. Zakres i to, czego nie zrobiono, opisuje `docs/ZGODNOSC_12_0.md`; wyniki prób `RAPORT_TESTOW.md`.
+
+Co warto wiedzieć przed zmianami w edytorze QFH:
+
+- `teren.py`: połączenie szkieletu z talerzem. Jedna tabela `ROZMIARY` (gwint: skok) i stałe rowka O-ringu na górze pliku. `konstrukcja(m)` i `pola_konstrukcji(rodzaj, gwint)` tłumaczą cztery konstrukcje na trzy pola mechaniki (`stopka_m`, `obrotowa`, `jednoczesciowa`) i z powrotem. `zastrzezenia` zwraca powody odmowy, `uwagi` to, o czym trzeba wiedzieć przy montażu.
+- O-ring pod kołnierz ma średnicę wewnętrzną d + 4 mm, kołnierz promień d/2 + 5,5 mm. Po obu stronach rowka zostaje `OBOK_ROWKA` = 1,2 mm; pilnuje tego `test_polaczenia`. Nie zmniejszaj kołnierza bez przeliczenia tych ścianek.
+- `obiekty.przygotuj(p, m)` to jedyne miejsce, w którym projekt jest sprawdzany i uzupełniany przed budową. Rzuca `ValueError` z powodem albo zwraca uwagi. Niczego nie poprawia po cichu: każda zmiana wpisanej wartości ma uwagę, a `obiekty.zmiany` zestawia wpisane z wykonanym.
+- `obiekty.buduj` najpierw woła `przygotuj`, dopiero potem otwiera transakcję. Błąd w trakcie budowy trafia do `wycofaj`. `zakoncz_budowe` jest wspólne dla edytorów Wi-Fi, uchwytów i rury.
+- Dokument FCStd i projekt JSON przechowują wartości wpisane. Wartości wykonane (stopka, podniesiona komora) wylicza `przygotuj` przy każdej budowie.
+- `projekt_json.py`: format `GeneratorAnten-QFH-2`. Nowe pole dataclass dopisz do `DODANE` pod numerem wersji, w której doszło, dodaj zakres do `ZAKRESY`, opis do `docs/zbuduj_format_json.py` i uruchom ten skrypt. Test nie przejdzie bez opisu i bez odświeżonego `docs/FORMAT_JSON.md`.
+- `profile.py`: jedna tabela grubości dla edytorów QFH, uchwytów, kanału i rury. Anteny z katalogu mają nadal `konstrukcje/wytrzymalosc.py` z 9.0.
+- `panel_teren.Wymiary`: sekcje wzorca, suwmiarki, połączenia i profilu. Tryb suwmiarki niczego nie przestawia w pozostałych sekcjach; `Panel.pokaz_zalezne` wyszarza dobór i kalkulator i podaje powód przez `widzety.dostepna`.
+- `Panel.zbudowane` to stan panelu, z którego powstał model. Zegar co 0,7 s porównuje go z bieżącym i pokazuje pasek o nieaktualnym modelu. Suwaki ustawiane z programu nie zgłaszają zmian, dlatego nie da się tego oprzeć na sygnałach.
+- `Panel._klucz_strojenia` obejmuje tryb suwmiarki: wymiary z suwmiarki nigdy nie są brane za wynik strojenia.
+- `Parametry.rura_scianka`: 0 znaczy „jak w 11.0” (najwyżej 2 mm). Profil wzmocniony ustawia 2,5 mm, pancerny 3 mm.
+- Import FreeCAD-a w zwykłym Pythonie usuwa z modułu głównego nazwę `Path`. W skryptach uruchamianych poza FreeCAD-em importuj `pathlib` po modułach dodatku.
+- Ramka `BoundBox` bryły bez siatki bywa za duża (drut: 59,6 zamiast 50,0 mm). Wymiary drutu sprawdzaj przez `projekt_json.pomiar` albo w oknie FreeCAD-a, gdzie bryła ma już siatkę.
+
+Testy dodane w 12.0: `test_projekt_json.py`, `test_polaczenia.py`, `test_tlumaczenia.py` (jednostkowe), `polaczenia_freecad.py`, `stare_projekty_freecad.py` (bryły), `sprawdz_panel_qfh.py` (okno, trzy języki).
+Paczkę modeli tworzy `docs/zbuduj_paczke_modeli.py`.
+
+Niesprawdzone: wydruk którejkolwiek części, pasowanie gwintów, szczelność, pomiar RF, FreeCAD 1.1.3, Flatpak, Windows.
+Niewykonane: średnica drutu z izolacją, faktury i Wzory Powierzchni, podwójna QFH L1/L5, uszczelka wargowa, przerwanie budowy brył, projekt JSON dla innych rodzin.
+
+# Stan 11.0
 
 ## 11.0 • wydanie do prób
 

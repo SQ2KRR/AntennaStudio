@@ -4,7 +4,7 @@ from qfh_studio.jezyk import T, znak
 import os
 from dataclasses import replace
 
-from . import mechanika as mech
+from . import mechanika as mech, profile
 from .karty_projektu import PodgladZlacza
 from .konstrukcje.zlacza import GNIAZDA
 from .montaz import definicja, gwinty
@@ -205,12 +205,10 @@ class PolaMechaniki(QtWidgets.QWidget):
         return sekcja
 
     def wzmocnij(self, stopien):
-        self.pola_mocowania["grubosc"].ustaw((5.0, 7.0, 10.0)[stopien])
-        self.pola_wyposazenia["oslona_scianka"].ustaw((1.6, 2.4, 3.2)[stopien])
-        self.sruba.ustaw((5, 6, 6)[stopien])
+        profile.ustaw({**self.pola_mocowania, **self.pola_wyposazenia, "sruba": self.sruba}, profile.QFH, stopien)
         if self.mocowanie.wartosc() in (mech.OBEJMA, mech.KROCIEC):
             # Długość gwintu zostaje, bo musi pasować do obudowy.
-            self.pola_mocowania["dlugosc"].ustaw((16, 26, 36)[stopien])
+            self.pola_mocowania["dlugosc"].ustaw(profile.DLUGOSC_OBEJMY[stopien])
         self.wzmocniono.emit(stopien)
         self.zmieniono.emit()
 

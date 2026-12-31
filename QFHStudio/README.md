@@ -1,25 +1,32 @@
-# Generator Anten 11.0
+# Generator Anten 12.0
 
-## 11.0 • QFH z nakrętką, molet diamentowy i serie pomiarowe
+## 12.0 • QFH RTK i Teren: cztery połączenia szkieletu, projekt JSON w wersji 2
 
-W panelu QFH i helisa wybierz **RTK 100% · nakrętka**, następnie **Użyj wzorca** i **Zbuduj antenę**. Podstawowe modele z gwintem bezpośrednim nadal są dostępne. Warianty 95, 100 i 105% mają jednakowy przekrój drutu i nominalny gwint M20×1,5. Tryb z nakrętką wymaga terenowej komory z bocznym SMA na nakrętkę, osłony na wkręty oraz niezależnego dolnego gwintu wewnętrznego. Wariant ma zamknięte dno. Instrukcję zawiera docs/RTK_TEREN.md.
+Wydanie do prób. Żadnej części z tego wydania nikt jeszcze nie wydrukował ani nie zmierzył.
 
-Przełącznik wskazań wysokości przelicza osie na wymiary zewnętrzne i odwrotnie. Średnica zawsze zawiera drut. Edytor JSON sprawdza definicję przed wczytaniem. Funkcja serii zapisuje trzy projekty w wybranym folderze bez nadpisywania. Skaluje osie pętli i przelicza współczynniki przy skali wydruku 1. Przy wczytywaniu starszego JSON zachowuje jego kalibrację. Wymiary z suwmiarki wyłączają automatyczne strojenie. Dodatkowe wzorce L1, L5, 137 MHz i helisa 2,4 GHz są ustawieniami początkowymi do strojenia.
+**Od czego zacząć.** W panelu **QFH i helisa** wybierz w sekcji **Wzorzec i projekt JSON** wzorzec, na przykład
+*RTK 100% · nakrętka od spodu, komora szczelna*, kliknij **Użyj wzorca**, a potem **Zbuduj antenę**.
+Wzorce RTK i Teren mają wymiary z pomiaru czarnej anteny: Ø 50 mm po zewnętrznej stronie drutu, ramki 72 i 52 mm w osi drutu, drut 2,5 mm² (Ø 1,784 mm).
 
-Wybór profilu ustawia grubości i liczbę żeber. Wzór prosty lub diamentowy można wybrać osobno na osłonie i komorze SMA. Podziałka jest orientacyjna, aby liczba rombów na obwodzie była całkowita. Wąski pas na samym talerzu bez komory pozostaje prosty. W Rysunkach dostępny jest przekrój stopki. Dobór gwintu jest uruchamiany przyciskiem, nie zmienia wymiarów roboczych anteny.
+**Wymiary z suwmiarki.** Zaznacz **Buduj według wymiarów z suwmiarki**: pola wypełnią się wymiarami anteny z panelu, a model powstanie dokładnie z nich, bez strojenia.
+Średnica zawsze zawiera drut. Wysokości są w osi drutu albo, po zaznaczeniu pola obok, po jego zewnętrznej stronie; przełączenie przelicza liczby i nie zmienia modelu.
 
+**Połączenie szkieletu z talerzem.** Jedna lista, cztery konstrukcje: wsuwana na dwa wkręty, wkręcana w talerz, z nakrętką od spodu i szkielet w jednej bryle z talerzem.
+Gwint trzpienia od M10 × 1 do M36 × 2 wybierasz obok; **Dobierz gwint** wskaże pasujący. Zestaw, którego nie da się zbudować, program odrzuca z powodem i niczego nie zmienia sam.
+Przed całością wydrukuj próbki trzpienia i nakrętki (pole **Próbki pasowania do wydrukowania przed całością**).
 
-## Wariant 10.0 z bezpośrednim wkręcaniem
+**Profil konstrukcji.** Zwykła, Wzmocniona albo Pancerna ustawia naraz ścianki szkieletu i rury, osłonę, podstawę, śruby i żebra osłony.
+Panel wymienia, co ustawił profil i co zmieniłeś ręcznie. To grubości części, a nie klasa wytrzymałości.
 
-W panelu QFH i helisa wybierz RTK 100%, następnie „Użyj wzorca RTK” i „Zbuduj antenę”. Zastosowanie wzorca rozpoczyna nowy projekt. Można też otworzyć model FCStd po instalacji dodatku. Wzorce są w qfh_studio/wzorce. Przy zmianie rozmiaru anteny wybierz osobny wzorzec, nie skaluj STL. Gwinty i drut mają zachować wymiary.
+**Projekt JSON.** Zapisuje wszystkie ustawienia panelu razem z wymiarami po strojeniu. Błąd wczytania nazywa pole i podaje dozwolony zakres.
+Seria zapisuje kilka projektów różniących się skalą osi drutu do nowego podkatalogu. Opis pól: `docs/FORMAT_JSON.md`.
 
-W trybie suwmiarki średnicę mierz po drucie. Domyślne wysokości mierzone są między osiami drutu. Jeśli suwmiarką objąłeś również drut na obu końcach, zaznacz pomiar zewnętrzny i wpisz odczyty ponownie. Wymiary zastępują automatyczne strojenie. Porównaj L1, L5 i czas do FIX w tych samych warunkach. Osłona, dielektryk i montaż mogą zmienić wynik. Historyczne pliki 10.0 dla 95/105% zmieniają skalę wydruku, więc symulacja nie opisuje różnicy między wydrukami.
+**Po zmianie ustawień** panel mówi, że model i wyniki pokazują poprzedni stan. Po budowie komunikat wymienia wartości, które program dobrał albo wykonał inaczej, niż wpisano.
 
-JSON projektu jest osobny od JSON złącza. Zapisuje ustawienia panelu QFH i helisy, bez historii, wyników i zmian wykonanych ręcznie w bryłach. W trybie ręcznym edytuj wymiary_mm. Trzy liczby w mm mają pierwszeństwo przed współczynnikami pętli. W trybie automatycznym program po wczytaniu może ponownie dobrać geometrię.
+**Ważna zmiana względem 11.0:** kołnierz szkieletu M20 ma Ø 31 mm, a O-ring pod nim 24 × 2 mm (było Ø 28 i 22 × 2). Części z 11.0 i 12.0 nie są w tym miejscu wymienne.
 
-Szkielet RTK ma gwint M20×1,5 o długości 12 mm i przelot Ø12 w trzpieniu. Dobierz O-ring 22×2 mm (średnica wewnętrzna × przekrój) do rowka czołowego Ø21,4–26,6 mm o głębokości 1,6 mm. Wkręć szkielet z wolnym końcem przewodu, zanim przylutujesz przewód do bocznego SMA. Nie skręcaj przewodu. Pod urządzeniem pozostaje niezależny gwint wewnętrzny G 1/2. Sprawdź najpierw parę próbną z tego samego materiału, w tej samej orientacji i z tymi samymi ustawieniami druku. Luz promieniowy 0,15 mm to punkt wyjścia.
-
-Szkielet gwintowany wymaga pojedynczej QFH na skrzydłach lub wspornikach, bez segmentacji, z osłoną. Dobór rozmiaru jest ręczny. Uszczelkę osłony drukuj osobno z TPU. W profilu pancernym stosuj dołączony profil TPU zamiast sznura 2 mm. Wkręty pokrywy leżą poniżej rowka. Przed drukiem dobierz podpory, szczególnie pod kołnierzem i w komorze. Pliki STL zawierają wyłącznie części drukowane. Wymiary i montaż nowej stopki sprawdzaj w modelu 3D, starsze rysunki i opisy mogą wskazywać mocowanie wsuwane. Uszczelnienie SMA, styku komory z talerzem i dolnego przyłącza wymaga osobnego sprawdzenia. Nie deklarujemy klasy IP ani odporności mechanicznej.
+Dokumenty tego wydania: [instalacja i powrót do 11.0](docs/INSTALACJA.md), [RTK i Teren: składanie](docs/RTK_TEREN.md), [format projektu JSON](docs/FORMAT_JSON.md),
+[karta warsztatowa](docs/KARTA_WARSZTATOWA.md), [raport tłumaczeń](docs/TLUMACZENIA.md), [zgodność z zadaniami 1–23](docs/ZGODNOSC_12_0.md), [raport testów](RAPORT_TESTOW.md).
 
 
 ## Nowości 9.1

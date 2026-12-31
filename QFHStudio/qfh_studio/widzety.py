@@ -8,7 +8,7 @@ try:
 except ImportError:  # poza FreeCADem (testy, składanie PDF)
     from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import wyglad  # noqa: E402  dopiero po wyborze PySide powyżej
+from . import profile, wyglad  # noqa: E402  dopiero po wyborze PySide powyżej
 
 # Nazwy barw używane na wykresach i noniuszu → nazwy ze wspólnego wyglądu dodatków.
 NAZWY_BARW = {"base": "powierzchnia", "line": "linia", "field": "linia_pola", "ink": "tekst", "muted": "tekst_drugi",
@@ -255,10 +255,26 @@ class Wzmocnienie(QtWidgets.QWidget):
         uklad.setContentsMargins(0, 2, 0, 2)
         uklad.setSpacing(4)
         uklad.addWidget(etykieta(T("Ustaw wytrzymałość części"), "opis"), 0, 0, 1, 3)
-        for stopien, opis in enumerate((T("Zwykła"), T("Wzmocniona"), T("Pancerna"))):
+        for stopien, opis in enumerate(profile.NAZWY):
             g = guzik(opis, lambda s=stopien: akcja(s))
             g.setToolTip(T("Ustawia grubości ścianek, płyt i śrub w tym edytorze. Potem możesz poprawić każdy suwak osobno."))
             uklad.addWidget(g, 1, stopien)
+
+
+def dostepna(kontrolka, tak, powod=""):
+    """Włącza albo wyłącza kontrolkę. Wyłączona mówi w podpowiedzi, dlaczego, i co ją odblokuje.
+
+    Zwykłą podpowiedź odkładamy dopiero w chwili wyłączenia, bo panel nadaje podpowiedzi także po zbudowaniu kontrolek.
+    """
+    odlozona = kontrolka.property("podpowiedz")
+    if tak and odlozona is not None:
+        kontrolka.setToolTip(odlozona)
+        kontrolka.setProperty("podpowiedz", None)
+    elif not tak and powod:
+        if odlozona is None:
+            kontrolka.setProperty("podpowiedz", kontrolka.toolTip())
+        kontrolka.setToolTip(powod)
+    kontrolka.setEnabled(tak)
 
 
 def etykieta(tekst, rola):

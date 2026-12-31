@@ -5,14 +5,14 @@ import os
 from dataclasses import replace
 from math import ceil
 
-from . import krzywe, mechanika as mech, obiekty, obliczenia as obl, pliki, raport, rejestr, rysunki_edytorow, strojenie, teoria_edytorow
+from . import krzywe, mechanika as mech, obiekty, obliczenia as obl, pliki, profile, raport, rejestr, rysunki_edytorow, strojenie, teoria_edytorow
 from .panel_bazowy import PanelBazowy, pokaz_panel, przywroc_podpowiedzi, wlacz_podpowiedzi
 from .druty import OPOR_ZA_LINIA_75
 from .karty_projektu import KartaRysunkow
 from .panel_mechaniki import PolaMechaniki
 from .symulacja import zagniezdzone
 from . import informacje
-from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, Wybor, etykieta, guzik
+from .widzety import Lista, QtCore, QtWidgets, Sekcja, Suwak, Wybor, dostepna, etykieta, guzik
 from .wykresy import Wykres
 
 # Zakresy projektowe w MHz. Dwa okna: (dół, góra, początek przerwy, koniec przerwy).
@@ -28,6 +28,7 @@ DAWNE_ANTENY = {obl.KEEN: T("QFH Keena, fazowana (z wersji 1.x)"), obl.SPIRALA: 
 # MHz. Niżej formy nie da się wydrukować na stole 220 mm: QFH ma ponad 200 mm średnicy, a płyty helisy ponad 220 mm.
 ZAKRESY = {obl.KLASYCZNA: (300.0, 6000.0), obl.HELISA: (1150.0, 6000.0)}
 STOL = 220.0
+INNY_MODEL = object()       # stan, któremu nie odpowiada żadne ustawienie panelu
 # Impedancja, względem której liczymy SWR. Helisa ma ok. 140 Ω i pracuje przez linię λ/4 z kabla 75 Ω.
 OPORY = {obl.KLASYCZNA: 50.0, obl.KEEN: 50.0, obl.HELISA: OPOR_ZA_LINIA_75, obl.SPIRALA: 200.0}
 ZESTAWY = (
@@ -248,11 +249,16 @@ class Panel(PanelBazowy):
         super().__init__(okno)
         self.wyniki = []
         self.dostrojone, self.klucz = None, None
+        self.zbudowane = None           # stan panelu, z którego powstał model; inny stan znaczy, że model jest nieaktualny
         self.rodzaj_kalibracji = obl.KLASYCZNA
         self._uloz_kontrolki()
         self.ustaw(obl.Parametry((obl.Pasmo(1584.5, 51.0),)), mech.Mechanika(), strojenie.Swoboda())
         informacje.podlacz(self)
         self._wybierz_zestaw(*ZESTAWY[0][1:])
+        # Kontrolek jest ponad sto i każda ma własny sygnał, więc zamiast je wszystkie podłączać, porównujemy stan co chwilę.
+        self.straznik = QtCore.QTimer(self)
+        self.straznik.timeout.connect(self.sprawdz_aktualnosc)
+        self.straznik.start(700)
 
     # --- Kontrolki ---
 
@@ -263,17 +269,17 @@ class Panel(PanelBazowy):
         self.uklad.addWidget(self.przelacznik_trybu())
         self.uklad.addWidget(self.rzad_pomocy())
         self.mechanika = PolaMechaniki()
-        self.mechanika.wzmocniono.connect(lambda stopien: self.scianka.ustaw((2.0, 2.5, 3.0)[stopien]))
+        self.mechanika.wzmocniono.connect(lambda stopien: profile.ustaw({"scianka": self.scianka, "rura_scianka": self.rura_scianka}, profile.QFH, stopien))
         self.mechanika.zmieniono.connect(self.pokaz_zalezne)
         for sekcja in (self._sekcja_pasma(), self._sekcja_radiowa(), self._sekcja_szkieletu(), self.mechanika, self._sekcja_narzedzi()):
             self.uklad.addWidget(sekcja)
         from .panel_teren import Wymiary
         self.teren = Wymiary(self)
-        self.uklad.insertWidget(2,self.teren)
+        self.uklad.insertWidget(2, self.teren)
         self.uklad.addStretch(1)
         self.dodatkowe = [
             self.auto_smuklosc, self.auto_skret, self.smuklosc, self.skret, self.giecie, self.kalkulator, self.srednica_max, self.wysokosc_max,
-            *self.cele.values(), *self.pola_krzywej.values(), self.rodzaj_spirali, self.rura, self.wsporniki, self.segmenty, self.luz_drutu,
+            *self.cele.values(), *self.pola_krzywej.values(), self.rodzaj_spirali, self.rura, self.rura_scianka, self.wsporniki, self.segmenty, self.luz_drutu,
             self.luz_pasowania, self.stol, self.rowek, self.szablony, *(k for b in self.pasma for k in b.dodatkowe), *self.mechanika.dodatkowe]
         self.strona_wynikow, self.rysunki = StronaWynikow(self.zapisz_serie), KartaRysunkow()
         self.rysunki.zapis.connect(self.zapisz_raport)
@@ -289,6 +295,11 @@ class Panel(PanelBazowy):
         pion.setContentsMargins(6, 6, 0, 0)
         pion.addWidget(self.zakladki)
         pion.addWidget(self.strony, 1)
+        self.nieaktualne = etykieta(T("▲ Ustawienia zmieniły się po budowie. Model, wyniki i pliki eksportu pokazują poprzedni stan: kliknij „Zbuduj antenę”."), "stan")
+        self.nieaktualne.setProperty("poziom", "uwaga")
+        self.nieaktualne.setToolTip(T("Eksport STL, 3MF i STEP zapisuje bryły z dokumentu, czyli antenę sprzed zmiany ustawień."))
+        self.nieaktualne.hide()
+        pion.addWidget(self.nieaktualne)
         pion.addWidget(self.stopka())
         self.karta_wymiarow = informacje.Karta(self)
         pion.insertWidget(pion.count()-1, self.karta_wymiarow)
@@ -330,7 +341,9 @@ class Panel(PanelBazowy):
         self.gotowe_druty = Wybor([nazwa for _, nazwa in DRUTY])
         self.gotowe_druty.grupa.setExclusive(False)
         self.gotowe_druty.zmieniono.connect(self._wybierz_drut)
+        self.gotowe_druty.setToolTip(T("Typowe przewody instalacyjne. Podana średnica dotyczy gołej żyły, bez izolacji. Inną średnicę wpisz niżej."))
         self.drut = Suwak(T("Średnica gołego drutu"), 0.3, 30, "mm", 3, True)
+        self.drut.zmieniono.connect(lambda _: self._zaznacz_drut())
         self.giecie = Suwak(T("Promień gięcia drutu"), 0.5, 60, "mm", 1, True)
         self.polaryzacja = Wybor(("RHCP", "LHCP"))
         self.srednica_max = Suwak(T("Największa średnica (0 = bez ograniczeń)"), 0, 600, "mm", 0)
@@ -367,6 +380,9 @@ class Panel(PanelBazowy):
         self.rowek = Wybor((T("Rowek między żebrami"), T("Rowek wcięty w ściankę")))
         self.scianka = Suwak(T("Grubość ścianki"), obl.SCIANKA_MIN, obl.SCIANKA_MAX, "mm", 1)
         self.rura = Suwak(T("Rura w osi / średnica anteny"), 0.3, 0.7, "", 2)
+        self.rura_scianka = Suwak(T("Ścianka rury w osi (0 = dobiera program)"), 0, obl.RURA_SCIANKA_MAX, "mm", 1, False,
+                                  T("Grubość ścianki rury, na której stoją skrzydła. Zero zostawia dobór programowi: tyle co ścianka szkieletu, najwyżej 2 mm. "
+                                    "Profil wzmocniony ustawia 2,5 mm, a pancerny 3 mm. W rurze zawsze zostaje miejsce na kabel."))
         self.wsporniki = Suwak(T("Piętra wsporników"), 1, 12, "", 0)
         self.segmenty = Suwak(T("Podział na segmenty"), 1, 8, "", 0)
         self.luz_drutu = Suwak(T("Luz drutu w rowku i otworach"), 0, 1, "mm", 2)
@@ -377,7 +393,7 @@ class Panel(PanelBazowy):
         self.znaki = QtWidgets.QCheckBox(T("Znaki ramion na brzegu walca"))
         self.znaki.setToolTip(T("Nacięcia obok ramion: jedno A1, dwa B1, trzy A2, cztery B2. Oznaczenia są te same co na schemacie."))
         self.stol = etykieta(T("Po zbudowaniu modelu kliknij „Wymiary…” i ustaw pole drukarki X, Y, Z."), "opis")
-        sekcja.dodaj(self.szkielet, self.rowek, self.scianka, self.rura, self.wsporniki, self.segmenty, self.luz_drutu,
+        sekcja.dodaj(self.szkielet, self.rowek, self.scianka, self.rura, self.rura_scianka, self.wsporniki, self.segmenty, self.luz_drutu,
                      self.luz_pasowania, self.kabel, self.kanal, self.szablony, self.znaki, self.stol)
         return sekcja
 
@@ -392,24 +408,26 @@ class Panel(PanelBazowy):
         self.pasma[0].tytul.setText(T("Antena wewnętrzna (wyższa częstotliwość)") if podwojna else T("Zakres częstotliwości"))
         self.pasma[1].tytul.setText(T("Antena zewnętrzna (niższa częstotliwość)"))
         kalkulator = self.kalkulator.isChecked() and klasyczna
+        recznie = hasattr(self, "teren") and self.teren.recznie.isChecked() and klasyczna
+        z_suwmiarki = T("Kształt anteny wynika z wymiarów z suwmiarki. Wyłącz „Buduj według wymiarów z suwmiarki”, żeby to pole znowu działało.")
+        z_kalkulatora = T("Wymiary liczy kalkulator, więc program niczego nie dobiera. Wyłącz „Wymiary z kalkulatora”, żeby włączyć dobór.")
+        dobiera_program = T("Tę wartość dobiera program. Wyłącz dobór nad tym polem, żeby wpisać ją ręcznie.")
         self.kalkulator.setVisible(klasyczna)
+        dostepna(self.kalkulator, not recznie, T("Wymiary z suwmiarki nie przechodzą ani przez kalkulator, ani przez strojenie."))
         self.auto_smuklosc.setText(T("Dobierz D/H do pasma") if qfh else T("Dobierz wymiary do pasma"))
-        self.auto_smuklosc.setEnabled(not kalkulator)
         self.auto_skret.setVisible(klasyczna)
-        self.auto_skret.setEnabled(not kalkulator)
+        for pole in (self.auto_smuklosc, self.auto_skret):
+            dostepna(pole, not kalkulator and not recznie, z_suwmiarki if recznie else z_kalkulatora)
         self.smuklosc.setVisible(qfh)
-        self.smuklosc.setEnabled(not self.auto_smuklosc.isChecked() or kalkulator)
-        if hasattr(self,"teren") and self.teren.recznie.isChecked():
-            self.smuklosc.setEnabled(False)
-            self.auto_skret.setEnabled(False)
-            self.auto_smuklosc.setEnabled(False)
+        dostepna(self.smuklosc, not recznie and (not self.auto_smuklosc.isChecked() or kalkulator), z_suwmiarki if recznie else dobiera_program)
         self.giecie.setVisible(qfh)
         self._pokaz_krzywa(rodzaj)
         self.skret.setVisible(klasyczna)
-        self.skret.setEnabled(not self.auto_skret.isChecked() or kalkulator)
+        dostepna(self.skret, not self.auto_skret.isChecked() or kalkulator or recznie, dobiera_program)
         szkielet = self.szkielet.wartosc()
         na_rurze = szkielet in (obl.SKRZYDLA, obl.WSPORNIKI)
-        self.rura.setVisible(qfh and na_rurze)
+        for kontrolka in (self.rura, self.rura_scianka):
+            kontrolka.setVisible(qfh and na_rurze)
         self.wsporniki.setVisible(qfh and szkielet == obl.WSPORNIKI)
         for kontrolka in (self.rowek, self.kanal):
             kontrolka.setVisible(qfh and not na_rurze)
@@ -419,6 +437,8 @@ class Panel(PanelBazowy):
         self.mechanika.pokaz_zalezne()
         for pasmo in self.pasma:
             pasmo.pokaz()
+        if hasattr(self, "teren"):
+            self.teren.pokaz_zalezne()
         self.ukryj_dodatkowe()
         if not self.zaawansowane.isChecked():
             for pasmo in self.pasma:
@@ -447,7 +467,8 @@ class Panel(PanelBazowy):
         dobierane = ("obwod", "kat", "obwod_zewn", "odstep" if z_reflektorem else "srednica_wewn")
         for nazwa, pole in self.pola_krzywej.items():
             pole.setVisible(widoczne[nazwa])
-            pole.setEnabled(not (self.auto_smuklosc.isChecked() and nazwa in dobierane))
+            dostepna(pole, not (self.auto_smuklosc.isChecked() and nazwa in dobierane),
+                     T("Tę wartość dobiera program. Wyłącz „Dobierz wymiary do pasma”, żeby wpisać ją ręcznie."))
 
     def _zmien_rodzaj(self):
         """Nowy rodzaj anteny ma inną typową impedancję, liczbę ramion i zwojów."""
@@ -493,10 +514,7 @@ class Panel(PanelBazowy):
             self.pola_krzywej["zwoje"].ustaw(min(6.0, max(3.5, int(2 * (STOL - 25) / (0.24 * fala)) / 2)))
 
     def _wybierz_zestaw(self, topologia, nazwy):
-        self.teren.recznie.setChecked(False)
-        self.teren.gwint.ustaw(0)
-        self.teren.obrotowa.setChecked(False)
-        self.teren.szczelna.setChecked(False)
+        self.teren.zeruj()
         self.topologia.ustaw(topologia)
         self._zmien_rodzaj()
         self.tryb.ustaw(len(nazwy) - 1)
@@ -510,9 +528,13 @@ class Panel(PanelBazowy):
         self.pokaz_zalezne()
 
     def _wybierz_drut(self, i):
-        for guzik_drutu in self.gotowe_druty.grupa.buttons():
-            guzik_drutu.setChecked(False)
         self.drut.ustaw(DRUTY[i][0])
+        self._zaznacz_drut()
+
+    def _zaznacz_drut(self):
+        """Zaznaczony jest ten przycisk, którego średnicę ma suwak. Własna średnica nie zaznacza żadnego."""
+        for (srednica, _), przycisk in zip(DRUTY, self.gotowe_druty.grupa.buttons()):
+            przycisk.setChecked(abs(self.drut.wartosc() - srednica) < 0.0005)
 
     # --- Ustawienia <-> parametry ---
 
@@ -520,9 +542,10 @@ class Panel(PanelBazowy):
         self.tryb.ustaw(len(p.pasma) - 1)
         for kontrolka, pasmo in zip(self.pasma, p.pasma):
             kontrolka.ustaw(pasmo)
-        for nazwa in ("smuklosc", "skret", "drut", "scianka", "rura", "wsporniki", "segmenty", "luz_drutu",
+        for nazwa in ("smuklosc", "skret", "drut", "scianka", "rura", "rura_scianka", "wsporniki", "segmenty", "luz_drutu",
                       "luz_pasowania", "kabel"):
             getattr(self, nazwa).ustaw(getattr(p, nazwa))
+        self._zaznacz_drut()
         for nazwa, pole in self.cele.items():
             pole.ustaw(getattr(p, nazwa))
         self.giecie.ustaw(p.promien_giecia)
@@ -541,7 +564,7 @@ class Panel(PanelBazowy):
         self.polaryzacja.ustaw(0 if p.prawoskretna else 1)
         if m:
             self.mechanika.ustaw(m)
-            self.teren.ustaw(p,m)
+            self.teren.ustaw(p, m)
             self.szablony.setChecked(m.szablony)
         if swoboda:
             self.auto_smuklosc.setChecked(swoboda.smuklosc)
@@ -555,19 +578,44 @@ class Panel(PanelBazowy):
             self.topologia.addItem(DAWNE_ANTENY[topologia], topologia)
 
     def odczytaj(self):
+        return self.teren.odczytaj(self.odczytaj_bez_suwmiarki())
+
+    def odczytaj_bez_suwmiarki(self):
+        """Parametry z suwaków. Wymiary z suwmiarki dokłada dopiero `odczytaj()`."""
         ile = 2 if self.tryb.wartosc() == 1 and self.topologia.wartosc() == obl.KLASYCZNA else 1
         krzywa = krzywe.Krzywa(ramiona=self.ramiona.wartosc(), rodzaj=self.rodzaj_spirali.wartosc(),
                                reflektor=self.reflektor.isChecked(),
                                **{n: pole.wartosc() for n, pole in self.pola_krzywej.items()})
-        return self.teren.odczytaj(obl.Parametry(
+        return obl.Parametry(
             tuple(k.odczytaj() for k in self.pasma[:ile]),
             topologia=self.topologia.wartosc(), szkielet=self.szkielet.wartosc(), krzywa=krzywa,
             rowek_wciety=self.rowek.wartosc() == 1, kanal=self.kanal.isChecked(), znaki=self.znaki.isChecked(),
             prawoskretna=self.polaryzacja.wartosc() == 0, promien_giecia=self.giecie.wartosc(),
             wsporniki=int(self.wsporniki.wartosc()), segmenty=int(self.segmenty.wartosc()),
-            **{n: getattr(self, n).wartosc() for n in ("smuklosc", "skret", "drut", "scianka", "rura", "luz_drutu",
+            **{n: getattr(self, n).wartosc() for n in ("smuklosc", "skret", "drut", "scianka", "rura", "rura_scianka", "luz_drutu",
                                                        "luz_pasowania", "kabel")},
-            **{n: pole.wartosc() for n, pole in self.cele.items()}))
+            **{n: pole.wartosc() for n, pole in self.cele.items()})
+
+    def parametry_do_zapisu(self, bez_suwmiarki=False):
+        """Antena z panelu razem z wymiarami ze strojenia, jeśli nadal do niej pasują. To ona trafia do pliku JSON."""
+        if self.teren.recznie.isChecked() and not bez_suwmiarki:
+            return self.odczytaj()
+        p = self.odczytaj_bez_suwmiarki()
+        d = self.dostrojone
+        if d is None or self.klucz != self._klucz_strojenia(obl.normalizuj(p)[0]):
+            return p
+        if not p.qfh:
+            return replace(p, krzywa=d.krzywa)
+        pasma = tuple(replace(b, dlugosc=s.dlugosc, rozstrojenie=s.rozstrojenie) for b, s in zip(p.pasma, d.pasma))
+        return replace(p, pasma=pasma, smuklosc=d.smuklosc, skret=d.skret, obnizenie=d.obnizenie, obrot=d.obrot)
+
+    def przyjmij_wymiary(self, p):
+        """Projekt z pliku ma już wymiary po strojeniu: zapamiętujemy je, żeby budowa nie szukała ich od nowa."""
+        policzone = p.qfh and bool(p.pasma[0].dlugosc) and not self.teren.recznie.isChecked()
+        self.dostrojone = p if policzone else None
+        self.klucz = self._klucz_strojenia(obl.normalizuj(self.odczytaj_bez_suwmiarki())[0]) if policzone else None
+        # Jeśli w dokumencie stoi poprzednia antena, panel i model od tej chwili się różnią.
+        self.zbudowane = INNY_MODEL if self._projekt_istnieje() else None
 
     def odczytaj_mechanike(self):
         return self.teren.mechanika(replace(self.mechanika.odczytaj(self.kabel.wartosc()), szablony=self.szablony.isChecked()))
@@ -580,7 +628,7 @@ class Panel(PanelBazowy):
 
     def rozpocznij(self):
         try:
-            obiekty.przygotuj(self.odczytaj(),self.odczytaj_mechanike())
+            obiekty.przygotuj(self.odczytaj(), self.odczytaj_mechanike())
         except ValueError as blad:      # zła definicja złącza: lepiej powiedzieć teraz niż po minucie liczenia
             self._komunikat(T("■ Sprawdź projekt. {0}").format(blad), "blad")
             return
@@ -601,7 +649,9 @@ class Panel(PanelBazowy):
         return (tuple((round(b.f, 3), round(b.szerokosc, 3), b.przerwa_od, b.przerwa_do) for b in p.pasma),
                 p.drut, p.promien_giecia, p.topologia, p.opor, p.swr_cel, p.osiowosc_cel, p.zysk_cel, s,
                 None if s.smuklosc else p.smuklosc, None if s.skret else p.skret,
-                len(p.pasma) == 2 and p.na_rurze, self.kalkulator.isChecked(), None if p.qfh else self._krzywa_bez_strojonych(p, s))
+                len(p.pasma) == 2 and p.na_rurze, self.kalkulator.isChecked(), None if p.qfh else self._krzywa_bez_strojonych(p, s),
+                # Wymiary z suwmiarki nie są wynikiem strojenia i po wyłączeniu tego trybu nie mogą za taki uchodzić.
+                self.teren.recznie.isChecked())
 
     @staticmethod
     def _krzywa_bez_strojonych(p, swoboda):
@@ -642,8 +692,13 @@ class Panel(PanelBazowy):
         self.rysunki.ustaw(rysunki_edytorow.dla_qfh(self.projekt))
         # Pokazujemy to, co powstało: po przycięciu do zakresu i ułożeniu pasm.
         self.ustaw(p, replace(gotowe_m, stopka=m.stopka), swoboda)
-        tekst, poziom = raport.zloz(gotowe_p, wyniki, uwagi + uwagi_budowy, None)
+        dobrane, zmienione = obiekty.zmiany(p, m, gotowe_p, gotowe_m)
+        tekst, poziom = raport.zloz(gotowe_p, wyniki, uwagi + uwagi_budowy + zmienione, None)
+        if dobrane:
+            tekst += "<br>" + T("● Dobrane przez program: {0}.").format(", ".join(dobrane))
         self._komunikat(tekst, poziom)
+        self.zbudowane = self._stan()
+        self.nieaktualne.hide()
         informacje.zapisz(self)
         self.pokaz_calosc(nowy)
         self.karta_wymiarow.zmierz()
@@ -695,6 +750,20 @@ class Panel(PanelBazowy):
         self.pasma[i].ustaw_skale(stara * k)
         self._komunikat(raport.po_polsku(T("● Pomiar leży {0:.1f}% {1} modelu. Skala zmieniona z {2:.4f} na {3:.4f}. Kliknij „Zbuduj antenę”.<br>Pomiar SWR nie potwierdza polaryzacji RHCP.").format(abs(k - 1) * 100, T('powyżej') if k > 1 else T('poniżej'), stara, skala.wartosc())), "ok")
 
+    def _stan(self):
+        try:
+            return self.odczytaj(), self.odczytaj_mechanike(), self.odczytaj_swobode()
+        except ValueError:      # wymiary z suwmiarki, z których nie wynika żadna antena: to też inny stan niż zbudowany
+            return None
+
+    def sprawdz_aktualnosc(self):
+        """Model w dokumencie odpowiada panelowi tylko do pierwszej zmiany ustawień. Potem mówimy o tym wprost."""
+        nieaktualny = self.zbudowane is not None and self._projekt_istnieje() and not self.obliczenia_trwaja and self._stan() != self.zbudowane
+        if nieaktualny != self.nieaktualne.isVisibleTo(self):
+            self.nieaktualne.setVisible(nieaktualny)
+        self.teren.opisz_profil()       # suwaki ustawiane z programu nie zgłaszają zmian, więc opis odświeżamy razem ze znacznikiem
+        return nieaktualny
+
     def otworz(self, projekt):
         """Wczytuje projekt z dokumentu razem z jego wymiarami, żeby dodanie podstawy ich nie zmieniło."""
         self._nowy()
@@ -707,9 +776,12 @@ class Panel(PanelBazowy):
         informacje.przywroc(self)
         self.rysunki.ustaw(rysunki_edytorow.dla_qfh(projekt))
         policzone = p.pasma[0].dlugosc or not p.qfh
-        self.kalkulator.setChecked(self.teren.recznie.isChecked() or not policzone)
+        recznie = self.teren.recznie.isChecked()
+        self.kalkulator.setChecked(not policzone and not recznie)
         self.dostrojone = p if policzone else None
         self.klucz = self._klucz_strojenia(obl.normalizuj(self.odczytaj())[0])
+        # Dokument zawiera model zbudowany z tych ustawień, więc panel i model są zgodne.
+        self.zbudowane = self._stan()
 
 
 def _otworz_wifi():

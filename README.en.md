@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Antenna Generator) 9.1
+# Generator Anten (Antenna Generator) 12.0
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 9.1 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 12.0 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Download version 9.1](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-9.1.zip)
+### [⬇ Download version 12.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-12.0.zip)
 
 <table>
 <tr>
@@ -30,6 +30,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 - Boom and mast mounts, connectors, junction boxes and covers
 - Three strength levels and three reinforcement styles for the parts, strong insulators for wire antennas
 - Rugged feed box with a TPU gasket for wire dipoles and Delta Loops
+- RTK QFH from caliper dimensions: four frame-to-plate joints, a chamber with a TPU gasket, the design saved as a JSON file
 - Assembly drawings and a “Print and buy” sheet
 - STL, 3MF, STEP, PDF, SVG and CSV export
 
@@ -55,12 +56,14 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 - RF results come from a computational model. A finished antenna must be measured.
 - The strength of the parts and insulators is calculated. Load them on the ground before hanging the antenna.
 - The QFH prototype reached RTK FIX, but its gain and radiation pattern have not been measured.
+- The RTK and Teren QFH models of release 12.0 have been checked in CAD only. Nobody has printed or measured them yet.
 - The `QFHStudio` folder keeps its old name so that earlier projects still open.
 
 ## Documentation
 
 - [QFH antenna step by step (Polish)](dokumentacja/ANTENA_QFH_KROK_PO_KROKU.md)
 - [How to build the RTK base station (Polish)](QFHStudio/docs/STACJA_BS.md)
+- [RTK and Teren QFH: assembly (Polish)](QFHStudio/docs/RTK_TEREN.md)
 - [User guide, PDF (Polish)](QFHStudio/docs/INSTRUKCJA.pdf)
 - [Antenna list (Polish)](QFHStudio/README.md)
 - [Test report (Polish)](QFHStudio/RAPORT_TESTOW.md)

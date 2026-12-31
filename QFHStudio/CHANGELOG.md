@@ -1,5 +1,56 @@
 # Historia zmian
 
+## 12.0 — 31.12.2026
+
+Wydanie do prób. Numer 12.0, bo projekt JSON ma nowy format (wersja 2), którego 11.0 nie przeczyta. Pliki z 10.0 i 11.0 otwierają się w 12.0.
+
+**Poprawność budowy QFH**
+
+- **Model nie zmienia się po cichu.** Każda wartość, którą program wykonał inaczej, niż wpisano, trafia do komunikatu po budowie razem z powodem, a wartości dobrane w miejsce zera są wymienione osobno. Nazwy są takie jak w projekcie JSON, na przykład `mechanika.komora_wysokosc: 20 → 36`.
+- **Znacznik nieaktualnego modelu.** Po każdej zmianie ustawień panel mówi, że model, wyniki i pliki eksportu pokazują poprzedni stan.
+- **Wymiary z suwmiarki niczego nie przestawiają.** Włączenie trybu wypełnia pola wymiarami anteny z panelu, a wyłączenie zostawia dobór D/H, skrętu i kalkulator tak, jak były. W 11.0 wyłączenie zerowało wymiary po strojeniu i zaokrąglało D/H. Pola pamiętają sześć miejsc po przecinku.
+- Helisa, spirala i dwie anteny wyłączają wymiary z suwmiarki jawnie, z komunikatem.
+- **Wyszarzone pole mówi dlaczego** i co je odblokuje.
+- Przycisk drutu jest zaznaczony tylko wtedy, gdy suwak ma jego średnicę. Dla 2,5 mm² to 1,784 mm; własna średnica nie zaznacza żadnego.
+- Wczytanie wzorca albo projektu przy zbudowanej antenie pyta, czy ją zastąpić, czy otworzyć nowy dokument.
+- Gotowy zestaw wybrany po wzorcu nie dziedziczy już jego gwintu, komory terenowej ani faktur.
+- **Nieudana budowa nie zostawia połowy modelu.** Zestaw, którego nie da się zbudować, jest odrzucany przed pierwszą zmianą w dokumencie. Błąd w trakcie budowy wycofuje transakcję i przywraca poprzedni model.
+- Projekt JSON anteny strojonej zawiera wymiary po strojeniu, więc opisuje to, co zbudowano. Wczytany z pliku buduje się bez ponownego strojenia.
+
+**Połączenie szkieletu z talerzem**
+
+- **Cztery konstrukcje na jednej liście:** wsuwana na dwa wkręty, wkręcana w talerz, z nakrętką od spodu i szkielet w jednej bryle z talerzem. W ostatniej powstaje jedna bryła z drożnym kanałem kabla, a osłona i komora zostają zdejmowane.
+- **Gwinty trzpienia M10 × 1 i M12 × 1,5** obok M16, M20, M24, M30 i M36. Małe mają mniejszy kanał kabla; program mówi, gdy nie przejdzie przez niego zaciśnięty wtyk SMA.
+- **Próbki pasowania** trzpienia i nakrętki dla wybranego rozmiaru.
+- **Odmowa z konkretnym powodem:** za cienka ścianka pod gwintem, za wąski kanał na kabel, kołnierz pod drutami, nakrętka między słupkami komory. Program nigdy nie zmienia wybranego gwintu sam.
+- **Kołnierz i O-ring.** W 11.0 rowek O-ringu leżał 0,45–0,63 mm od gwintu. Teraz po obu stronach rowka zostaje co najmniej 1,2 mm: kołnierz M20 ma Ø 31 mm zamiast 28, a O-ring 24 × 2 mm zamiast 22 × 2. Części 11.0 i 12.0 nie są w tym miejscu wymienne.
+- **O-ring 6 × 1 mm pod gniazdo SMA** w komorze terenowej. O-ringi są częściami modelu i trafiają do wykazu jako kupne.
+- Instrukcja montażu ma kroki dla każdej konstrukcji, a rysunek przekroju bierze wymiary z tej samej tabeli co bryły.
+
+**Profile konstrukcji**
+
+- Jedna tabela profili Zwykła, Wzmocniona i Pancerna dla wszystkich edytorów (`profile.py`).
+- **Profil pancerny naprawdę pogrubia rurę szkieletu:** 3 mm zamiast 2. Nowe pole „Ścianka rury w osi”; zero zostawia dobór jak w 11.0.
+- Panel pokazuje, które wymiary ustawia profil i które zmieniłeś ręcznie. Przycisk „Przywróć wymiary profilu” cofa tylko te zmiany.
+
+**Projekt JSON**
+
+- Format `GeneratorAnten-QFH-2` z opisem w `docs/FORMAT_JSON.md`. Pliki w wersji 1 otwierają się; brakujące pola dostają wartości, przy których model wychodzi jak w 11.0.
+- Błąd wczytania podaje ścieżkę pola, jego wartość i dozwolony zakres z jednostką. Program wymienia brakujące i nieznane pola, odrzuca `NaN`, nieskończoności, obce pliki i pliki z nowszego programu.
+- Edytor tekstu ma przycisk „Sprawdź”, a po błędzie tekst zostaje do poprawy.
+- Zapis najpierw do pliku tymczasowego: przerwany zapis nie niszczy poprzedniego projektu.
+- Definicja złącza montażowego to nadal osobny plik; wczytana w złym miejscu dostaje komunikat, gdzie pasuje.
+- **Seria z zakresem i krokiem.** Każda seria trafia do nowego podkatalogu i nie nadpisuje poprzedniej.
+
+**Tłumaczenia**
+
+- Sekcje dodane w 10.0 i 11.0 są przetłumaczone na angielski i rosyjski: 241 nowych wpisów w każdym katalogu, każda kontrolka ma podpowiedź.
+- Nowy test sprawdza komplet kluczy, pola formatowania, alfabet w każdym katalogu i napisy, które omijają tłumaczenie.
+
+**Czego 12.0 nie robi**
+
+Lista jest w `docs/ZGODNOSC_12_0.md`. Najważniejsze: nie ma osobnej średnicy drutu z izolacją, nowych faktur ani integracji z Wzorami Powierzchni, podwójna QFH L1/L5 zachowuje ostrzeżenie z 11.0, a żadnej części nikt jeszcze nie wydrukował ani nie zmierzył.
+
 ## 11.0 • wydanie do prób
 
 Nowy sposób montażu z dociskiem od dołu, komora SMA z pierścieniem TPU, molet diamentowy i serie JSON uzasadniają zmianę głównego numeru. Zachowano odczyt poprzedniego formatu JSON i wartości domyślne starszych dokumentów FCStd. Wersja eksperymentalna. Szczegóły w docs/RTK_TEREN.md.

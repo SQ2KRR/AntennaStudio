@@ -77,6 +77,7 @@ PRZYCISKI = {
     'Zapisz definicję JSON i STEP…': T('Zapisuje złącze, żeby obudowa dostała pasujące gniazdo.'),
     'Osłona pogodowa': T('Klosz zdejmowany od góry. Plastik przesuwa rezonans, więc zmierz SWR z osłoną.'),
     'Rowek na sznur uszczelniający 2 mm': T('Rowek w talerzu pod osłoną na sznur lub O-ring 2 mm.'),
+    'Rowek uszczelniający (profil zależy od wzmocnienia)': T('Rowek w talerzu pod osłoną. W profilu zwykłym na sznur albo O-ring 2 mm. We wzmocnionym i pancernym jest szerszy, a program dodaje do niego drukowaną uszczelkę TPU.'),
     'Otwory odpływowe': T('Dwa otwory w talerzu, którymi wypływa skroplona woda.'),
     'Otwory wentylacyjne u dołu osłony': T('Osiem otworów 2 mm. Ograniczają skraplanie, nie zastępują odpływu.'),
     'Komora na wzmacniacz LNA': T('Puszka pod anteną ze słupkami na płytkę wzmacniacza.'),
