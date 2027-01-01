@@ -492,7 +492,17 @@ def _zasilanie(p):
             T("Odwrotne połączenie skieruje wiązkę w dół.")]
 
 
+def zasilanie(p):
+    """Zdania o podłączeniu kabla, te same co w instrukcji."""
+    return _zasilanie(p)
+
+
 def _kolejnosc(p, m):
+    return [f"{n}. {krok}" for n, krok in enumerate(kolejnosc_skladania(p, m), 1)]
+
+
+def kolejnosc_skladania(p, m):
+    """Kroki bez numerów: numeruje je instrukcja w Markdown albo wspólna dokumentacja modelu."""
     kroki = _kroki_qfh(p) if p.qfh else _kroki_krzywej(p)
     kroki += _kroki_polaczenia(p, m)
     if m.komora and m.gniazdo_sma and m.uszczelniona_komora:
@@ -511,7 +521,7 @@ def _kolejnosc(p, m):
     if m.oslona and p.qfh:
         kroki.append(T("Osłonę nasuń na talerz i zabezpiecz trzema wkrętami M3. Szczelność sprawdź sam; "
                      "projekt nie gwarantuje klasy IP."))
-    return [f"{n}. {krok}" for n, krok in enumerate(kroki, 1)]
+    return kroki
 
 
 def _kroki_polaczenia(p, m):

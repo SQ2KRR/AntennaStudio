@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 13.0 — 1.01.2027
+
+Wydanie do prób. Numer 13.0, bo dochodzi dokumentacja modelu i wspólny układ panelu. Anteny, obliczenia i format projektu są takie same jak w 12.0.
+
+- **Dokumentacja…** Nowy przycisk na dole panelu opisuje zbudowany projekt: rysunek złożeniowy z numerami części, lista części drukowanych i kupnych (metal, śruby, złącza), widok rozstrzelony, wnętrze w przekroju, kolejność składania, podłączenie kabla, ustawienia i wykaz materiałów. Zapiszesz ją w PDF albo w jednym pliku HTML. Kolejność składania i zasilanie to te same zdania co w instrukcji danej anteny. Rysunki wykonawcze drutów, arkusz „Drukuj i kup” i wyniki obliczeń zostają w kartach **Rysunki** i **Wyniki**.
+- **Lista anten z rysunkami.** Każda rodzina z katalogu, antena QFH i antena Wi-Fi ma na liście swój znak, także w panelach „QFH i helisa” oraz Wi-Fi.
+- **Przełącznik Prosty | Zaawansowany** u góry karty **Projekt** zastępuje pole „Opcje zaawansowane”. Kroki **Zastosowanie**, **Pasmo** i **Antena** są ponumerowane, a pasek **Co robi to ustawienie?** opisuje pole pod myszą także przy wyłączonych dymkach. Wszystko wygląda i działa tak samo jak w pozostałych dodatkach.
+- **Zbuduj antenę** stoi pierwszy i ma całą szerokość panelu, a **Przerwij**, zapis STL i 3MF oraz **Dokumentacja…** są pod nim.
+- Sprawdzono w FreeCAD 26.3 pod Linuksem, w oknie na wirtualnym ekranie. Skryptów `sprawdz_*` z 12.0, poza `sprawdz_okno.py`, nie powtarzano. Nie sprawdzono w Windows, we Flatpaku ani w FreeCAD 1.1.3. Niczego nie wydrukowano.
+
 ## 12.0 — 31.12.2026
 
 Wydanie do prób. Numer 12.0, bo projekt JSON ma nowy format (wersja 2), którego 11.0 nie przeczyta. Pliki z 10.0 i 11.0 otwierają się w 12.0.

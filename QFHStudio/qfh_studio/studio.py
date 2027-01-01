@@ -7,14 +7,15 @@ from pathlib import Path
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from . import dokumentacja, informacje, katalog, konstrukcje, obiekty, panel, panel_wifi, projekt_modulu, wifi
+from . import dokumentacja, informacje, katalog, konstrukcje, miniatury, obiekty, panel, panel_wifi, projekt_modulu, wifi
 from .formularz import Formularz
 from .karta_biblioteki import KartaBiblioteki
 from .karty_projektu import KartaRysunkow, KartaWynikow, PodgladZlacza
-from .konstrukcje import montaz, pola, teoria, zapis
+from .konstrukcje import montaz, opisy, pola, teoria, zapis
 from .konstrukcje.rysunki import RYSUNKI
 from .konstrukcje.wzorce import UWAGI_RF
 from .panel_bazowy import PanelBazowy, pokaz_panel, preferencje
+from .panel_wspolny import dodaj_rysunki, naglowek_kroku, ponumeruj
 from .program import PODPIS
 from .widzety import Lista, PoleLiczby, QtCore, QtWidgets, etykieta, guzik
 
@@ -86,10 +87,19 @@ class Studio(PanelBazowy):
         self._listy_wyboru()
         self.formularz = Formularz()
         self.podglad_zlacza = PodgladZlacza()
+        # Tryb na samej górze, jak w pozostałych dodatkach; wybory to ponumerowane kroki, a „Zakres pracy” należy do kroku „Pasmo”.
+        pion.addWidget(self.przelacznik_trybu())
+        self.kroki = []
         for nazwa, widget in ((T("Zastosowanie"), self.kategoria), (T("Pasmo"), self.pasmo), (T("Zakres pracy"), self._pola_zakresu()), (T("Antena"), self.typ)):
-            pion.addWidget(etykieta(nazwa, "opis"))
+            if nazwa == T("Zakres pracy"):
+                pion.addWidget(etykieta(nazwa, "opis"))
+            else:
+                self.kroki.append(naglowek_kroku(nazwa, widget.toolTip()))
+                pion.addWidget(self.kroki[-1])
             pion.addWidget(widget)
-        for widget in (self.opis, self.przelacznik_trybu(), self.poza_lista, self._przyciski_projektu(), self.formularz, self._zestawy(), self.wczytaj_grupe):
+        ponumeruj(self.kroki, not self.zaawansowane.isChecked())
+        self.zaawansowane.toggled.connect(lambda zaawansowany: ponumeruj(self.kroki, not zaawansowany))
+        for widget in (self.opis, self.poza_lista, self._przyciski_projektu(), self.formularz, self._zestawy(), self.wczytaj_grupe):
             pion.addWidget(widget)
         pion.addStretch()
         return strona
@@ -187,6 +197,7 @@ class Studio(PanelBazowy):
         self.typ.clear()
         for klucz, nazwa in dostepne:
             self.typ.addItem(nazwa, klucz)
+        dodaj_rysunki(self.typ, miniatury.anten(), (60, 40))
         self.poza_lista.setText(T("Poza listą: ") + "; ".join(f"{nazwa} ({powod})" for nazwa, powod in odrzucone) + "." if odrzucone else "")
         self.typ.ustaw(poprzednia)
         self.zmien_antene(zachowaj=poprzednia == self.typ.wartosc())
@@ -323,6 +334,10 @@ class Studio(PanelBazowy):
             rodzina, p, w, d, _ = self.wynik
             self.zlozenie = konstrukcje.zloz(rodzina, p, w, d)
         return self.zlozenie
+
+    def skladanie(self):
+        zlozenie = None if self.modul else self._podaj_zlozenie()
+        return (opisy.montaz(zlozenie), opisy.zasilanie(zlozenie)) if zlozenie else ((), ())
 
     def _zbuduj_modul(self):
         m = self.modul

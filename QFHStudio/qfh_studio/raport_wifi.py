@@ -67,6 +67,14 @@ KROKI = {
 KROKI[wifi.KOLINEARNA] = KROKI[wifi.MONOPOL] + [T("Listwę wsuń w ramkę docisku i ułóż w niej drut z pętlą fazującą.")]
 
 
+def kolejnosc_skladania(a, m):
+    """Kroki bez numerów: numeruje je instrukcja w Markdown albo wspólna dokumentacja modelu."""
+    kroki = KROKI[a.topologia] + [T("Przykręć podstawę, zmierz SWR bez osłony, potem z osłoną.")]
+    if m.oslona:
+        kroki.append(T("Załóż osłonę. Szczelność sprawdź sam; projekt nie gwarantuje klasy IP."))
+    return kroki
+
+
 def instrukcja(a, m, wyniki, czesci, rysunki=()):
     gniazdo = "RP-SMA" if a.rp_sma else "SMA"
     wiersze = sekcja_zlozenia(rysunki) + sekcja_drutow(druty.wykaz_wifi(a), rysunki)
@@ -78,10 +86,7 @@ def instrukcja(a, m, wyniki, czesci, rysunki=()):
     for zdanie in ZASILANIE[a.topologia]:
         wiersze += [zdanie, ""]
     wiersze += [T("## Kolejność"), ""]
-    kroki = KROKI[a.topologia] + [T("Przykręć podstawę, zmierz SWR bez osłony, potem z osłoną.")]
-    if m.oslona:
-        kroki.append(T("Załóż osłonę. Szczelność sprawdź sam; projekt nie gwarantuje klasy IP."))
-    wiersze += [f"{n}. {k}" for n, k in enumerate(kroki, 1)]
+    wiersze += [f"{n}. {k}" for n, k in enumerate(kolejnosc_skladania(a, m), 1)]
     wiersze += ["", T("## Wynik symulacji"), "", T("| MHz | R [Ω] | X [Ω] | SWR | Zysk realizowany [dBi] | Kierunek (elewacja) |"), "|---|---|---|---|---|---|"]
     for f, w in wyniki.skan:
         if a.dol - 1e-6 <= f <= a.gora + 1e-6:

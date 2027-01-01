@@ -6,7 +6,9 @@ from dataclasses import replace
 from math import ceil
 
 from . import krzywe, mechanika as mech, obiekty, obliczenia as obl, pliki, profile, raport, rejestr, rysunki_edytorow, strojenie, teoria_edytorow
+from . import miniatury
 from .panel_bazowy import PanelBazowy, pokaz_panel, przywroc_podpowiedzi, wlacz_podpowiedzi
+from .panel_wspolny import dodaj_rysunki
 from .druty import OPOR_ZA_LINIA_75
 from .karty_projektu import KartaRysunkow
 from .panel_mechaniki import PolaMechaniki
@@ -319,7 +321,7 @@ class Panel(PanelBazowy):
         self.zestawy_gnss = QtWidgets.QWidget()
         self.zestawy_gnss.setLayout(siatka)
         sekcja.uklad.addWidget(self.zestawy_gnss)
-        self.topologia = Lista(ANTENY)
+        self.topologia = dodaj_rysunki(Lista(ANTENY), miniatury.anten("q:"), (60, 40))
         self.topologia.activated.connect(lambda _: self._zmien_rodzaj())
         sekcja.dodaj(self.topologia)
         self.pasma = (PanelPasma(), PanelPasma())
@@ -721,6 +723,10 @@ class Panel(PanelBazowy):
 
     def _raport(self, katalog):
         return pliki.raport_gnss(self.projekt, self.wyniki, katalog)
+
+    def skladanie(self):
+        p, m, _ = obiekty.przygotuj(obiekty.odczytaj(self.projekt), obiekty.odczytaj_mechanike(self.projekt))
+        return raport.kolejnosc_skladania(p, m), raport.zasilanie(p)
 
     def zapisz_serie(self):
         katalog = self._katalog(T("Gdzie zapisać serię długości?"))

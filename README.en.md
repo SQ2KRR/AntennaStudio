@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Antenna Generator) 12.0
+# Generator Anten (Antenna Generator) 13.0
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 12.0 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 13.0 | for testing | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Download version 12.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-12.0.zip)
+### [⬇ Download version 13.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-13.0.zip)
 
 <table>
 <tr>
@@ -33,6 +33,7 @@ Enter a frequency and antenna type. The add-on works out the dimensions and perf
 - RTK QFH from caliper dimensions: four frame-to-plate joints, a chamber with a TPU gasket, the design saved as a JSON file
 - Assembly drawings and a “Print and buy” sheet
 - STL, 3MF, STEP, PDF, SVG and CSV export
+- Simple and advanced mode, a description of every setting, and model documentation: an assembly drawing with numbered parts, an exploded view and a section, saved as PDF or HTML
 
 ## Installation
 

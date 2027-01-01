@@ -1,3 +1,23 @@
+# Raport 13.0 — 1 stycznia 2027
+
+FreeCAD 26.3, Linux, okno pod xvfb. Na FreeCAD 1.1.3, w Flatpaku i z PySide2 wydania 13.0 nie uruchamiano. Żadnej części nikt nie wydrukował.
+
+Wydanie 13.0 zmienia panel i dodaje wspólną dokumentację modelu. Nie zmienia żadnego pliku w `qfh_studio/konstrukcje/`, `qfh_studio/montaz/`, `biblioteki/` ani `SDK/`, dlatego z prób 12.0 powtórzono tylko te, które dotyczą okna, instrukcji i tłumaczeń.
+
+| Próba | Polecenie | Wynik |
+|---|---|---|
+| Panel w standardzie i dokumentacja: Yagi 430–440 MHz z biblioteki oraz monopol Wi-Fi | `testy/test_standard_panelu.py` w oknie | 6 z 6 |
+| Testy jednostkowe | `python -m unittest discover -s testy -p "test_*.py"` bez okna | 267 testów, 51 pominiętych w tym trybie, pozostałe przeszły |
+| Dokument domyślnej anteny QFH (1164–1610 MHz) | skrypt w oknie: budowa, `skladanie()`, dokument, PDF | walec i druty na rysunku, 3 kroki składania, 4 zdania o zasilaniu |
+| `sprawdz_okno.py` | jak w 12.0 | zatrzymuje się w `proba_nosnika` tak samo jak w 12.0 (opis niżej) |
+
+Usterki znalezione w trakcie prac nad 13.0 i poprawione przed wydaniem:
+
+- Dokumentacja anteny QFH i Wi-Fi kończyła się błędem, bo druty i złącze nie mają właściwości `Shape`, tylko kształt poglądowy `Podglad`. Teraz trafiają na rysunek jako części kupne.
+- W PDF po tabeli ustawień dłuższej niż strona znikały następne rozdziały. Przyczyna była we wspólnym module dokumentacji; pilnuje tego test w Uszczelkach (`testy/test_dokumentacja_wspolna.py`).
+
+Pozostałych skryptów `sprawdz_*` nie powtarzano. Niżej jest raport 12.0 bez zmian.
+
 # Raport 12.0 — 31 grudnia 2026
 
 FreeCAD 26.3.0, Qt 6.12.1 (PySide6), Python 3.15.3, OpenCASCADE 8.0.2, numpy 2.5.5, Linux, okno pod xvfb.

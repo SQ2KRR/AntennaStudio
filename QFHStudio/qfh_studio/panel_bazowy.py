@@ -9,6 +9,7 @@ import FreeCADGui as Gui
 
 from . import obiekty, strojenie
 from .okno_teorii import OknoTeorii
+from .panel_wspolny import OpisOpcji, PrzelacznikTrybu
 from .program import NAZWA
 from .raport import po_polsku
 from .widzety import QtCore, QtWidgets, etykieta, guzik
@@ -112,9 +113,10 @@ class PanelBazowy(QtWidgets.QDockWidget):
         return przewijanie
 
     def przelacznik_trybu(self):
-        self.zaawansowane = QtWidgets.QCheckBox(T("Opcje zaawansowane"))
-        self.zaawansowane.setToolTip(T("Ukryte ustawienia zachowują swoje wartości."))
-        self.zaawansowane.setChecked(preferencje().GetBool("Zaawansowane", False))
+        """Prosty | Zaawansowany, wspólny dla dodatków SQ2KRR. Zachowuje się jak dawne pole „Opcje zaawansowane”."""
+        self.zaawansowane = PrzelacznikTrybu(preferencje().GetBool("Zaawansowane", False),
+                                             T("Tylko ustawienia potrzebne do zbudowania anteny. Ukryte ustawienia zachowują swoje wartości."),
+                                             T("Wszystkie ustawienia anteny, mechaniki i druku."))
         self.zaawansowane.toggled.connect(self._zmien_tryb)
         return self.zaawansowane
 
@@ -152,23 +154,41 @@ class PanelBazowy(QtWidgets.QDockWidget):
         self.pokaz_druty.toggled.connect(self._przelacz_druty)
         self.nowy = guzik(T("Zacznij nowy projekt"), self._nowy)
         self.nowy.setToolTip(T("Następna budowa utworzy osobny projekt. Obecny zostanie w dokumencie."))
+        self.dokumentacja = guzik(T("Dokumentacja…"), self.pokaz_dokumentacje)
+        self.dokumentacja.setToolTip(T("Rysunek złożeniowy z numerami części, widok rozstrzelony, wnętrze w przekroju i wykaz części zbudowanego "
+                                       "projektu w jednym dokumencie. Zapis do PDF albo HTML."))
         gora = QtWidgets.QHBoxLayout()
         gora.addWidget(self.pokaz_druty, 1)
         gora.addWidget(self.nowy)
         pion.addLayout(gora)
+        # Jak w pozostałych dodatkach: opis opcji, stan, główny przycisk na całą szerokość, spokojne pod nim.
         poziom = QtWidgets.QHBoxLayout()
-        for k, miejsce in ((self.zbuduj, 2), (self.przerwij, 1), (self.eksport, 1), (self.eksport_3mf, 1)):
-            poziom.addWidget(k, miejsce)
+        for k in (self.przerwij, self.eksport, self.eksport_3mf, self.dokumentacja):
+            poziom.addWidget(k, 1)
         # Długi komunikat przewija się u siebie i nie wypycha przycisków z ekranu.
         ramka = QtWidgets.QScrollArea()
         ramka.setWidget(self.stan)
         ramka.setWidgetResizable(True)
         ramka.setMinimumHeight(46)
         ramka.setMaximumHeight(128)
+        pion.addWidget(OpisOpcji(self))
         pion.addWidget(ramka)
         pion.addWidget(self.pasek)
+        pion.addWidget(self.zbuduj)
         pion.addLayout(poziom)
         return stopka
+
+    def skladanie(self):
+        """(kroki składania, zdania o zasilaniu) zbudowanego projektu. Panel anteny bierze je z własnej instrukcji."""
+        return (), ()
+
+    def pokaz_dokumentacje(self):
+        """Dokument we wspólnym układzie dodatków z obiektów zbudowanego projektu; rysunki wykonawcze zostają w karcie Rysunki."""
+        if not self._projekt_istnieje():
+            self._komunikat(T("▲ Najpierw kliknij „{0}”.").format(self.zbuduj.text()), "uwaga")
+            return
+        from . import dokumentacja_modelu, dokumentacja_wspolna
+        dokumentacja_wspolna.pokaz(dokumentacja_modelu.dokument(self.projekt, *self.skladanie()), self)
 
     # --- Teoria i złącze, te same w każdym panelu anteny ---
 

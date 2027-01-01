@@ -1,4 +1,17 @@
-# Stan projektu, 12.0
+# Stan projektu, 13.0
+
+## 13.0 — 1.01.2027, wydanie do prób
+
+Punkt wyjścia to 12.0. Żaden plik w `qfh_studio/konstrukcje/`, `qfh_studio/montaz/`, `biblioteki/` ani `SDK/` nie jest zmieniony.
+
+- `qfh_studio/panel_wspolny.py` i `qfh_studio/dokumentacja_wspolna.py` to kopie wspólnych modułów z `SQ2KRR/standard`; nie poprawia się ich ręcznie.
+- `panel_bazowy.przelacznik_trybu()` oddaje wspólny przełącznik zamiast pola „Opcje zaawansowane”. Nazwa `self.zaawansowane` i ustawienie `Zaawansowane` zostają, więc panele pochodne działają bez zmian.
+- `qfh_studio/miniatury.py` rysuje znaki anten z danych (`ZNAKI`): 16 rodzin katalogu, 4 anteny QFH i 4 Wi-Fi. Nowa rodzina bez wpisu zostaje na liście bez rysunku.
+- `qfh_studio/dokumentacja_modelu.py` składa dokument z tego, co stoi w dokumencie FreeCAD: części drukowane z bryły, metal, śruby i złącza z kształtu poglądowego (`Podglad`), także w antenach QFH i Wi-Fi. Rysunki wykonawcze drutów i wyniki obliczeń zostają w kartach **Rysunki** i **Wyniki**.
+- Kolejność składania i zdania o zasilaniu podaje panel metodą `skladanie()`: biblioteka konstrukcji bierze je z `konstrukcje/opisy.py`, antena QFH z `raport.kolejnosc_skladania` i `raport.zasilanie`, antena Wi-Fi z `raport_wifi.kolejnosc_skladania`. Dwie ostatnie funkcje wydzielono z instrukcji w Markdown, której treść się nie zmieniła.
+- Sprawdzono w FreeCAD 26.3 pod Linuksem: `testy/test_standard_panelu.py` w oknie na wirtualnym ekranie (Yagi 430–440 MHz z biblioteki i monopol Wi-Fi) oraz skryptem dokument domyślnej anteny QFH. Wyniki są w `RAPORT_TESTOW.md`. Skryptów `sprawdz_*` z 12.0, poza `sprawdz_okno.py`, nie powtarzano.
+- `sprawdz_okno.py` zatrzymuje się w `proba_nosnika` tak samo jak w 12.0; opisuje to `RAPORT_TESTOW.md`.
+- Nie sprawdzono: FreeCAD 1.1.3, Flatpak, PySide2, Windows. Niczego nie wydrukowano.
 
 ## 12.0 — 31.12.2026, wydanie do prób
 

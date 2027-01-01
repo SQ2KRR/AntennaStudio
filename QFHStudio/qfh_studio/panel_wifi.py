@@ -4,8 +4,10 @@ from qfh_studio.jezyk import T, znak
 from dataclasses import replace
 
 from . import geometria_wifi, mechanika as mech, obiekty, obiekty_wifi, pliki, raport_wifi, rejestr, rysunki_edytorow, teoria_edytorow, wifi
+from . import miniatury
 from .karty_projektu import KartaRysunkow
 from .montaz import definicja
+from .panel_wspolny import dodaj_rysunki
 from .panel_bazowy import PanelBazowy, pokaz_panel
 from .panel_mechaniki import PolaMechaniki
 from . import informacje
@@ -89,7 +91,7 @@ class PanelWifi(PanelBazowy):
         sekcja = self.sekcja_pasma = Sekcja(T("Pasmo"), True)
         self.opis_czestotliwosci = etykieta("", "opis")
         sekcja.dodaj(self.opis_czestotliwosci)
-        self.topologia = Lista(tuple(wifi.NAZWY.items()))
+        self.topologia = dodaj_rysunki(Lista(tuple(wifi.NAZWY.items())), miniatury.anten("w:"), (60, 40))
         self.topologia.activated.connect(lambda _: self._zmien_rodzaj())
         self.opis = etykieta("", "opis")
         self.pasmo = Lista([(CALE_PASMO, T("Kanały 1-13, 2400-2483,5 MHz"))] + [(n, T("Kanał {0}, {1:.0f} MHz").format(n, wifi.kanal(n)[0] + 10)) for n in range(1, 15)]
@@ -251,6 +253,10 @@ class PanelWifi(PanelBazowy):
         katalog = self._katalog(T("Gdzie zapisać raport?"))
         if katalog:
             self._zapisz_pliki(lambda: pliki.raport_anteny_wifi(self.projekt, self.wyniki, katalog))
+
+    def skladanie(self):
+        a, m, _ = obiekty_wifi.przygotuj(obiekty_wifi.odczytaj(self.projekt), obiekty.odczytaj_mechanike(self.projekt))
+        return raport_wifi.kolejnosc_skladania(a, m), raport_wifi.ZASILANIE[a.topologia]
 
     def otworz(self, projekt):
         self._nowy()

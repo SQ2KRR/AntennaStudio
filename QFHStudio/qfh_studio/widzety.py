@@ -9,6 +9,7 @@ except ImportError:  # poza FreeCADem (testy, składanie PDF)
     from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import profile, wyglad  # noqa: E402  dopiero po wyborze PySide powyżej
+from .panel_wspolny import oznacz_krok  # noqa: E402
 
 # Nazwy barw używane na wykresach i noniuszu → nazwy ze wspólnego wyglądu dodatków.
 NAZWY_BARW = {"base": "powierzchnia", "line": "linia", "field": "linia_pola", "ink": "tekst", "muted": "tekst_drugi",
@@ -29,9 +30,6 @@ QLabel[rola="stan"] {{ background: {k['podniesienie']}; border: 1px solid {k['li
 QLabel[poziom="ok"] {{ border-color: {k['ok']}; }}
 QLabel[poziom="uwaga"] {{ border-color: {k['uwaga']}; }}
 QLabel[poziom="blad"] {{ border-color: {k['blad']}; }}
-QPushButton[rola="sekcja"] {{ background: {k['podniesienie']}; border: none; border-left: 3px solid {k['akcent']}; border-radius: 0;
-  text-align: left; font-weight: 600; padding-left: 10px; }}
-QPushButton[rola="sekcja"]:hover {{ background: {k['odcien']}; }}
 """
 
 
@@ -196,9 +194,8 @@ class Sekcja(QtWidgets.QWidget):
 
     def __init__(self, tytul, otwarta=False):
         super().__init__()
-        self.tytul = tytul
+        self.tytul, self.numer = tytul, 0      # nagłówek rysuje moduł wspólny dodatków SQ2KRR; numer nadaje tryb prosty
         self.naglowek = QtWidgets.QPushButton()
-        self.naglowek.setProperty("rola", "sekcja")
         self.naglowek.setCheckable(True)
         self.naglowek.setToolTip(T("Rozwija albo zwija tę grupę ustawień. Zwinięte ustawienia nadal działają."))
         self.srodek = QtWidgets.QWidget()
@@ -219,7 +216,7 @@ class Sekcja(QtWidgets.QWidget):
 
     def _pokaz(self, otwarta):
         self.srodek.setVisible(otwarta)
-        self.naglowek.setText(("▾  " if otwarta else "▸  ") + self.tytul)
+        oznacz_krok(self.naglowek, self.tytul, self.numer, otwarta)
 
 
 class Wybor(QtWidgets.QWidget):

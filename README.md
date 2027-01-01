@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/GeneratorAnten.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Generator Anten"></p>
 
-# Generator Anten (Antenna Generator) 12.0
+# Generator Anten (Antenna Generator) 13.0
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 12.0 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
+| 13.0 | do prób | FreeCAD 1.0+ | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 12.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-12.0.zip)
+### [⬇ Pobierz wersję 13.0](https://github.com/SQ2KRR/GeneratorAnten/raw/main/wydania/GeneratorAnten-13.0.zip)
 
 <table>
 <tr>
@@ -33,6 +33,7 @@ Podajesz częstotliwość i typ anteny, a dodatek dobiera wymiary, liczy paramet
 - QFH RTK z wymiarów z suwmiarki: cztery połączenia szkieletu z talerzem, komora z uszczelką TPU, projekt w pliku JSON
 - Rysunki złożeniowe i arkusz „Drukuj i kup”
 - Eksport STL, 3MF, STEP, PDF, SVG i CSV
+- Tryb prosty i zaawansowany, opis każdego ustawienia oraz dokumentacja modelu: rysunek złożeniowy z numerami części, widok rozstrzelony i przekrój, do PDF albo HTML
 
 ## Instalacja
 

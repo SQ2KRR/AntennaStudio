@@ -1,4 +1,15 @@
-# Generator Anten 12.0
+# Generator Anten 13.0
+
+## 13.0 • Tryb prosty i zaawansowany, opis ustawienia, dokumentacja
+
+Przełącznik **Prosty | Zaawansowany** jest u góry karty **Projekt** i zastępuje pole „Opcje zaawansowane”. Ukryte ustawienia zachowują wartości.
+W trybie prostym kroki **Zastosowanie**, **Pasmo** i **Antena** mają numery. Lista anten pokazuje przy każdej pozycji jej rysunek.
+
+Pasek **Co robi to ustawienie?** nad przyciskami opisuje pole, na którym stoi mysz albo kursor. Działa także przy wyłączonych dymkach i daje się zwinąć.
+
+**Dokumentacja…** pod przyciskiem **Zbuduj antenę** otwiera opis zbudowanego projektu: rysunek złożeniowy z numerami części, listę części drukowanych
+i kupnych, widok rozstrzelony, wnętrze w przekroju, kolejność składania, podłączenie kabla, ustawienia i wykaz materiałów. Okno zapisuje go w PDF albo w jednym pliku HTML.
+Rysunki wykonawcze drutów, arkusz „Drukuj i kup” i wyniki obliczeń są jak dotąd w kartach **Rysunki** i **Wyniki**.
 
 ## 12.0 • Panel „QFH i helisa”: wzorce, wymiary z suwmiarki, połączenia, profil, projekt JSON
 

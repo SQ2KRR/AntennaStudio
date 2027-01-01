@@ -1,4 +1,12 @@
-# Generator Anten 12.0
+# Generator Anten 13.0
+
+## 13.0 • Wspólny układ panelu i dokumentacja modelu
+
+Wydanie do prób. Anteny, obliczenia i format projektu są takie same jak w 12.0.
+
+U góry karty **Projekt** jest przełącznik **Prosty | Zaawansowany**, a kroki **Zastosowanie**, **Pasmo** i **Antena** są ponumerowane. Na liście anten każda pozycja ma rysunek.
+Pasek **Co robi to ustawienie?** opisuje pole pod myszą, także przy wyłączonych dymkach. Przycisk **Dokumentacja…** pod **Zbuduj antenę** pokazuje zbudowany projekt:
+rysunek złożeniowy z numerami części, listę części drukowanych i kupnych, widok rozstrzelony, przekrój, kolejność składania, podłączenie kabla i wykaz materiałów, do PDF albo HTML.
 
 ## 12.0 • QFH RTK i Teren: cztery połączenia szkieletu, projekt JSON w wersji 2
 
