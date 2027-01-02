@@ -3,7 +3,7 @@
 
 # Generator Anten (Генератор антенн) 13.0
 
-[Polski](README.md) · [English](README.en.md) · **Русский**
+[Polski](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **Русский**
 
 **Проектирование антенн: размеры, моделирование и детали для 3D-печати.**
 
